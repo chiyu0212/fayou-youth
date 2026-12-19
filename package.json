@@ -16,7 +16,8 @@
     "test:offline": "node scripts/test-offline.mjs",
     "runtime:check": "node scripts/check-runtime.mjs",
     "test:documents": "node scripts/test-documents.mjs",
-    "eval:rag": "node scripts/rag-eval.mjs"
+    "eval:rag": "node scripts/rag-eval.mjs",
+    "eval:qa": "node scripts/qa-eval.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
-import { answerLegalQuery, handleLegalApi, streamLegalQuery } from './legal-api.mjs'
+import { analyzeContractSemantics, answerLegalQuery, handleLegalApi, streamLegalQuery } from './legal-api.mjs'
 
 const question = '租房到期，房东不退押金怎么办？'
 // 保留原始 fetch，避免被模型模拟函数拦截本地 SSE 测试请求。
@@ -279,4 +279,63 @@ test('SSE 路由：输出 meta / done 事件并结束响应', async (t) => {
   } finally {
     await new Promise((resolveClose) => server.close(resolveClose))
   }
+})
+
+
+test('合同语义分析：未配置密钥时不调用模型并明确说明', async (t) => {
+  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const result = await analyzeContractSemantics('租赁合同：押金概不退还。', [])
+  assert.equal(request.mock.callCount(), 0)
+  assert.equal(result.configured, false)
+  assert.deepEqual(result.findings, [])
+  assert.match(result.warning, /未配置大模型 API/)
+})
+
+test('合同语义分析：解析模型返回的 JSON 并标注来源、限制条数与等级', async (t) => {
+  const request = mockModel(t, 'test-only', async () => Response.json({
+    choices: [{ message: { content: '```json\n[{"level":"high","title":"押金退还条件不明","clause":"押金概不退还","risk":"排除了承租人主要权利","suggestion":"明确退还条件与扣款凭证","law":"《民法典》第四百九十七条"},{"title":"缺少维修责任约定","clause":"","risk":"维修责任不清","suggestion":"补充维修条款","law":""},{"title":"","clause":"无效条目"},{"level":"bad","title":"第六条","clause":"","risk":"临时条目","suggestion":"x","law":""},{"title":"第七条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第八条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第九条","clause":"a","risk":"b","suggestion":"c","law":""}]\n```' } }],
+    usage: { prompt_tokens: 120, completion_tokens: 80, total_tokens: 200 }
+  }))
+  const result = await analyzeContractSemantics('租赁合同：押金概不退还。', [{ levelText: '高风险', title: '押金不退', clause: '押金概不退还' }])
+  assert.equal(request.mock.callCount(), 1)
+  const { messages, stream } = JSON.parse(request.mock.calls[0].arguments[1].body)
+  assert.equal(stream, false)
+  assert.ok(messages.at(-1).content.includes('押金概不退还'))
+  assert.ok(messages.at(-1).content.includes('本地规则已命中风险'))
+  assert.ok(messages[0].content.includes('只输出 JSON 数组'))
+  assert.equal(result.configured, true)
+  assert.equal(result.findings.length, 6)
+  assert.equal(result.findings[0].source, 'llm-semantic')
+  assert.equal(result.findings[0].levelText, '高风险')
+  assert.ok(result.findings[0].law.includes('需人工核对'))
+  assert.equal(result.findings[1].levelText, '中风险')
+  assert.equal(result.findings[1].suggestion, '补充维修条款')
+  assert.equal(result.findings[2].law, '')
+  assert.equal(result.usage.totalTokens, 200)
+  assert.equal(result.warning, '')
+})
+
+test('合同语义分析：模型未返回可解析 JSON 时如实提示，不伪造条目', async (t) => {
+  mockModel(t, 'test-only', async () => Response.json({
+    choices: [{ message: { content: '我无法判断该合同的风险。' } }]
+  }))
+  const result = await analyzeContractSemantics('合同正文', [])
+  assert.equal(result.configured, true)
+  assert.deepEqual(result.findings, [])
+  assert.match(result.warning, /未返回可解析/)
+})
+
+test('合同语义分析：模型接口失败时抛出错误，由接口返回失败原因', async (t) => {
+  mockModel(t, 'test-only', async () => new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 }))
+  await assert.rejects(() => analyzeContractSemantics('合同正文', []), /rate limited/)
+})
+
+test('问答结果回传模型用量字段（模拟成功时）', async (t) => {
+  mockModel(t, 'test-only', async () => Response.json({
+    choices: [{ message: { content: '测试回答 [S1]' } }],
+    usage: { prompt_tokens: 300, completion_tokens: 50, total_tokens: 350 }
+  }))
+  const result = await answerLegalQuery('租房到期，房东不退押金怎么办？')
+  assert.equal(result.usage.totalTokens, 350)
+  assert.equal(result.usage.promptTokens, 300)
 })

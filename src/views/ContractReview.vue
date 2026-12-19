@@ -1,6 +1,6 @@
 <script setup>
-import { computed, nextTick, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import { contractHistory as initialHistory, sampleContract } from '../data/mock'
 import { downloadHtml, escapeHtml } from '../utils/download'
@@ -28,6 +28,8 @@ const history = computed(() => [...userRecords.value, ...demoHistory])
 const currentRecord = ref(null)
 const reportVisible = ref(false)
 const selectedReport = ref(null)
+const apiInfo = ref({ configured: false, provider: '', model: '' })
+const semantic = ref({ status: 'idle', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: '' })
 const expandedRisk = ref(initialReview.findings[0]?.id || null)
 
 const findings = ref(initialReview.findings)
@@ -180,8 +182,9 @@ async function startReview() {
     reviewTime.value = formatReviewTime(new Date())
     expandedRisk.value = result.findings[0]?.id || null
     const record = buildCurrentRecord()
-    currentRecord.value = record
     const saved = contractStore.save(record)
+    currentRecord.value = saved.record || record
+    semantic.value = { status: 'idle', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: '' }
     userRecords.value = saved.records
     storagePersistent.value = saved.persisted
     hasResult.value = true
@@ -223,6 +226,76 @@ function openCurrentReport() {
   selectedReport.value = currentRecord.value || buildCurrentRecord()
   reportVisible.value = true
 }
+
+async function refreshApiInfo() {
+  // 离线单文件没有本地 API 服务，直接按未配置处理，避免产生被拦截的 file:// 请求。
+  if (typeof window === 'undefined' || window.location.protocol.startsWith('file:')) return
+  try {
+    const response = await fetch('/api/health', { signal: AbortSignal.timeout(5000) })
+    if (!response.ok) return
+    const payload = await response.json()
+    apiInfo.value = {
+      configured: Boolean(payload.configured),
+      provider: payload.provider || '',
+      model: payload.model || ''
+    }
+  } catch {
+    // 离线文件或服务不可用时保持未配置状态
+  }
+}
+
+// 仅在用户确认后把合同文本发送给外部大模型做语义补充；结果单独标注，不混入规则命中。
+async function runSemanticAnalysis() {
+  if (!contractText.value.trim()) {
+    ElMessage.warning('请先输入合同正文')
+    return
+  }
+  if (!apiInfo.value.configured) {
+    ElMessage.warning('未配置大模型 API，无法执行语义补充分析；本次仅保留本地规则审查结果')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      '语义补充分析会把当前合同文本（最多前 8000 字）发送到已配置的外部大模型服务；结果由模型生成、需人工核对，不替代本地规则与律师意见。是否继续？',
+      '大模型语义补充分析',
+      { confirmButtonText: '确认发送并分析', cancelButtonText: '取消', type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  semantic.value = { status: 'loading', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: '' }
+  try {
+    const response = await fetch('/api/contract/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contractText: contractText.value }),
+      signal: AbortSignal.timeout(95000)
+    })
+    const payload = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(payload?.error || `服务返回 HTTP ${response.status}`)
+    const findings = Array.isArray(payload.findings) ? payload.findings : []
+    semantic.value = {
+      status: 'done', findings, warning: payload.warning || '',
+      provider: payload.provider || apiInfo.value.provider,
+      model: payload.model || apiInfo.value.model,
+      latencyMs: payload.latencyMs || 0, error: ''
+    }
+    if (currentRecord.value?.id) {
+      const saved = contractStore.setLlmFindings(currentRecord.value.id, semantic.value)
+      userRecords.value = saved.records
+      if (saved.record) currentRecord.value = saved.record
+    }
+    ElMessage.success(findings.length
+      ? `语义补充分析完成：模型提示 ${findings.length} 项风险，已单独保存（需人工核对）`
+      : (payload.warning || '语义补充分析完成：模型未返回新增风险条目'))
+  } catch (error) {
+    const message = error.name === 'AbortError' ? '请求超时' : (error.message || '请求失败')
+    semantic.value = { status: 'error', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: message }
+    ElMessage.warning(`语义补充分析失败，已保留本地规则结果：${message}`)
+  }
+}
+
+onMounted(refreshApiInfo)
 </script>
 
 <template>
@@ -450,6 +523,48 @@ function openCurrentReport() {
             </div>
             <div class="highlight-preview__body" v-html="highlightedContract"></div>
           </div>
+
+          <div class="semantic-panel">
+            <div class="semantic-head">
+              <div>
+                <strong>大模型语义补充分析（可选）</strong>
+                <span v-if="apiInfo.configured">将把合同文本发送给 {{ apiInfo.provider }} / {{ apiInfo.model }}，模型提示的结果单独标注、需人工核对，不并入规则命中与评分。</span>
+                <span v-else>未配置大模型 API 或无法连接服务端，当前仅执行本地规则审查。</span>
+              </div>
+              <el-button
+                size="small"
+                type="primary"
+                plain
+                :loading="semantic.status === 'loading'"
+                :disabled="!hasResult || !apiInfo.configured || semantic.status === 'loading'"
+                @click="runSemanticAnalysis"
+              >
+                {{ semantic.status === 'loading' ? '正在请求模型分析...' : '语义补充分析' }}
+              </el-button>
+            </div>
+            <p v-if="semantic.status === 'error'" class="semantic-note error">语义分析失败：{{ semantic.error }}（本地规则审查结果不受影响）</p>
+            <template v-else-if="semantic.status === 'done'">
+              <p v-if="!semantic.findings.length" class="semantic-note">{{ semantic.warning || '模型未返回新增风险条目，仍以本地规则结果为准。' }}</p>
+              <template v-else>
+                <p class="semantic-note">
+                  以下 {{ semantic.findings.length }} 项由模型（{{ semantic.provider }} / {{ semantic.model }}）补充生成，耗时约 {{ Math.round(semantic.latencyMs) }} ms；模型结果未经规则或律师核验，请逐条核对合同原文。
+                </p>
+                <div class="semantic-list">
+                  <article v-for="item in semantic.findings" :key="`llm-${item.id}`" class="semantic-item" :class="item.level">
+                    <div class="semantic-item__top">
+                      <span class="tag" :class="item.level === 'high' ? 'red' : item.level === 'medium' ? 'orange' : 'green'">{{ item.levelText }}</span>
+                      <span class="tag blue">LLM 语义补充</span>
+                    </div>
+                    <strong>{{ item.title }}</strong>
+                    <p v-if="item.clause">合同原文：{{ item.clause }}</p>
+                    <p v-if="item.risk">风险说明：{{ item.risk }}</p>
+                    <p>修改建议：{{ item.suggestion }}</p>
+                    <p v-if="item.law">法律依据：{{ item.law }}</p>
+                  </article>
+                </div>
+              </template>
+            </template>
+          </div>
         </div>
 
         <div v-else class="review-placeholder">
@@ -556,6 +671,16 @@ function openCurrentReport() {
             <span v-for="law in selectedReport.laws" :key="law">{{ law }}</span>
           </div>
           <p v-else class="report-suggestion">该历史示例条目未保存法律依据明细。</p>
+        </div>
+        <div v-if="selectedReport.llmFindings?.length" class="report-section">
+          <h4><span>03</span> 大模型语义补充（需人工核对）</h4>
+          <div v-for="item in selectedReport.llmFindings" :key="`llm-${item.id}`" class="report-suggestion">
+            <strong>【模型提示 · {{ item.levelText }}】{{ item.title }}</strong>
+            <p v-if="item.clause">合同原文：{{ item.clause }}</p>
+            <p v-if="item.risk">风险说明：{{ item.risk }}</p>
+            <p>修改建议：{{ item.suggestion }}</p>
+            <p v-if="item.law">法律依据：{{ item.law }}</p>
+          </div>
         </div>
         <div class="report-disclaimer"><el-icon><InfoFilled /></el-icon> 本报告由本地规则引擎生成。风险分是规则权重计算结果，不是经司法验证的识别准确率；报告不替代专业律师意见。</div>
       </div>
@@ -1875,5 +2000,88 @@ function openCurrentReport() {
 @media (max-width: 520px) {
   .contract-stat { padding: 12px; gap: 6px; align-content: flex-start; }
   .contract-stat > :last-child { width: 100%; margin-left: 0; }
+}
+
+.semantic-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #fbfdfc;
+  border: 1px dashed #cfe3d8;
+  border-radius: 10px;
+}
+
+.semantic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.semantic-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 260px;
+}
+
+.semantic-head strong {
+  color: var(--ink);
+  font-size: var(--text-label);
+}
+
+.semantic-head span {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.semantic-note {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: 1.7;
+}
+
+.semantic-note.error {
+  color: var(--red);
+}
+
+.semantic-list {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.semantic-item {
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #e6eeea;
+  border-left: 3px solid var(--orange);
+  border-radius: 8px;
+}
+
+.semantic-item.high { border-left-color: var(--red); }
+.semantic-item.low { border-left-color: var(--primary); }
+
+.semantic-item__top {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.semantic-item > strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.semantic-item p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -26,7 +26,8 @@ Set-Location -LiteralPath 'D:\大学生普法Agent'
 | 启动开发服务 | 先查目标端口是否已有本项目服务。需要新启动时用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`。不要关闭未知进程。 |
 | 确认服务 | 访问本机对应端口的 `/api/health`，再打开业务页面。`run.cmd` 无参数默认从 5173 启动；部分测试脚本固定访问 5173，运行前务必核对目标。 |
 | 修改业务代码 | 运行 `.\run.cmd test`，补充受影响场景的断言；界面修改还要在桌面和手机宽度下检查操作、弹窗、长文本和错误状态。 |
-| 修改检索、案例关联、法条库或问答 | 运行 `.\run.cmd test` 与 `.\run.cmd run eval:rag`；评测集是自建开发回归集且未覆盖法条精确查询，记录结果时不得写成在线模型指标或独立测试集准确率。 |
+| 修改检索、案例关联、法条库或问答 | 运行 `.\run.cmd test` 与 `.\run.cmd run eval:rag`；需要在线对比数据时运行 `.\run.cmd run eval:qa`（真实调用模型并产生费用，需用户确认）。两个评测集都是自建开发集，记录结果时不得写成独立盲测集准确率或人工法律准确性结论；`docs/eval/` 保存原始结果与条件日期。 |
+| 修改合同大模型语义分析 | 运行 `.\run.cmd test`（`analyzeContractSemantics` 解析、限额、失败与路由单测）；真实调用前必须保留用户点击确认，结果以 `source: llm-semantic` 单独存储/展示，不得混入规则风险数、评分或冒充已核验结论；离线单文件不得发起 `/api/health` 等网络请求。 |
 | 修改学习/测评/日历/个人资料存储 | 运行 `.\run.cmd test`；相关页面在 390px 宽度下无横向溢出，所有“保存/提醒/订阅”必须真实写入 localStorage 或如实提示不可用，不得只弹成功提示。 |
 | 修改文书、合同或咨询记录存储 | 运行 `.\run.cmd test`；启动 5174 开发服务后运行 `.\run.cmd run test:documents`（默认访问 `http://127.0.0.1:5174`，可传入其他地址）。该脚本会写入并清理测试浏览器上下文中的本机记录。合同与咨询存储另有单测 `scripts/contract-store.test.mjs`、`scripts/consultation-store.test.mjs`；离线冒烟 `test:offline` 覆盖咨询记录、合同审查保存与记录页。 |
 | 修改问答流式接口 | 运行 `.\run.cmd test`（含 SSE 解析、无密钥本地返回、模型失败回退与 `/api/agent/stream` 路由测试）；真实模型流式调用需重启 5174 开发服务加载 `scripts/legal-api.mjs`，并自行确认费用。 |
@@ -44,7 +45,7 @@ Set-Location -LiteralPath 'D:\大学生普法Agent'
 | 案例、原文、课程 | `src/data/casebook.js`、`src/data/caseSources.js`、`scripts/check-casebook.mjs`；问答只检索案例摘要并随结果返回来源、日期、原文定位与链接 |
 | 民法典法条库 | `src/data/civilCode.js`（1260 条原文及官方来源元数据）、`src/utils/statuteRetrieval.js`（条文号精确匹配）、`scripts/check-statutes.mjs`；问答命中时以 `[L#]` 进入提示词并按官方原文回答；只核验了第二十条与官方页面一致，其余条文改动前须重新核对官方文本 |
 | 其余本机存储（学习/测评/日历/资料） | `src/utils/learningStore.js`（`fayou.lessonProgress.v1`，按案例 id 记已学）、`quizStore.js`（`fayou.quizAttempts.v1`，成绩/用时/错题选项，上限 50 次）、`calendarStore.js`（`fayou.calendarReminders.v1`，节点订阅键，仅本机记录不推送）、`profileStore.js`（`fayou.profile.v1`，演示资料/头像 dataURL ≤700KB/通知偏好，未接入账号登录）；单测 `scripts/local-stores.test.mjs`；首页仪表盘统计与最近动态由这些 store 汇总 |
-| 合同与文书 | `src/utils/contractRules.js`、`src/views/ContractReview.vue`、`src/views/ContractRecords.vue`、`src/views/DocumentGenerator.vue`、`src/views/DocumentRecords.vue`；本机文书存储在 `src/utils/documentStore.js`（键 `fayou.documents.v1`，单测 `scripts/document-store.test.mjs`）；合同审查记录在 `src/utils/contractStore.js`（键 `fayou.contracts.v1`，只存命中明细与汇总、不存合同原文，单测 `scripts/contract-store.test.mjs`，含共用报告文本 `formatContractReport`）；导出转义与转义下载在 `src/utils/download.js` |
+| 合同与文书 | `src/utils/contractRules.js`、`src/views/ContractReview.vue`、`src/views/ContractRecords.vue`、`src/views/DocumentGenerator.vue`、`src/views/DocumentRecords.vue`；本机文书存储在 `src/utils/documentStore.js`（键 `fayou.documents.v1`，单测 `scripts/document-store.test.mjs`）；合同审查记录在 `src/utils/contractStore.js`（键 `fayou.contracts.v1`，只存命中明细与汇总、不存合同原文，单测 `scripts/contract-store.test.mjs`，含共用报告文本 `formatContractReport`）；合同大模型语义补充由 `scripts/legal-api.mjs` 的 `analyzeContractSemantics` / `POST /api/contract/analyze` 提供，结果存入记录的 `llmFindings` 与 `llmMeta`，不改变 `risks` 等规则统计；导出转义与转义下载在 `src/utils/download.js` |
 | 开发服务、离线版、PWA | `vite.config.js`、`vite.config.offline.js`、`scripts/copy-offline.mjs`、`public/`、`scripts/serve-offline.mjs` |
 
 ## 4. 可信度与隐私

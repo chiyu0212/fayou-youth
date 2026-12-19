@@ -5,6 +5,7 @@ import { legalCases } from '../src/data/casebook.js'
 import { civilCodeArticles } from '../src/data/civilCode.js'
 import { getKnowledgeStats } from '../src/utils/rag.js'
 import { buildLocalPipelineAnswer, caseCitation, runRetrieval, statuteCitation } from '../src/utils/legalPipeline.js'
+import { scanContract } from '../src/utils/contractRules.js'
 
 const PROVIDER_PRESETS = {
   deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', keyName: 'DEEPSEEK_API_KEY' },
@@ -185,7 +186,14 @@ async function callLlm(query, pipeline, history, config, options = {}) {
     citations: normalizeAnswerCitation(answer, pipeline),
     latencyMs: Math.max(0, performance.now() - startedAt),
     model: config.model,
-    provider: config.provider
+    provider: config.provider,
+    usage: payload?.usage
+      ? {
+          promptTokens: Number(payload.usage.prompt_tokens) || 0,
+          completionTokens: Number(payload.usage.completion_tokens) || 0,
+          totalTokens: Number(payload.usage.total_tokens) || 0
+        }
+      : null
   }
 }
 
@@ -333,6 +341,7 @@ export async function answerLegalQuery(query, history = [], options = {}) {
         provider: generated.provider,
         model: generated.model
       },
+      usage: generated.usage || null,
       warning: ungrounded
         ? '本地知识与案例检索未找到直接依据；本次由模型直接回答，未引用本地知识库或案例库，内容未经本地来源核验，请以官方发布文本为准。'
         : '',
@@ -395,6 +404,121 @@ export async function streamLegalQuery(query, history = [], options = {}) {
     }
     const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
     return localResult(`LLM API 流式调用失败，已回退到${fallbackKind}：${error.message}`)
+  }
+}
+
+function parseJsonFindings(text) {
+  const raw = String(text || '').trim()
+  if (!raw) return []
+  const start = raw.indexOf('[')
+  const end = raw.lastIndexOf(']')
+  if (start < 0 || end <= start) return []
+  const candidate = raw.slice(start, end + 1)
+  try {
+    const parsed = JSON.parse(candidate)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function normalizeSemanticFindings(items) {
+  const levels = { high: '高风险', medium: '中风险', low: '低风险' }
+  const list = Array.isArray(items) ? items.slice(0, 20) : []
+  const result = []
+  for (const item of list) {
+    if (result.length >= 6) break
+    if (!item || typeof item !== 'object') continue
+    const title = String(item.title || '').trim().slice(0, 40)
+    const clause = String(item.clause || '').trim().slice(0, 140)
+    const risk = String(item.risk || '').trim().slice(0, 160)
+    const suggestion = String(item.suggestion || '').trim().slice(0, 180)
+    if (!title || (!clause && !risk)) continue
+    const level = ['high', 'medium', 'low'].includes(item.level) ? item.level : 'medium'
+    const law = String(item.law || '').trim().slice(0, 120)
+    result.push({
+      id: result.length + 1,
+      source: 'llm-semantic',
+      level,
+      levelText: levels[level],
+      title,
+      clause,
+      evidence: '',
+      risk,
+      suggestion: suggestion || '请结合合同原文人工核对该条款。',
+      law: law ? `${law}（模型提示，需人工核对）` : '',
+      ruleId: ''
+    })
+  }
+  return result
+}
+
+// 规则引擎 + 大模型语义补充：模型只补充规则未覆盖的风险，结果单独标注来源，不替代规则命中与人工审查。
+export async function analyzeContractSemantics(contractText, ruleFindings = [], options = {}) {
+  const startedAt = performance.now()
+  const text = String(contractText || '').trim().slice(0, options.maxChars || 8000)
+  if (!text) throw new Error('合同文本不能为空')
+  const config = getLlmConfig()
+  if (!config.configured) {
+    return {
+      configured: false, provider: config.provider, model: config.model,
+      findings: [], latencyMs: 0, usage: null,
+      warning: '未配置大模型 API，本次仅保留本地规则审查结果。'
+    }
+  }
+  const ruleSummary = (Array.isArray(ruleFindings) ? ruleFindings : []).slice(0, 20)
+    .map((item) => `- [${item.levelText || item.level}] ${item.title}${item.clause ? `：${String(item.clause).slice(0, 80)}` : ''}`)
+    .join('\n') || '（本地规则未命中）'
+
+  const response = await fetch(getChatCompletionsUrl(config.baseUrl), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            '你是合同风险审查助手，只根据用户提供的合同原文与本地规则命中摘要补充识别语义风险。',
+            '不得编造合同中没有的条款、金额、主体，不得编造法条原文、案号或链接；法律依据只写法律名称与条文号，没有把握就留空字符串。',
+            '只输出 JSON 数组，不要 Markdown、解释或代码块。每个元素字段：level(high|medium|low)、title(风险标题，<=30字)、clause(合同原文关键句，<=120字)、risk(风险说明，<=120字)、suggestion(修改建议，<=120字)、law(法律依据名称与条文号或空字符串)。',
+            '最多 6 项；没有发现额外风险时输出 []；不要重复本地规则已列出的风险。'
+          ].join('\n')
+        },
+        {
+          role: 'user',
+          content: `合同原文（最多截取前 ${text.length} 字）：\n${text}\n\n本地规则已命中风险：\n${ruleSummary}`
+        }
+      ],
+      temperature: config.temperature,
+      max_tokens: 900,
+      stream: false
+    }),
+    signal: AbortSignal.timeout(60000)
+  })
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = payload?.error?.message || payload?.message || `LLM 接口返回 HTTP ${response.status}`
+    throw new Error(String(message).slice(0, 240))
+  }
+  const content = payload?.choices?.[0]?.message?.content
+  if (typeof content !== 'string' || !content.trim()) throw new Error('模型未返回语义分析内容')
+  const findings = normalizeSemanticFindings(parseJsonFindings(content))
+  return {
+    configured: true,
+    provider: config.provider,
+    model: config.model,
+    findings,
+    latencyMs: Math.max(0, performance.now() - startedAt),
+    usage: payload?.usage
+      ? {
+          promptTokens: Number(payload.usage.prompt_tokens) || 0,
+          completionTokens: Number(payload.usage.completion_tokens) || 0,
+          totalTokens: Number(payload.usage.total_tokens) || 0
+        }
+      : null,
+    warning: findings.length ? '' : '模型未返回可解析的新增风险条目，本次仅保留本地规则结果。'
   }
 }
 
@@ -469,6 +593,18 @@ export async function handleLegalApi(request, response) {
       sendEvent({ type: 'error', message: error.message || '服务端处理失败' })
     }
     response.end()
+    return true
+  }
+
+  if (url.pathname === '/api/contract/analyze' && request.method === 'POST') {
+    try {
+      const payload = await readJsonBody(request)
+      const scanned = scanContract(payload.contractText || '')
+      const result = await analyzeContractSemantics(payload.contractText, scanned.findings)
+      sendJson(response, 200, result)
+    } catch (error) {
+      sendJson(response, 500, { error: error.message || '合同语义分析失败' })
+    }
     return true
   }
 

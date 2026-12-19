@@ -14,12 +14,14 @@ function cleanText(value, maxLength) {
 function sanitizeFinding(item) {
   return {
     id: Number(item?.id) || 0,
+    source: item?.source === 'llm-semantic' ? 'llm-semantic' : 'rule-engine',
     ruleId: cleanText(item?.ruleId, 40),
     level: ['high', 'medium', 'low'].includes(item?.level) ? item.level : 'low',
     levelText: cleanText(item?.levelText, 10) || '低风险',
     title: cleanText(item?.title, 120),
     clause: cleanText(item?.clause, 400),
     evidence: cleanText(item?.evidence, 400),
+    risk: cleanText(item?.risk, 200),
     suggestion: cleanText(item?.suggestion, 600),
     law: cleanText(item?.law, 200)
   }
@@ -32,6 +34,18 @@ function sanitizeRecord(record) {
   const findings = Array.isArray(record?.findings)
     ? record.findings.slice(0, MAX_FINDINGS).map(sanitizeFinding)
     : []
+  const llmFindings = Array.isArray(record?.llmFindings)
+    ? record.llmFindings.slice(0, 8).map(sanitizeFinding)
+    : []
+  const llmMeta = record?.llmMeta && typeof record.llmMeta === 'object'
+    ? {
+        provider: cleanText(record.llmMeta.provider, 40),
+        model: cleanText(record.llmMeta.model, 80),
+        time: cleanText(record.llmMeta.time, 32),
+        latencyMs: Math.round(Number(record.llmMeta.latencyMs) || 0),
+        warning: cleanText(record.llmMeta.warning, 200)
+      }
+    : null
   const laws = Array.isArray(record?.laws)
     ? [...new Set(record.laws.map((item) => cleanText(item, 200)).filter(Boolean))].slice(0, 60)
     : []
@@ -54,6 +68,8 @@ function sanitizeRecord(record) {
     status,
     statusTone: CONTRACT_STATUS_TONE[status],
     findings,
+    llmFindings,
+    llmMeta,
     laws
   }
 }
@@ -126,6 +142,25 @@ export function createContractStore(storage = getBrowserStorage()) {
       const persisted = write(current)
       return { records: read(), persisted }
     },
+    // 保存大模型语义补充结果；与规则命中分开存放，不改变规则风险统计。
+    setLlmFindings(id, payload = {}) {
+      const current = read()
+      const index = current.findIndex((item) => item.id === id)
+      if (index < 0) return { record: null, records: current, persisted: Boolean(storage) }
+      current[index] = sanitizeRecord({
+        ...current[index],
+        llmFindings: Array.isArray(payload.findings) ? payload.findings : [],
+        llmMeta: {
+          provider: payload.provider || '',
+          model: payload.model || '',
+          time: new Date().toLocaleString('zh-CN', { hour12: false }),
+          latencyMs: payload.latencyMs || 0,
+          warning: payload.warning || ''
+        }
+      })
+      const persisted = write(current)
+      return { record: current[index], records: read(), persisted }
+    },
     markExported(id) {
       const current = read()
       const index = current.findIndex((item) => item.id === id)
@@ -170,6 +205,20 @@ export function formatContractReport(record) {
   } else {
     lines.push('说明：该记录未保存逐条命中明细。', '')
   }
-  lines.push('重要提示：本报告由本地规则引擎生成，风险评分是规则权重计算结果，不是经司法验证的识别准确率。记录未保存合同原文；本报告仅用于风险提示与普法参考，不替代专业律师意见。')
+  if (record.llmFindings?.length) {
+    lines.push('', '【大模型语义补充（模型生成，需人工核对，不计入规则风险评分）】', '')
+    for (const item of record.llmFindings) {
+      lines.push(
+        `[模型提示 · ${item.levelText}] ${item.title}`,
+        `合同原文：${item.clause || '未摘录'}`,
+        `风险说明：${item.risk || '未说明'}`,
+        `修改建议：${item.suggestion}`,
+        `法律依据：${item.law || '模型未给出，需人工核对'}`,
+        ''
+      )
+    }
+    if (record.llmMeta?.model) lines.push(`模型来源：${record.llmMeta.provider || ''} / ${record.llmMeta.model}${record.llmMeta.time ? `（${record.llmMeta.time}）` : ''}`, '')
+  }
+  lines.push('重要提示：本报告由本地规则引擎生成，风险评分是规则权重计算结果，不是经司法验证的识别准确率。模型语义补充由外部大模型生成，未经规则或律师核验。记录未保存合同原文；本报告仅用于风险提示与普法参考，不替代专业律师意见。')
   return lines.join('\n')
 }

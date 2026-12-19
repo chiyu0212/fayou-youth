@@ -78,3 +78,25 @@ test('导出的报告文本包含命中明细与说明，无明细时如实标�
   const empty = formatContractReport({ id: 'HT-6', name: '示例', risks: 0, high: 0, medium: 0, low: 0, score: 100, findings: [] })
   assert.ok(empty.includes('该记录未保存逐条命中明细'))
 })
+
+test('大模型语义补充单独保存，不改变规则风险统计并写入导出报告', () => {
+  const storage = createMemoryStorage()
+  const store = createContractStore(storage)
+  store.save({ id: 'HT-7', name: '租赁合同.txt', risks: 1, high: 1, medium: 0, low: 0, score: 82, findings: [sampleFinding] })
+  const result = store.setLlmFindings('HT-7', {
+    provider: 'deepseek', model: 'deepseek-chat', latencyMs: 1234, warning: '',
+    findings: [{ ...sampleFinding, id: 1, source: 'llm-semantic', title: '押金扣除情形不明', risk: '缺少扣款凭证要求', law: '《民法典》第四百九十七条（模型提示，需人工核对）' }]
+  })
+  assert.equal(result.record.risks, 1)
+  assert.equal(result.record.findings[0].source, 'rule-engine')
+  assert.equal(result.record.llmFindings.length, 1)
+  assert.equal(result.record.llmFindings[0].source, 'llm-semantic')
+  assert.equal(result.record.llmMeta.model, 'deepseek-chat')
+  const reopened = createContractStore(storage).get('HT-7')
+  assert.equal(reopened.llmFindings[0].risk, '缺少扣款凭证要求')
+  const text = formatContractReport(reopened)
+  assert.ok(text.includes('大模型语义补充（模型生成，需人工核对'))
+  assert.ok(text.includes('押金扣除情形不明'))
+  assert.ok(text.includes('模型来源：deepseek / deepseek-chat'))
+  assert.equal(store.setLlmFindings('missing', {}).record, null)
+})

@@ -66,8 +66,9 @@ const conclusionText = computed(() => {
   const record = selectedRecord.value
   if (!record) return ''
   if (record.demo) return '示例记录仅用于展示列表与报告字段结构，未保存当次命中条款与原文定位，不代表真实审查结论。'
-  if (!record.risks) return '本次本地规则扫描未命中已配置的风险条款，仍建议人工复核合同全文。'
-  return `本次本地规则扫描命中 ${record.risks} 项风险（高 ${record.high} / 中 ${record.medium} / 低 ${record.low}），启发式评分 ${record.score} 分。建议按命中明细逐条核对原文并修改后再签署；评分是规则权重计算结果，不代表经司法验证的准确率。`
+  const llmNote = record.llmFindings?.length ? `另有 ${record.llmFindings.length} 项大模型语义补充提示（单独标注、需人工核对，未计入评分）。` : ''
+  if (!record.risks) return `本次本地规则扫描未命中已配置的风险条款，仍建议人工复核合同全文。${llmNote}`
+  return `本次本地规则扫描命中 ${record.risks} 项风险（高 ${record.high} / 中 ${record.medium} / 低 ${record.low}），启发式评分 ${record.score} 分。建议按命中明细逐条核对原文并修改后再签署；评分是规则权重计算结果，不代表经司法验证的准确率。${llmNote}`
 })
 
 function barWidth(value) {
@@ -330,8 +331,24 @@ function exportAll() {
           </template>
           <p v-else class="report-conclusion">该记录未保存逐条命中明细。请前往“合同 / 协议规则审查”页执行一次新的规则审查。</p>
         </div>
+        <div v-if="selectedRecord.llmFindings?.length" class="report-block">
+          <h4><span>02</span> 大模型语义补充（模型生成，需人工核对）</h4>
+          <div v-for="item in selectedRecord.llmFindings" :key="`llm-${item.id}`" class="report-risk-item" :class="item.level">
+            <span class="risk-tag">模型提示</span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <p v-if="item.clause">合同原文：{{ item.clause }}</p>
+              <p v-if="item.risk">风险说明：{{ item.risk }}</p>
+              <p>修改建议：{{ item.suggestion }}</p>
+              <p v-if="item.law">法律依据：{{ item.law }}</p>
+            </div>
+          </div>
+          <p v-if="selectedRecord.llmMeta?.model" class="report-conclusion">
+            模型来源：{{ selectedRecord.llmMeta.provider }} / {{ selectedRecord.llmMeta.model }} · {{ selectedRecord.llmMeta.time }}；以上内容由外部模型补充生成，未经规则或律师核验，且不计入规则风险统计。
+          </p>
+        </div>
         <div class="report-block">
-          <h4><span>02</span> 审查结论</h4>
+          <h4><span>{{ selectedRecord.llmFindings?.length ? '03' : '02' }}</span> 审查结论</h4>
           <p class="report-conclusion">{{ conclusionText }}</p>
         </div>
         <div class="report-note"><el-icon><InfoFilled /></el-icon> 审查结果由本地规则生成，风险分是规则权重计算值而非准确率；记录不保存合同原文，仅供普法参考，重大合同建议咨询专业律师。</div>
