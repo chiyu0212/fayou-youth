@@ -1,0 +1,38 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import * as echarts from 'echarts'
+
+const props = defineProps({
+  option: { type: Object, required: true },
+  height: { type: String, default: '320px' },
+  notMerge: { type: Boolean, default: true }
+})
+
+const chartRef = ref(null)
+let chart = null
+let observer = null
+
+function render() {
+  if (!chart) return
+  chart.setOption(props.option, props.notMerge)
+}
+
+onMounted(() => {
+  chart = echarts.init(chartRef.value)
+  render()
+  observer = new ResizeObserver(() => chart?.resize())
+  observer.observe(chartRef.value)
+})
+
+watch(() => props.option, render, { deep: true })
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  chart?.dispose()
+  chart = null
+})
+</script>
+
+<template>
+  <div ref="chartRef" class="base-chart" :style="{ height }"></div>
+</template>

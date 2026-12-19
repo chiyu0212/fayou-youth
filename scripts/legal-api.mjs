@@ -1,0 +1,490 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { knowledgeArticles } from '../src/data/mock.js'
+import { legalCases } from '../src/data/casebook.js'
+import { civilCodeArticles } from '../src/data/civilCode.js'
+import { getKnowledgeStats } from '../src/utils/rag.js'
+import { buildLocalPipelineAnswer, caseCitation, runRetrieval, statuteCitation } from '../src/utils/legalPipeline.js'
+
+const PROVIDER_PRESETS = {
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', keyName: 'DEEPSEEK_API_KEY' },
+  qwen: { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', keyName: 'DASHSCOPE_API_KEY' },
+  zhipu: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', keyName: 'ZHIPU_API_KEY' },
+  siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', keyName: 'SILICONFLOW_API_KEY' }
+}
+
+const knowledgeStats = getKnowledgeStats(knowledgeArticles)
+
+async function loadEnvFiles() {
+  for (const fileName of ['.env.local', '.env']) {
+    try {
+      const content = await readFile(resolve(process.cwd(), fileName), 'utf8')
+      for (const rawLine of content.split(/\r?\n/)) {
+        const line = rawLine.trim()
+        if (!line || line.startsWith('#')) continue
+        const separator = line.indexOf('=')
+        if (separator === -1) continue
+        const key = line.slice(0, separator).trim()
+        let value = line.slice(separator + 1).trim()
+        const firstCode = value.charCodeAt(0)
+        const lastCode = value.charCodeAt(value.length - 1)
+        if (value.length >= 2 && firstCode === lastCode && [34, 39].includes(firstCode)) {
+          value = value.slice(1, -1)
+        }
+        if (key && process.env[key] === undefined) process.env[key] = value
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.warn(`读取 ${fileName} 失败：${error.message}`)
+    }
+  }
+}
+
+await loadEnvFiles()
+
+function detectProvider() {
+  if (process.env.LLM_PROVIDER) return process.env.LLM_PROVIDER.toLowerCase()
+  for (const [provider, preset] of Object.entries(PROVIDER_PRESETS)) {
+    if (process.env[preset.keyName]) return provider
+  }
+  return 'deepseek'
+}
+
+export function getLlmConfig() {
+  const provider = detectProvider()
+  const preset = PROVIDER_PRESETS[provider] || PROVIDER_PRESETS.deepseek
+  const apiKey = process.env.LLM_API_KEY || process.env[preset.keyName] || ''
+  const baseUrl = (process.env.LLM_BASE_URL || preset.baseUrl || '').replace(/\/+$/, '')
+  const model = process.env.LLM_MODEL || preset.model || ''
+  return {
+    provider,
+    apiKey,
+    baseUrl,
+    model,
+    configured: Boolean(apiKey && baseUrl && model),
+    temperature: Number(process.env.LLM_TEMPERATURE || 0.2),
+    maxTokens: Number(process.env.LLM_MAX_TOKENS || 1200)
+  }
+}
+
+function getChatCompletionsUrl(baseUrl) {
+  return baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`
+}
+
+function sanitizeHistory(history) {
+  if (!Array.isArray(history)) return []
+  return history
+    .filter((item) => item && ['user', 'assistant'].includes(item.role) && typeof item.content === 'string')
+    .slice(-8)
+    .map((item) => ({ role: item.role, content: item.content.slice(0, 1800) }))
+}
+
+function buildRagPrompt(query, pipeline, history) {
+  const statutes = (pipeline.statuteSources || []).map((item, index) => {
+    return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}，施行 ${item.source.effectiveDate}\n原文链接：${item.source.url}`
+  }).join('\n\n')
+  const context = pipeline.knowledge.sources.map((source, index) => {
+    return `[S${index + 1}] 标题：${source.title}\n分类：${source.category}\n法律依据：${source.law || '未标注'}\n片段：${source.content}`
+  }).join('\n\n')
+  const cases = pipeline.caseSources.map((item, index) => {
+    return `[C${index + 1}] 标题：${item.title}\n类型：${item.kind}\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}\n来源：${item.source.publisher}（${item.source.date}）\n原文定位：${item.locator}`
+  }).join('\n\n')
+
+  return [
+    {
+      role: 'system',
+      content: [
+        '你是“法小佑”，面向中国大学生的普法助手。',
+        '必须仅依据用户问题、对话历史和下方检索片段作答，不得补造法条、案例、数据或链接。',
+        '正式法条原文以 [L1]、[L2] 标注，来自本地法条库的官方文本。用户询问具体条文时，应首先完整、逐字引用对应条号与原文，不得改写或省略关键内容，并用 [L1] 标注引用；随后可简要说明含义。',
+        '知识文章片段以 [S1]、[S2] 标注；公开案例摘要以 [C1]、[C2] 标注，案例是历史事件摘要，不当然适用于其他事实。',
+        '引用法条使用 [L1] 形式，引用知识依据使用 [S1] 形式，引用案例时使用 [C1] 形式，对应给定片段。',
+        '如果检索片段不足以支持结论，要明确说明信息不足并追问关键事实，不要猜测。',
+        '回答使用简洁中文，按“结论 / 可执行步骤 / 证据与注意事项”组织。',
+        '最后提示：本回答仅用于普法学习参考，不替代专业律师意见。'
+      ].join('\n')
+    },
+    ...history,
+    {
+      role: 'user',
+      content: `用户问题：${query}\n\n正式法条原文：\n${statutes || '（本次没有检索到相关法条原文）'}\n\n知识文章片段：\n${context || '（本次没有检索到相关知识文章片段）'}\n\n公开案例摘要：\n${cases || '（本次没有检索到相关公开案例）'}`
+    }
+  ]
+}
+
+function buildDirectPrompt(query, history) {
+  return [
+    {
+      role: 'system',
+      content: [
+        '你是“法小佑”，面向中国大学生的普法助手。',
+        '本次本地知识库与公开案例库没有检索到与该问题直接匹配的片段，以下回答不基于本地检索来源。',
+        '对于一般法律概念、制度作用、基本原则或常见维权路径等不依赖逐字条文的问题，应先用通俗语言给出实质性回答，不要因为缺少本地来源只给追问或拒答。',
+        '不得编造法条原文、案号、数据、链接或 [S1]、[C1] 等引用标记，也不得假装引用本地资料。',
+        '如果你无法确认具体条文内容或现行效力，要明确说明，并建议用户查阅全国人大、中国政府网等官方发布文本，或到知识库核对。',
+        '必须先声明“以下为模型一般知识，未经本地检索来源核验”，并尽量说明还需要用户补充哪些事实；若问题确实过于笼统，再追问关键事实。',
+        '回答使用简洁中文，按“提示 / 可执行步骤 / 注意事项”组织。',
+        '最后提示：本回答仅用于普法学习参考，不替代专业律师意见。'
+      ].join('\n')
+    },
+    ...history,
+    {
+      role: 'user',
+      content: `用户问题：${query}\n\n本地检索结果：知识文章片段 0 条，公开案例摘要 0 条。`
+    }
+  ]
+}
+
+function normalizeAnswerCitation(answer, pipeline) {
+  const matched = []
+  for (const item of pipeline.statuteSources || []) {
+    if (answer.includes(`[L${item.rank}]`) || answer.includes(item.label)) matched.push(statuteCitation(item))
+  }
+  for (const source of pipeline.knowledge.sources) {
+    if (answer.includes(`[S${source.rank}]`) || answer.includes(source.title)) matched.push(source.title)
+  }
+  for (const item of pipeline.caseSources) {
+    if (answer.includes(`[C${item.rank}]`) || answer.includes(item.title)) matched.push(caseCitation(item))
+  }
+  if (matched.length) return matched
+  return [
+    ...(pipeline.statuteSources || []).map(statuteCitation),
+    ...pipeline.knowledge.sources.map((source) => source.title),
+    ...pipeline.caseSources.map(caseCitation)
+  ]
+}
+
+async function callLlm(query, pipeline, history, config, options = {}) {
+  const startedAt = performance.now()
+  const response = await fetch(getChatCompletionsUrl(config.baseUrl), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${config.apiKey}`
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history),
+      temperature: config.temperature,
+      max_tokens: config.maxTokens,
+      stream: false
+    }),
+    signal: AbortSignal.timeout(60000)
+  })
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = payload?.error?.message || payload?.message || `LLM 接口返回 HTTP ${response.status}`
+    throw new Error(String(message).slice(0, 240))
+  }
+
+  const answer = payload?.choices?.[0]?.message?.content
+  if (!answer || typeof answer !== 'string') throw new Error('LLM 接口未返回有效回答')
+
+  return {
+    answer: answer.trim(),
+    citations: normalizeAnswerCitation(answer, pipeline),
+    latencyMs: Math.max(0, performance.now() - startedAt),
+    model: config.model,
+    provider: config.provider
+  }
+}
+
+async function callLlmStream(query, pipeline, history, config, options = {}) {
+  const startedAt = performance.now()
+  const response = await fetch(getChatCompletionsUrl(config.baseUrl), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${config.apiKey}`
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history),
+      temperature: config.temperature,
+      max_tokens: config.maxTokens,
+      stream: true
+    }),
+    signal: AbortSignal.timeout(90000)
+  })
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null)
+    const message = payload?.error?.message || payload?.message || `LLM 接口返回 HTTP ${response.status}`
+    throw new Error(String(message).slice(0, 240))
+  }
+  if (!response.body) throw new Error('LLM 接口未返回流式响应体')
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let answer = ''
+  let finished = false
+
+  try {
+    while (!finished) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let newlineIndex
+      while ((newlineIndex = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, newlineIndex).trim()
+        buffer = buffer.slice(newlineIndex + 1)
+        if (!line || !line.startsWith('data:')) continue
+        const data = line.slice(5).trim()
+        if (data === '[DONE]') { finished = true; break }
+        let parsed
+        try {
+          parsed = JSON.parse(data)
+        } catch {
+          continue
+        }
+        if (parsed?.error) {
+          throw new Error(String(parsed.error.message || parsed.error).slice(0, 240))
+        }
+        const delta = parsed?.choices?.[0]?.delta?.content ?? parsed?.choices?.[0]?.message?.content ?? ''
+        if (typeof delta === 'string' && delta) {
+          answer += delta
+          options.onDelta?.(delta)
+        }
+      }
+    }
+  } finally {
+    reader.cancel().catch(() => {})
+  }
+
+  if (!answer.trim()) throw new Error('LLM 接口未返回有效回答')
+
+  return {
+    answer: answer.trim(),
+    citations: normalizeAnswerCitation(answer, pipeline),
+    latencyMs: Math.max(0, performance.now() - startedAt),
+    model: config.model,
+    provider: config.provider
+  }
+}
+
+// 检索、本地兜底与配置判断的共用准备步骤，供普通与流式接口复用。
+function prepareQuery(query, history, options = {}) {
+  const startedAt = performance.now()
+  const cleanQuery = String(query || '').trim().slice(0, 4000)
+  if (!cleanQuery) throw new Error('咨询问题不能为空')
+
+  const pipeline = runRetrieval(cleanQuery, { topK: options.topK || 5 })
+  const retrieval = pipeline.knowledge
+  const config = getLlmConfig()
+  const safeHistory = sanitizeHistory(history)
+  const localAnswer = buildLocalPipelineAnswer(pipeline)
+  const shared = {
+    sources: retrieval.sources,
+    caseSources: pipeline.caseSources,
+    statuteSources: pipeline.statuteSources || [],
+    retrieval,
+    caseRetrieval: pipeline.caseRetrieval,
+    statuteRetrieval: pipeline.statuteRetrieval,
+    evidence: pipeline.evidence
+  }
+
+  const localResult = (warning, generationMode = localAnswer.mode) => ({
+    answer: localAnswer.answer,
+    citations: localAnswer.citations,
+    ...shared,
+    generation: { mode: generationMode, provider: 'local', model: 'BM25 retrieval' },
+    warning,
+    timing: {
+      retrievalMs: retrieval.elapsedMs,
+      generationMs: 0,
+      totalMs: Math.max(0, performance.now() - startedAt)
+    }
+  })
+
+  // 未配置模型时保持本地模式：依据不足或问题过短只返回本地规则提示；配置模型后不拦截。
+  const localOnlyResult = () => {
+    if (pipeline.evidence.status !== 'supported') {
+      const warning = pipeline.evidence.status === 'insufficient'
+        ? '未配置大模型 API，且本地知识与案例检索未找到直接依据，已列出需要补充的信息。'
+        : '未配置大模型 API，且问题缺少具体事实要素，已先列出需补充的关键事实。'
+      return localResult(warning, 'local-guidance')
+    }
+    return localResult('未配置大模型 API，当前仅展示本地检索摘录，未进行生成式回答。')
+  }
+
+  const ungrounded = pipeline.evidence.status === 'insufficient'
+
+  return {
+    startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer,
+    shared, localResult, localOnlyResult, ungrounded
+  }
+}
+
+export async function answerLegalQuery(query, history = [], options = {}) {
+  const ctx = prepareQuery(query, history, options)
+  const { startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer, shared, localResult, localOnlyResult, ungrounded } = ctx
+
+  if (!config.configured) return localOnlyResult()
+
+  try {
+    const generated = await callLlm(cleanQuery, pipeline, safeHistory, config, { ungrounded })
+    return {
+      answer: generated.answer,
+      citations: ungrounded ? [] : generated.citations,
+      ...shared,
+      generation: {
+        mode: ungrounded ? 'llm-direct' : 'llm-rag',
+        provider: generated.provider,
+        model: generated.model
+      },
+      warning: ungrounded
+        ? '本地知识与案例检索未找到直接依据；本次由模型直接回答，未引用本地知识库或案例库，内容未经本地来源核验，请以官方发布文本为准。'
+        : '',
+      timing: {
+        retrievalMs: retrieval.elapsedMs,
+        generationMs: generated.latencyMs,
+        totalMs: Math.max(0, performance.now() - startedAt)
+      }
+    }
+  } catch (error) {
+    if (ungrounded) {
+      return localResult(`LLM API 调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`, 'local-guidance')
+    }
+    const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
+    return localResult(`LLM API 调用失败，已回退到${fallbackKind}：${error.message}`)
+  }
+}
+
+// 流式问答：先回调 meta（检索结果与预计模式），模型逐段回调 onDelta，最终返回与 answerLegalQuery 相同结构的结果。
+export async function streamLegalQuery(query, history = [], options = {}) {
+  const ctx = prepareQuery(query, history, options)
+  const { startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer, shared, localResult, localOnlyResult, ungrounded } = ctx
+
+  const plannedMode = !config.configured
+    ? (pipeline.evidence.status === 'supported' ? 'local-extractive' : 'local-guidance')
+    : (ungrounded ? 'llm-direct' : 'llm-rag')
+
+  options.onMeta?.({
+    ...shared,
+    streaming: config.configured,
+    plannedMode,
+    timing: { retrievalMs: retrieval.elapsedMs }
+  })
+
+  if (!config.configured) return localOnlyResult()
+
+  try {
+    const generated = await callLlmStream(cleanQuery, pipeline, safeHistory, config, { ungrounded, onDelta: options.onDelta })
+    return {
+      answer: generated.answer,
+      citations: ungrounded ? [] : generated.citations,
+      ...shared,
+      generation: {
+        mode: ungrounded ? 'llm-direct' : 'llm-rag',
+        provider: generated.provider,
+        model: generated.model
+      },
+      warning: ungrounded
+        ? '本地知识与案例检索未找到直接依据；本次由模型直接回答，未引用本地知识库或案例库，内容未经本地来源核验，请以官方发布文本为准。'
+        : '',
+      timing: {
+        retrievalMs: retrieval.elapsedMs,
+        generationMs: generated.latencyMs,
+        totalMs: Math.max(0, performance.now() - startedAt)
+      }
+    }
+  } catch (error) {
+    if (ungrounded) {
+      return localResult(`LLM API 流式调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`, 'local-guidance')
+    }
+    const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
+    return localResult(`LLM API 流式调用失败，已回退到${fallbackKind}：${error.message}`)
+  }
+}
+
+function sendJson(response, statusCode, payload) {
+  response.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  })
+  response.end(JSON.stringify(payload))
+}
+
+function readJsonBody(request) {
+  return new Promise((resolveBody, rejectBody) => {
+    let body = ''
+    request.on('data', (chunk) => {
+      body += chunk
+      if (body.length > 1024 * 1024) {
+        rejectBody(Object.assign(new Error('请求体过大'), { statusCode: 413 }))
+        request.destroy()
+      }
+    })
+    request.on('end', () => {
+      try {
+        resolveBody(body ? JSON.parse(body) : {})
+      } catch {
+        rejectBody(Object.assign(new Error('请求 JSON 格式错误'), { statusCode: 400 }))
+      }
+    })
+    request.on('error', rejectBody)
+  })
+}
+
+export async function handleLegalApi(request, response) {
+  const url = new URL(request.url, 'http://localhost')
+  if (!url.pathname.startsWith('/api/')) return false
+
+  if (url.pathname === '/api/health' && request.method === 'GET') {
+    const config = getLlmConfig()
+    sendJson(response, 200, {
+      ok: true,
+      configured: config.configured,
+      provider: config.provider,
+      model: config.model,
+      articleCount: knowledgeStats.articleCount,
+      chunkCount: knowledgeStats.chunkCount,
+      caseCount: legalCases.length,
+      statuteCount: civilCodeArticles.length,
+      retrievalMode: 'BM25 + 中文三元字符匹配 + 民法典条文号精确匹配（本地检索）',
+      generationMode: config.configured ? 'LLM RAG / 无本地来源时 LLM 直答（支持流式）' : '离线检索摘录'
+    })
+    return true
+  }
+
+  if (url.pathname === '/api/agent/stream' && request.method === 'POST') {
+    response.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no'
+    })
+    const sendEvent = (payload) => {
+      if (!response.writableEnded) response.write(`data: ${JSON.stringify(payload)}\n\n`)
+    }
+    try {
+      const payload = await readJsonBody(request)
+      const result = await streamLegalQuery(payload.query, payload.history, {
+        onMeta: (meta) => sendEvent({ type: 'meta', ...meta }),
+        onDelta: (text) => sendEvent({ type: 'delta', text })
+      })
+      sendEvent({ type: 'done', result })
+    } catch (error) {
+      sendEvent({ type: 'error', message: error.message || '服务端处理失败' })
+    }
+    response.end()
+    return true
+  }
+
+  if (url.pathname === '/api/agent' && request.method === 'POST') {
+    try {
+      const payload = await readJsonBody(request)
+      const result = await answerLegalQuery(payload.query, payload.history)
+      sendJson(response, 200, result)
+    } catch (error) {
+      sendJson(response, error.statusCode || 500, {
+        error: error.message || '服务端处理失败'
+      })
+    }
+    return true
+  }
+
+  sendJson(response, 404, { error: 'API 路径不存在' })
+  return true
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22c983"/>
+      <stop offset="1" stop-color="#0d744e"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="#15281f"/>
+  <path d="M32 9 52 17v15c0 12-8 19-20 24C20 51 12 44 12 32V17L32 9Z" fill="url(#g)"/>
+  <text x="32" y="41" text-anchor="middle" font-family="serif" font-size="27" font-weight="700" fill="#fff">法</text>
+</svg>

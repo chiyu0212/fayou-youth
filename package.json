@@ -1,0 +1,36 @@
+{
+  "name": "fayou-youth-legal-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "test": "node scripts/check-casebook.mjs && node scripts/check-statutes.mjs && node --test scripts/legal-api.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs",
+    "build": "vite build",
+    "build:offline": "vite build --config vite.config.offline.js && node scripts/copy-offline.mjs",
+    "serve:offline": "node scripts/serve-offline.mjs",
+    "share": "node scripts/public-share.mjs",
+    "preview": "vite preview",
+    "browser:install": "playwright-core install chromium --no-shell",
+    "test:offline": "node scripts/test-offline.mjs",
+    "runtime:check": "node scripts/check-runtime.mjs",
+    "test:documents": "node scripts/test-documents.mjs",
+    "eval:rag": "node scripts/rag-eval.mjs"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "echarts": "^5.6.0",
+    "element-plus": "^2.9.3",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "playwright-core": "^1.64.1",
+    "vite": "^6.0.7",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "法佑青年 · 大学生普法 Agent",
+  "short_name": "法佑青年",
+  "description": "大学生智慧普法与法律风险服务平台",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#14251f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

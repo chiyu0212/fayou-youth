@@ -1,0 +1,20 @@
+[
+  { "query": "奶茶店兼职离职被拒付工资怎么办？", "expectedArticleId": 1, "expectedCaseId": 1 },
+  { "query": "出租屋甲醛超标能否解除租房合同", "expectedArticleId": 2, "expectedCaseId": 4 },
+  { "query": "公众号用了网上下载的图片算侵权吗", "expectedArticleId": 3 },
+  { "query": "校园霸凌打伤同学由谁承担侵权责任", "expectedArticleId": 4 },
+  { "query": "兼职刷单跑分提供银行卡会构成什么犯罪", "expectedArticleId": 5, "expectedCaseId": 3 },
+  { "query": "对学校处分决定不服怎么申诉", "expectedArticleId": 6 },
+  { "query": "毕业论文引用他人成果怎样避免侵权", "expectedArticleId": 7 },
+  { "query": "遇到行政处罚大学生有哪些陈述申辩权利", "expectedArticleId": 8 },
+  { "query": "实习协议三方协议和劳动合同有什么区别", "expectedArticleId": 9 },
+  { "query": "校园平台过度收集个人信息怎么处理", "expectedArticleId": 10 },
+  { "query": "二房东转租要确认哪些授权材料", "expectedArticleId": 11 },
+  { "query": "被AI换脸恶搞如何固定证据维权", "expectedArticleId": 12 },
+  { "query": "健身房关门预付卡概不退费条款有效吗", "expectedArticleId": 13, "expectedCaseId": 9 },
+  { "query": "出借银行卡给同学走账为什么可能涉嫌犯罪", "expectedArticleId": 14, "expectedCaseId": 3 },
+  { "query": "参加比赛使用开源素材许可证怎么看", "expectedArticleId": 15 },
+  { "query": "网购虚假宣传七天无理由退货如何适用", "expectedArticleId": 16, "expectedCaseId": 5 },
+  { "query": "暑期实习外出受伤能否认定工伤", "expectedArticleId": 17, "expectedCaseId": 8 },
+  { "query": "大学生怎么申请政府信息公开", "expectedArticleId": 18 }
+]

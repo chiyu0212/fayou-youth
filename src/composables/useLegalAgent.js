@@ -1,0 +1,485 @@
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { knowledgeArticles } from '../data/mock'
+import { downloadText } from '../utils/download'
+import { getKnowledgeStats } from '../utils/rag'
+import { buildLocalPipelineAnswer, runRetrieval } from '../utils/legalPipeline'
+import { consultationStore } from '../utils/consultationStore'
+
+const localStats = getKnowledgeStats(knowledgeArticles)
+
+const quickPrompts = [
+  '兼职打工被拖欠工资怎么办？',
+  '租房合同藏坑该如何维权？',
+  '校园贷、刷单有哪些法律风险？',
+  '论文、配图版权侵权需要承担什么责任？',
+  '遇到校园霸凌怎么通过法律途径维权？'
+]
+
+function nowTime() {
+  return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatDateTime(date) {
+  const pad = (value) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+}
+
+// 把一次问答整理为可保存的本机咨询记录（来源只存标题与出处，不存模型原文之外的隐藏信息）。
+function buildConsultationRecord(result, query) {
+  const sources = [
+    ...(result.statuteSources || []).map((item) => ({ type: 'statute', title: item.label || '', meta: [item.source?.publisher, item.source?.publishDate].filter(Boolean).join(' · ') })),
+    ...(result.sources || []).map((item) => ({ type: 'knowledge', title: item.title || '', meta: item.category || '' })),
+    ...(result.caseSources || []).map((item) => ({ type: 'case', title: item.title || '', meta: [item.source?.publisher, item.source?.date].filter(Boolean).join(' · ') }))
+  ]
+  const category = result.sources?.[0]?.category
+    || result.caseSources?.[0]?.category
+    || (result.statuteSources?.length ? '法律条文咨询' : '综合法律咨询')
+  return {
+    id: `ZX${Date.now().toString(36).toUpperCase()}`,
+    title: query.replace(/\s+/g, ' ').slice(0, 28),
+    query,
+    answer: result.answer,
+    time: formatDateTime(new Date()),
+    category,
+    generationMode: result.generation?.mode || 'local-extractive',
+    status: result.generation?.mode === 'local-guidance' ? '待补充' : '已回复',
+    citations: result.citations || [],
+    warning: result.warning || '',
+    sources,
+    durationMs: result.timing?.totalMs || 0,
+    retrievalMs: result.timing?.retrievalMs || 0,
+    generationMs: result.timing?.generationMs || 0
+  }
+}
+
+function initialSteps() {
+  return [
+    { title: '理解咨询问题', detail: '等待用户输入问题', status: 'pending' },
+    { title: '提取问题要素', detail: '尚未提取时间、金额、主体等要素', status: 'pending' },
+    { title: '检索本地知识库', detail: `准备检索 ${localStats.articleCount} 篇文章 / ${localStats.chunkCount} 个切片`, status: 'pending' },
+    { title: '拼接 RAG 上下文', detail: '等待召回结果', status: 'pending' },
+    { title: '生成并回传来源', detail: '等待生成结果', status: 'pending' }
+  ]
+}
+
+export function useLegalAgent() {
+  const route = useRoute()
+  const inputText = ref(route.query.q || '')
+  const chatRef = ref(null)
+  const isThinking = ref(false)
+  const sessionRounds = ref(0)
+  const currentQuery = ref('')
+  const activeStep = ref(0)
+  const knowledgeSources = ref([])
+  const caseSources = ref([])
+  const statuteSources = ref([])
+  const evidenceLabel = ref('')
+  const sourceVisible = ref(false)
+  const selectedSource = ref(null)
+  const lastTotalMs = ref(null)
+  const lastRetrievalMs = ref(null)
+  const lastGenerationMs = ref(null)
+  const generationMode = ref('unknown')
+  const apiHealth = ref({
+    reachable: false,
+    configured: false,
+    provider: 'local',
+    model: '',
+    articleCount: localStats.articleCount,
+    chunkCount: localStats.chunkCount
+  })
+  let requestController = null
+  let sessionToken = 0
+
+  const articleCount = computed(() => apiHealth.value.articleCount || localStats.articleCount)
+  const chunkCount = computed(() => apiHealth.value.chunkCount || localStats.chunkCount)
+  const apiModeLabel = computed(() => {
+    if (apiHealth.value.configured) return `${apiHealth.value.provider} · ${apiHealth.value.model}`
+    return apiHealth.value.reachable ? '本地检索 · LLM 未配置' : '离线检索模式'
+  })
+  const apiStatusClass = computed(() => (apiHealth.value.configured ? 'connected' : 'local'))
+
+  const messages = ref([
+    {
+      id: 1,
+      role: 'assistant',
+      time: nowTime(),
+      content: '你好，我是法小佑。请描述你遇到的法律问题。我会先从本地 18 篇普法文章中检索相关片段，再把片段与问题一起交给已配置的大模型；如果未配置模型，页面会明确标记为“离线检索摘录”。',
+      generation: 'system'
+    }
+  ])
+
+  const steps = ref(initialSteps())
+  const activeTip = computed(() => {
+    const tips = ['正在理解问题', '正在提取问题要素', '正在检索本地知识库', '正在拼接 RAG 上下文', '正在生成回答']
+    return tips[Math.min(activeStep.value, tips.length - 1)]
+  })
+  const traceState = computed(() => (isThinking.value ? '运行中' : '就绪'))
+
+  function canUseApi() {
+    return typeof window !== 'undefined' && !window.location.protocol.startsWith('file:')
+  }
+
+  async function refreshApiHealth() {
+    if (!canUseApi()) return
+    try {
+      const response = await fetch('/api/health', { signal: AbortSignal.timeout(8000) })
+      if (!response.ok) throw new Error(`健康检查 HTTP ${response.status}`)
+      const payload = await response.json()
+      apiHealth.value = { ...payload, reachable: true }
+    } catch {
+      apiHealth.value = { ...apiHealth.value, reachable: false, configured: false }
+    }
+  }
+
+  function scrollToBottom() {
+    nextTick(() => {
+      if (chatRef.value) chatRef.value.scrollTop = chatRef.value.scrollHeight
+    })
+  }
+
+  function pickPrompt(text) {
+    inputText.value = text
+    ElMessage.success('已填入问题，可直接发送')
+  }
+
+  function extractFactDetail(query, historyLength) {
+    const detail = []
+    const amount = query.match(/(?:人民币)?\s*(\d+(?:\.\d+)?)\s*(?:元|块|万)/)
+    const time = query.match(/(?:\d{1,4}\s*年)?\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?|\d+\s*天|\d+\s*周|\d+\s*个月/)
+    if (amount) detail.push(`金额 ${amount[1]}${amount[0].includes('万') ? ' 万' : ' 元'}`)
+    if (time) detail.push(`时间 ${time[0].trim()}`)
+    detail.push(`${query.replace(/\s/g, '').length} 字问题`)
+    if (historyLength) detail.push(`${historyLength} 条对话上下文`)
+    return detail.join(' · ')
+  }
+
+  function openSource(source) {
+    selectedSource.value = source
+    sourceVisible.value = true
+  }
+
+  async function copyMessage(message) {
+    const content = `${message.content}${message.citations?.length ? `\n\n参考来源：${message.citations.join('、')}` : ''}`
+    try {
+      await navigator.clipboard.writeText(content)
+      ElMessage.success('回复内容已复制')
+    } catch {
+      ElMessage.warning('浏览器未允许剪贴板访问')
+    }
+  }
+
+  function localFallback(query, history) {
+    const startedAt = performance.now()
+    const pipeline = runRetrieval(query, { topK: 5, caseTopK: 3 })
+    const answer = buildLocalPipelineAnswer(pipeline)
+    const totalMs = Math.max(0, performance.now() - startedAt)
+    return {
+      answer: answer.answer,
+      citations: answer.citations,
+      sources: pipeline.knowledge.sources,
+      caseSources: pipeline.caseSources,
+      statuteSources: pipeline.statuteSources,
+      retrieval: pipeline.knowledge,
+      caseRetrieval: pipeline.caseRetrieval,
+      statuteRetrieval: pipeline.statuteRetrieval,
+      evidence: pipeline.evidence,
+      generation: { mode: answer.mode, provider: 'local', model: 'BM25 retrieval' },
+      warning: canUseApi()
+        ? 'API 服务不可用，已回退到本地检索。'
+        : '当前以文件方式打开页面，无法连接服务端 API，已使用本地检索摘录。',
+      timing: { retrievalMs: pipeline.knowledge.elapsedMs, generationMs: 0, totalMs, historyCount: history.length }
+    }
+  }
+
+  async function sendMessage() {
+    const text = inputText.value.trim()
+    if (!text || isThinking.value) return
+    const history = messages.value
+      .filter((message) => ['user', 'assistant'].includes(message.role) && message.generation !== 'system' && !message.streaming)
+      .slice(-6)
+      .map((message) => ({ role: message.role, content: message.content }))
+
+    inputText.value = ''
+    currentQuery.value = text
+    messages.value.push({ id: Date.now(), role: 'user', time: nowTime(), content: text })
+    sessionRounds.value += 1
+    isThinking.value = true
+    activeStep.value = 2
+    knowledgeSources.value = []
+    caseSources.value = []
+    statuteSources.value = []
+    evidenceLabel.value = ''
+    steps.value = [
+      { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+      { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
+      { title: '检索本地知识库', detail: `在 ${articleCount.value} 篇文章 / ${chunkCount.value} 个切片中执行 BM25 检索`, status: 'running' },
+      { title: '拼接 RAG 上下文', detail: '等待 Top-K 召回结果', status: 'pending' },
+      { title: '生成并回传来源', detail: '等待模型或本地检索返回', status: 'pending' }
+    ]
+    scrollToBottom()
+
+    const token = sessionToken
+    let assistantIndex = -1
+    function assistantEntry() {
+      if (assistantIndex < 0) {
+        messages.value.push({
+          id: Date.now() + 1,
+          role: 'assistant',
+          time: nowTime(),
+          content: '',
+          citations: [],
+          warning: '',
+          generationMode: 'unknown',
+          generation: 'local',
+          streaming: true
+        })
+        assistantIndex = messages.value.length - 1
+      }
+      return messages.value[assistantIndex]
+    }
+
+    let result
+    if (canUseApi()) {
+      requestController = new AbortController()
+      const timeout = setTimeout(() => requestController?.abort(), 95000)
+      try {
+        const response = await fetch('/api/agent/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ query: text, history }),
+          signal: requestController.signal
+        })
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null)
+          throw new Error(payload?.error || `API HTTP ${response.status}`)
+        }
+        const contentType = response.headers.get('content-type') || ''
+        if (!response.body || !contentType.includes('text/event-stream')) {
+          // 兼容未启用流式输出的服务端：退回普通 JSON 响应。
+          const payload = await response.json().catch(() => null)
+          if (!payload?.answer) throw new Error('API 未返回回答内容')
+          result = payload
+        } else {
+          const reader = response.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+          let doneResult = null
+          while (true) {
+            const { done, value } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            let separatorIndex
+            while ((separatorIndex = buffer.indexOf('\n\n')) >= 0) {
+              const frame = buffer.slice(0, separatorIndex)
+              buffer = buffer.slice(separatorIndex + 2)
+              const dataLine = frame.split('\n').find((line) => line.startsWith('data:'))
+              if (!dataLine) continue
+              let event
+              try {
+                event = JSON.parse(dataLine.slice(5).trim())
+              } catch {
+                continue
+              }
+              if (event.type === 'meta') {
+                knowledgeSources.value = event.sources || []
+                caseSources.value = event.caseSources || []
+                statuteSources.value = event.statuteSources || []
+                evidenceLabel.value = event.evidence?.label || ''
+                lastRetrievalMs.value = Math.round(event.timing?.retrievalMs ?? 0)
+                generationMode.value = event.plannedMode || 'unknown'
+                steps.value = [
+                  { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+                  { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
+                  { title: '检索本地知识库', detail: `命中法条原文 ${event.statuteSources?.length || 0} 条、知识片段 ${event.sources?.length || 0} 条、关联案例 ${event.caseSources?.length || 0} 个`, status: 'done' },
+                  { title: '拼接 RAG 上下文', detail: `构造 ${event.statuteSources?.length || 0} 条法条、${event.sources?.length || 0} 段知识来源、${event.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`, status: 'done' },
+                  { title: '生成并回传来源', detail: event.streaming ? `${apiModeLabel.value} 流式生成中，逐字显示模型返回内容` : '未调用模型，返回本地检索结果', status: 'running' }
+                ]
+                if (event.streaming) {
+                  const entry = assistantEntry()
+                  entry.generationMode = event.plannedMode || 'unknown'
+                  entry.generation = ['llm-rag', 'llm-direct'].includes(event.plannedMode) ? 'llm' : 'local'
+                }
+              } else if (event.type === 'delta') {
+                if (typeof event.text === 'string' && event.text) {
+                  assistantEntry().content += event.text
+                  scrollToBottom()
+                }
+              } else if (event.type === 'done') {
+                doneResult = event.result
+              } else if (event.type === 'error') {
+                throw new Error(event.message || '服务端流式返回失败')
+              }
+            }
+          }
+          if (!doneResult) throw new Error('流式响应未完整结束')
+          result = doneResult
+        }
+      } catch (error) {
+        if (token === sessionToken && assistantIndex >= 0) messages.value[assistantIndex].content = ''
+        result = localFallback(text, history)
+        result.warning = `${result.warning}${error.name === 'AbortError' ? ' 请求超时。' : ` ${error.message}`}`
+        apiHealth.value = { ...apiHealth.value, reachable: false, configured: false }
+      } finally {
+        clearTimeout(timeout)
+        if (token === sessionToken) requestController = null
+      }
+    } else {
+      result = localFallback(text, history)
+    }
+
+    // 会话已新建或切换时丢弃过期响应，避免把旧回答写进新会话。
+    if (token !== sessionToken) return
+
+    knowledgeSources.value = result.sources || []
+    caseSources.value = result.caseSources || []
+    statuteSources.value = result.statuteSources || []
+    evidenceLabel.value = result.evidence?.label || ''
+    lastRetrievalMs.value = Math.round(result.timing?.retrievalMs ?? result.retrieval?.elapsedMs ?? 0)
+    lastGenerationMs.value = Math.round(result.timing?.generationMs ?? 0)
+    lastTotalMs.value = Math.round(result.timing?.totalMs ?? 0)
+    generationMode.value = result.generation?.mode || 'local-extractive'
+    steps.value = [
+      { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+      { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
+      { title: '检索本地知识库', detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`, status: 'done' },
+      { title: '拼接 RAG 上下文', detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`, status: 'done' },
+      { title: '生成并回传来源', detail: generationMode.value === 'llm-rag' ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）` : generationMode.value === 'llm-direct' ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）` : generationMode.value === 'local-guidance' ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}` : '未配置 LLM，返回本地检索摘录', status: 'done' }
+    ]
+    activeStep.value = 4
+    isThinking.value = false
+    const generation = ['llm-rag', 'llm-direct'].includes(generationMode.value) ? 'llm' : 'local'
+    if (assistantIndex >= 0) {
+      const entry = messages.value[assistantIndex]
+      entry.content = result.answer
+      entry.citations = result.citations || []
+      entry.warning = result.warning || ''
+      entry.generationMode = generationMode.value
+      entry.generation = generation
+      entry.streaming = false
+    } else {
+      messages.value.push({
+        id: Date.now() + 1,
+        role: 'assistant',
+        time: nowTime(),
+        content: result.answer,
+        citations: result.citations || [],
+        warning: result.warning || '',
+        generationMode: generationMode.value,
+        generation
+      })
+    }
+    try {
+      consultationStore.save(buildConsultationRecord(result, text))
+    } catch {
+      // 本机存储不可用时不影响本次回答展示
+    }
+    scrollToBottom()
+  }
+
+  function handleKeydown(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      sendMessage()
+    }
+  }
+
+  function startNewChat() {
+    sessionToken += 1
+    requestController?.abort()
+    requestController = null
+    currentQuery.value = ''
+    inputText.value = ''
+    messages.value = [
+      {
+        id: Date.now(),
+        role: 'assistant',
+        time: nowTime(),
+        content: '新对话已创建。请描述你遇到的法律问题，我会先检索本地知识库，再根据是否配置大模型明确标注回答方式。',
+        generation: 'system'
+      }
+    ]
+    sessionRounds.value = 0
+    isThinking.value = false
+    knowledgeSources.value = []
+    caseSources.value = []
+    statuteSources.value = []
+    evidenceLabel.value = ''
+    steps.value = initialSteps()
+    activeStep.value = 0
+    lastTotalMs.value = null
+    lastRetrievalMs.value = null
+    lastGenerationMs.value = null
+    generationMode.value = 'unknown'
+    sourceVisible.value = false
+    ElMessage.success('已创建新的咨询会话')
+  }
+
+  function exportConversation() {
+    const modeText = generationMode.value === 'llm-rag'
+      ? `LLM RAG（${apiModeLabel.value}）`
+      : generationMode.value === 'llm-direct'
+        ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
+        : generationMode.value === 'local-guidance'
+          ? '本地规则提示（未调用模型）'
+          : '离线检索摘录'
+    const text = messages.value
+      .map((message) => {
+        const role = message.role === 'user' ? '我' : '法小佑'
+        const mode = message.generation === 'llm'
+          ? message.generationMode === 'llm-direct' ? 'LLM 直答（无本地来源）' : 'LLM RAG'
+          : message.generationMode === 'local-guidance'
+            ? '本地规则提示（未调用模型）'
+            : message.generation === 'local'
+              ? '离线检索摘录'
+              : ''
+        const friendlyMode = mode ? `（${mode}）` : ''
+        return `[${message.time}] ${role}${friendlyMode}\n${message.content}${message.citations?.length ? `\n\n参考来源：${message.citations.join('、')}` : ''}`
+      })
+      .join('\n\n' + '—'.repeat(30) + '\n\n')
+    downloadText(
+      `法佑青年 · AI普法咨询记录\n导出时间：${new Date().toLocaleString('zh-CN')}\n检索方式：BM25 本地知识切片与案例摘要检索\n生成方式：${modeText}\n\n${text}\n\n提示：本结论仅供普法学习参考，不替代专业律师意见。`,
+      '法佑青年-法律咨询结论.txt'
+    )
+    ElMessage.success('咨询结论已导出')
+  }
+
+  onMounted(refreshApiHealth)
+  onBeforeUnmount(() => requestController?.abort())
+
+  return {
+    inputText,
+    chatRef,
+    isThinking,
+    sessionRounds,
+    currentQuery,
+    quickPrompts,
+    messages,
+    steps,
+    knowledgeSources,
+    caseSources,
+    statuteSources,
+    evidenceLabel,
+    activeTip,
+    traceState,
+    articleCount,
+    chunkCount,
+    apiModeLabel,
+    apiStatusClass,
+    lastTotalMs,
+    lastRetrievalMs,
+    lastGenerationMs,
+    generationMode,
+    sourceVisible,
+    selectedSource,
+    sendMessage,
+    handleKeydown,
+    startNewChat,
+    exportConversation,
+    pickPrompt,
+    openSource,
+    copyMessage
+  }
+}
