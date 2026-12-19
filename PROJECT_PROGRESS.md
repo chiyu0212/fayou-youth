@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`，main 分支 7 条提交）；核心业务、本机持久化、真实模型链路与评测已完成；剩余技术文档 PDF、演示视频（暂缓）与可选工程规范。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路与评测已完成，并按评审标准新增 Agent Function Calling 本地工具调用；剩余技术文档 PDF、演示视频（暂缓）与可选工程规范（TypeScript/ESLint/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -52,6 +52,7 @@
 | 6 | 材料与发布 | 团队信息与评测数据已就绪；技术文档未开始 | 技术文档 PDF 可按真实实现与实测结果编写（注意用户旧版《作品介绍》PDF 的技术描述仍是模拟版，不可直接当技术文档提交）；视频暂缓；公网发布与远程推送需明确授权 |
 | 7 | 检索相关性改进 | 发现待处理 | 真实调用中 1 条低分弱相关文章（9.1 分）进入上下文并被模型指出与问题无直接关联；可评估提高阈值、相对分数截断或重排，需扩充评测后再改 |
 | 8 | 法律条文精确问答 | 已完成《民法典》1260 条本地法条库与条文号精确匹配 | 支持“民法典第X条”官方原文回答与 `[L1]` 引用；仅第二十条经交叉核验，其他法律/法条更新待后续 |
+| 9 | Agent 工具调用（Function Calling） | 已完成并真实模型实测 | 四类本地工具：`get_civil_code_article`、`search_civil_code`、`search_knowledge_base`、`search_case_examples`；最多 2 轮 / 6 次调用，SSE 新增 `tool` 事件，结果模式 `llm-tool` 并带 `toolCalls`；模型不支持 `tools` 返回 400 时自动去掉工具重试；单测 49/49 |
 
 ## 检索评测实测（2026-12-19，本地开发回归集）
 
@@ -502,6 +503,27 @@
 **真实提交编号：** 文档改动另见下一次提交。
 
 **剩余问题 / 下一步：** 技术文档 PDF（≤30 页，按真实实现与实测撰写）；演示视频暂缓；ESLint/Prettier/CI 可选；`.runtime/verify` 旧副本与 `.runtime/tmp` 遗留目录待用户确认清理。
+
+### 2026-12-19｜Agent Function Calling 本地工具调用（对齐评审标准 AI 技术深度）
+**阶段：** 按用户提供的评审评分细则（Agent/工作流 8%、MCP/工具集成 4%），先实现 Function Calling 工具调用，补齐“模型自主规划并调用工具”的缺口。
+
+**改动文件与实际行为：**
+- 新增 `scripts/agent-tools.mjs`：定义 4 个 OpenAI/DeepSeek 兼容工具并提供执行器——`get_civil_code_article`（按条号返回民法典官方原文）、`search_civil_code`（关键词在 1260 条中查条文，使用本地分词+查询扩展，属词面匹配非语义检索）、`search_knowledge_base`（本地 18 篇知识文章 BM25）、`search_case_examples`（36 个公开案例 BM25）；返回结果含 `sources`，`mergeToolSources` 去重合并回 pipeline 并标记 `viaTool`；未知工具、非法 JSON、越界条号转成工具错误结果，不使整次问答失败。
+- `scripts/legal-api.mjs`：`callLlm` / `callLlmStream` 改为最多 2 轮工具循环（最多 6 次工具执行），流式累积 `delta.tool_calls` 增量后执行工具、以 `assistant(tool_calls)` + `tool` 消息回传再继续流式生成；供应商返回 400 且未执行过工具时自动去掉 `tools` 重试一次；新增模式 `llm-tool`（触发过工具时），结果含 `toolCalls`；`normalizeAnswerCitation` 支持简称条号匹配（如“第五百八十五条”），且模型未明确引用时只回退原有检索来源、不把未被提及的工具来源冒充引用；SSE 路由新增 `tool` 事件；提示词在 RAG 与直答两种模式均引导按需调用工具、不得编造工具未返回内容。
+- `src/composables/useLegalAgent.js`：处理 `tool` 事件并写入消息 `toolCalls`、在任务轨迹中插入“调用本地工具”步骤；`llm-tool` 计为 LLM 模式，流式完成/导出文本展示工具调用。
+- `src/views/Agent.vue`：回答下方新增“工具调用”chip 列表（中文名称、摘要、耗时、失败样式），徽标/标题/副标题支持 `llm-tool`。
+- `src/utils/consultationStore.js`：新增模式标签 `llm-tool → LLM + 本地工具调用`。
+- `scripts/legal-api.test.mjs`：新增 5 项测试（工具执行器正常/非法参数、非流式工具调用与来源合并、流式工具增量、tools 返回 400 自动重试、工具轮次上限强制关闭工具），问答接口测试 29 项。
+
+**验证命令、结果和未测项：**
+- `run.cmd test`：49/49 通过（原 44 项全部保持通过）。
+- `run.cmd run build`、`run.cmd run build:offline`、`run.cmd run test:offline`：通过，离线版 4.08 MB，无页面错误/失败请求。
+- 真实 DeepSeek 实测（本机 `.env.local`，直接调用 `streamLegalQuery`，问题“民法典里关于违约金过高是怎么规定的？”）：第 1 次（加强提示词前）模式 `llm-tool`，调用 `search_civil_code` 2 次（“违约金”：5 条；“过分高于”：1 条），流式 620 个 delta、1101 字，警告如实说明自动检索未命中、由工具补充；第 2 次模型未调用工具返回 `llm-direct`（模型自主决定，非故障）；加强直答提示词后第 3 次 `llm-tool`，调用 `search_civil_code` 2 次，总耗时约 4.2 秒，460 个 delta、830 字，引用仅保留回答提到的第五百八十五条、第五百八十八条（修正过度引用前曾列出全部 5 条）。共消耗真实调用 5 次（3 次验证请求 × 上游 1–3 次）。
+- 未测项：未逐一验证所有兼容供应商（qwen/zhipu/siliconflow）对 `tools` 流式返回的实际兼容性（400 自动回退已单测）；未在浏览器中实测新版本的 `tool` 事件渲染（构建编译通过 + 离线冒烟通过，本机 5174 旧进程需重启或重新发布才加载新后端）；未对工具调用成功率做批量统计。
+
+**真实提交编号：** 见随后提交（`feat: 接入 Agent 本地工具调用（Function Calling）`）。
+
+**剩余问题 / 下一步：** 公网演示实例仍是旧版本，需重新发布才能展示工具调用；可选后续：多模态语音输入（Web Speech API）、ESLint/Prettier 与构建分包、Prompt 注入/内容过滤、向量检索/重排；技术文档 PDF 与演示视频待完成。
 
 ### 后续更新格式
 

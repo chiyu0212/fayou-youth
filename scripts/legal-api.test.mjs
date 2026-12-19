@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
 import { analyzeContractSemantics, answerLegalQuery, handleLegalApi, resetRateLimitState, streamLegalQuery } from './legal-api.mjs'
+import { AGENT_TOOLS, executeAgentTool } from './agent-tools.mjs'
 
 const question = '租房到期，房东不退押金怎么办？'
 // 保留原始 fetch，避免被模型模拟函数拦截本地 SSE 测试请求。
@@ -415,3 +416,152 @@ test('模型接口限流：支持单 IP 每日上限与全局总额度', async (
     Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '', API_RATE_LIMIT_PER_IP_DAILY: '', API_DAILY_LIMIT: '', API_TOTAL_LIMIT: '' })
   }
 })
+
+test('本地工具：条号查询返回官方原文，关键词/知识/案例检索可执行并处理非法参数', () => {
+  assert.equal(AGENT_TOOLS.length, 4)
+  const statute = executeAgentTool('get_civil_code_article', '{"number":20}')
+  assert.equal(statute.ok, true)
+  assert.equal(statute.sources.statutes[0].articleNumber, 20)
+  assert.ok(statute.result.content.includes('不满八周岁的未成年人'))
+  assert.equal(statute.sources.statutes[0].source.url, 'https://www.court.gov.cn/zixun/xiangqing/233181.html')
+  assert.equal(executeAgentTool('get_civil_code_article', '{"number":99999}').ok, false)
+  const keyword = executeAgentTool('search_civil_code', '{"keyword":"违约金"}')
+  assert.equal(keyword.ok, true)
+  assert.ok(keyword.sources.statutes.length > 0)
+  assert.ok(keyword.result.articles.some(item => item.content.includes('违约金')))
+  const knowledge = executeAgentTool('search_knowledge_base', '{"query":"房东不退押金"}')
+  assert.equal(knowledge.ok, true)
+  assert.ok(knowledge.sources.knowledge.length > 0)
+  const cases = executeAgentTool('search_case_examples', '{"query":"兼职被拖欠工资"}')
+  assert.equal(cases.ok, true)
+  assert.ok(cases.sources.cases.length > 0)
+  const unknown = executeAgentTool('drop_database', '{}')
+  assert.equal(unknown.ok, false)
+  assert.match(unknown.summary, /未知工具/)
+  const badJson = executeAgentTool('search_civil_code', '{bad')
+  assert.equal(badJson.ok, false)
+  assert.match(badJson.summary, /JSON/)
+})
+
+test('Function Calling：模型自主调用本地工具后基于工具结果回答，来源合并回结果', async (t) => {
+  const bodies = []
+  const request = mockModel(t, 'test-only', async (url, options) => {
+    const body = JSON.parse(options.body)
+    bodies.push(body)
+    if (bodies.length === 1) {
+      return Response.json({
+        choices: [{
+          message: {
+            role: 'assistant',
+            content: '',
+            tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'search_civil_code', arguments: JSON.stringify({ keyword: '违约金' }) } }]
+          }
+        }]
+      })
+    }
+    const toolMessage = body.messages.find((item) => item.role === 'tool')
+    const payload = JSON.parse(toolMessage.content)
+    return Response.json({
+      choices: [{ message: { content: `根据工具检索到的条文，可参考${payload.articles[0].label}。` } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+    })
+  })
+  const result = await answerLegalQuery('火星殖民地房产税税率是多少')
+  assert.equal(request.mock.callCount(), 2)
+  assert.equal(bodies[0].tools.length, 4)
+  assert.equal(bodies[0].tool_choice, 'auto')
+  assert.ok(bodies[1].messages.some((item) => item.role === 'tool' && item.tool_call_id === 'call_1'))
+  assert.equal(result.generation.mode, 'llm-tool')
+  assert.equal(result.toolCalls.length, 1)
+  assert.equal(result.toolCalls[0].name, 'search_civil_code')
+  assert.equal(result.toolCalls[0].ok, true)
+  assert.match(result.toolCalls[0].summary, /命中/)
+  assert.ok(result.statuteSources.some((item) => item.label === result.toolCalls[0].summary.match(/第.+条/)?.[0]?.replace(/^/, '《中华人民共和国民法典》') || item.content.includes('违约金')))
+  assert.ok(result.citations.some((item) => item.startsWith('《中华人民共和国民法典》')))
+  assert.match(result.warning, /工具/)
+  assert.equal(result.usage.totalTokens, 15)
+})
+
+test('Function Calling 流式：先累积工具调用增量，再执行工具并流式输出最终回答', async (t) => {
+  const encoder = new TextEncoder()
+  const chunk = (payload) => `data: ${JSON.stringify(payload)}\n\n`
+  const request = mockModel(t, 'test-only', async (url, options) => {
+    const body = JSON.parse(options.body)
+    const hasToolResult = body.messages.some((item) => item.role === 'tool')
+    if (!hasToolResult) {
+      const callChunk = chunk({
+        choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_s1', type: 'function', function: { name: 'get_civil_code_article', arguments: '{"number":20}' } }] } }]
+      })
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(callChunk))
+          controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+          controller.close()
+        }
+      })
+      return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+    }
+    return sseResponse([
+      'data: {"choices":[{"delta":{"content":"根据 "}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"[L1]，不满八周岁的未成年人由法定代理人代理。"}}]}\n\n',
+      'data: [DONE]\n\n'
+    ])
+  })
+  const metas = []
+  const deltas = []
+  const tools = []
+  const result = await streamLegalQuery('火星殖民地房产税税率是多少', [], {
+    onMeta: (meta) => metas.push(meta),
+    onDelta: (text) => deltas.push(text),
+    onTool: (call) => tools.push(call)
+  })
+  assert.equal(request.mock.callCount(), 2)
+  assert.deepEqual(tools.map((item) => item.name), ['get_civil_code_article'])
+  assert.ok(tools[0].summary.includes('第二十条'))
+  assert.deepEqual(deltas, ['根据 ', '[L1]，不满八周岁的未成年人由法定代理人代理。'])
+  assert.equal(result.generation.mode, 'llm-tool')
+  assert.equal(result.toolCalls.length, 1)
+  assert.ok(result.statuteSources.some((item) => item.articleNumber === 20))
+  assert.ok(result.citations[0].startsWith('《中华人民共和国民法典》第二十条'))
+  assert.match(result.warning, /工具/)
+  assert.equal(metas.length, 1)
+})
+
+test('Function Calling：模型不支持 tools 返回 400 时自动去掉工具重试一次', async (t) => {
+  const bodies = []
+  const request = mockModel(t, 'test-only', async (url, options) => {
+    const body = JSON.parse(options.body)
+    bodies.push(body)
+    if (body.tools) return new Response(JSON.stringify({ error: { message: 'tools is not supported' } }), { status: 400 })
+    return Response.json({ choices: [{ message: { content: '测试回答 [S1]' } }] })
+  })
+  const result = await answerLegalQuery(question)
+  assert.equal(request.mock.callCount(), 2)
+  assert.ok(Array.isArray(bodies[0].tools))
+  assert.equal(bodies[1].tools, undefined)
+  assert.equal(result.generation.mode, 'llm-rag')
+  assert.deepEqual(result.toolCalls, [])
+})
+
+test('Function Calling：工具轮次达到上限后强制关闭工具，要求模型直接作答', async (t) => {
+  const bodies = []
+  const request = mockModel(t, 'test-only', async (url, options) => {
+    const body = JSON.parse(options.body)
+    bodies.push(body)
+    if (bodies.length <= 2) {
+      return Response.json({
+        choices: [{ message: { content: '', tool_calls: [{ id: `call_${bodies.length}`, type: 'function', function: { name: 'get_civil_code_article', arguments: '{"number":20}' } }] } }]
+      })
+    }
+    return Response.json({ choices: [{ message: { content: '已获取条文，以下基于工具结果回答 [L1]。' } }] })
+  })
+  const result = await answerLegalQuery('火星殖民地房产税税率是多少')
+  assert.equal(request.mock.callCount(), 3)
+  assert.equal(bodies[0].tools.length, 4)
+  assert.equal(bodies[1].tools.length, 4)
+  assert.equal(bodies[2].tools, undefined)
+  assert.equal(result.generation.mode, 'llm-tool')
+  assert.equal(result.toolCalls.length, 2)
+  assert.ok(result.statuteSources.some((item) => item.articleNumber === 20))
+})
+

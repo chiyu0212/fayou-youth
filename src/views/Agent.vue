@@ -49,7 +49,7 @@ const {
   <div class="agent-page">
     <PageHeader
       title="AI 普法 Agent"
-      subtitle="18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文本地检索 + 可配置大模型 API（支持流式生成）；回答标注 LLM RAG、LLM 直答（无本地来源）、离线检索摘录或本地规则提示，并按轮保存到本机咨询记录"
+      subtitle="18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文本地检索 + 可配置大模型 API（支持流式生成与本地工具调用）；回答标注 LLM RAG、LLM + 工具调用、LLM 直答（无本地来源）、离线检索摘录或本地规则提示，并按轮保存到本机咨询记录"
       :show-refresh="false"
     >
       <template #extra>
@@ -96,7 +96,7 @@ const {
               <i></i>
             </div>
             <div>
-              <strong>法小佑 <em>{{ generationMode === 'llm-rag' ? 'LLM RAG' : generationMode === 'llm-direct' ? 'LLM 直答' : 'RAG' }}</em></strong>
+              <strong>法小佑 <em>{{ generationMode === 'llm-rag' ? 'LLM RAG' : generationMode === 'llm-direct' ? 'LLM 直答' : generationMode === 'llm-tool' ? 'LLM + 工具调用' : 'RAG' }}</em></strong>
               <span><i :class="apiStatusClass"></i> {{ apiModeLabel }}</span>
             </div>
           </div>
@@ -131,11 +131,17 @@ const {
                 <span>{{ message.time }}</span>
                 <span v-if="message.role === 'assistant'" class="ai-badge">
                   <el-icon><Cpu /></el-icon>
-                  {{ message.generation === 'llm' ? (message.generationMode === 'llm-direct' ? 'LLM 直答 · 无本地来源' : 'LLM RAG') : message.generationMode === 'local-guidance' ? '本地规则提示' : message.generation === 'local' ? '离线检索' : 'Agent' }}
+                  {{ message.generation === 'llm' ? (message.generationMode === 'llm-direct' ? 'LLM 直答 · 无本地来源' : message.generationMode === 'llm-tool' ? 'LLM + 本地工具调用' : 'LLM RAG') : message.generationMode === 'local-guidance' ? '本地规则提示' : message.generation === 'local' ? '离线检索' : 'Agent' }}
                 </span>
               </div>
               <div class="message-bubble">
                 <div class="message-content">{{ message.content }}<span v-if="message.streaming" class="streaming-cursor">▍</span></div>
+                <div v-if="message.toolCalls?.length" class="message-tools">
+                  <span class="citation-label"><el-icon><Tools /></el-icon> 工具调用</span>
+                  <span v-for="(call, index) in message.toolCalls" :key="`${call.name}-${index}`" class="tool-call-chip" :class="{ failed: !call.ok }">
+                    {{ call.label || call.name }}：{{ call.summary }} · {{ call.durationMs }} ms
+                  </span>
+                </div>
                 <div v-if="message.warning" class="message-warning">
                   <el-icon><Warning /></el-icon> {{ message.warning }}
                 </div>
@@ -1259,6 +1265,40 @@ const {
   background: #fff8e8;
   border: 1px solid #f1dfb8;
   border-radius: 6px;
+}
+
+.message-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  color: #33584a;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  background: #f1f8f4;
+  border: 1px solid #cfe5d9;
+  border-radius: 6px;
+}
+
+.message-tools .citation-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tool-call-chip {
+  padding: 1px 7px;
+  background: #ffffff;
+  border: 1px solid #b9d8c8;
+  border-radius: 999px;
+}
+
+.tool-call-chip.failed {
+  color: #9a6a15;
+  background: #fff8e8;
+  border-color: #f1dfb8;
 }
 
 .source-dialog__meta {

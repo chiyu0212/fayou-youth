@@ -5,6 +5,7 @@ const MAX_SOURCES = 20
 const MODE_LABELS = {
   'llm-rag': 'LLM RAG',
   'llm-direct': 'LLM 直答（无本地来源）',
+  'llm-tool': 'LLM + 本地工具调用',
   'local-extractive': '离线检索摘录',
   'local-guidance': '本地规则提示'
 }

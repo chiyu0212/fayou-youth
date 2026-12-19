@@ -64,6 +64,18 @@ function initialSteps() {
   ]
 }
 
+function isLlmMode(mode) {
+  return ['llm-rag', 'llm-direct', 'llm-tool'].includes(mode)
+}
+
+function modeSummary(mode) {
+  if (mode === 'llm-rag') return 'LLM RAG'
+  if (mode === 'llm-direct') return 'LLM 直答（无本地来源）'
+  if (mode === 'llm-tool') return 'LLM + 本地工具调用'
+  if (mode === 'local-guidance') return '本地规则提示（未调用模型）'
+  return '离线检索摘录'
+}
+
 export function useLegalAgent() {
   const route = useRoute()
   const inputText = ref(route.query.q || '')
@@ -232,6 +244,7 @@ export function useLegalAgent() {
           content: '',
           citations: [],
           warning: '',
+          toolCalls: [],
           generationMode: 'unknown',
           generation: 'local',
           streaming: true
@@ -300,7 +313,23 @@ export function useLegalAgent() {
                 if (event.streaming) {
                   const entry = assistantEntry()
                   entry.generationMode = event.plannedMode || 'unknown'
-                  entry.generation = ['llm-rag', 'llm-direct'].includes(event.plannedMode) ? 'llm' : 'local'
+                  entry.generation = isLlmMode(event.plannedMode) ? 'llm' : 'local'
+                }
+              } else if (event.type === 'tool') {
+                if (event.call) {
+                  const entry = assistantEntry()
+                  if (!Array.isArray(entry.toolCalls)) entry.toolCalls = []
+                  entry.toolCalls.push(event.call)
+                  const detail = `${event.call.label || event.call.name}：${event.call.summary}（${event.call.durationMs} ms）`
+                  const existing = steps.value.find((item) => item.title === '调用本地工具')
+                  if (existing) {
+                    existing.detail = `${existing.detail}；${detail}`
+                  } else {
+                    const last = steps.value.at(-1)
+                    if (last) steps.value.pop()
+                    steps.value.push({ title: '调用本地工具', detail, status: 'done' })
+                    if (last) steps.value.push(last)
+                  }
                 }
               } else if (event.type === 'delta') {
                 if (typeof event.text === 'string' && event.text) {
@@ -346,16 +375,26 @@ export function useLegalAgent() {
       { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
       { title: '检索本地知识库', detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`, status: 'done' },
       { title: '拼接 RAG 上下文', detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`, status: 'done' },
-      { title: '生成并回传来源', detail: generationMode.value === 'llm-rag' ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）` : generationMode.value === 'llm-direct' ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）` : generationMode.value === 'local-guidance' ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}` : '未配置 LLM，返回本地检索摘录', status: 'done' }
+      { title: '生成并回传来源', detail: generationMode.value === 'llm-tool' ? `${result.generation.provider} / ${result.generation.model} 调用本地工具 ${result.toolCalls?.length || 0} 次后生成回答（流式接收）` : generationMode.value === 'llm-rag' ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）` : generationMode.value === 'llm-direct' ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）` : generationMode.value === 'local-guidance' ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}` : '未配置 LLM，返回本地检索摘录', status: 'done' }
     ]
+    if (isLlmMode(generationMode.value)) {
+      const toolCount = result.toolCalls?.length || 0
+      if (toolCount > 0 && !steps.value.some((item) => item.title === '调用本地工具')) {
+        const last = steps.value.at(-1)
+        if (last) steps.value.pop()
+        steps.value.push({ title: '调用本地工具', detail: (result.toolCalls || []).map((call) => `${call.label || call.name}：${call.summary}`).join('；'), status: 'done' })
+        if (last) steps.value.push(last)
+      }
+    }
     activeStep.value = 4
     isThinking.value = false
-    const generation = ['llm-rag', 'llm-direct'].includes(generationMode.value) ? 'llm' : 'local'
+    const generation = isLlmMode(generationMode.value) ? 'llm' : 'local'
     if (assistantIndex >= 0) {
       const entry = messages.value[assistantIndex]
       entry.content = result.answer
       entry.citations = result.citations || []
       entry.warning = result.warning || ''
+      entry.toolCalls = result.toolCalls || []
       entry.generationMode = generationMode.value
       entry.generation = generation
       entry.streaming = false
@@ -367,6 +406,7 @@ export function useLegalAgent() {
         content: result.answer,
         citations: result.citations || [],
         warning: result.warning || '',
+        toolCalls: result.toolCalls || [],
         generationMode: generationMode.value,
         generation
       })
@@ -422,21 +462,26 @@ export function useLegalAgent() {
       ? `LLM RAG（${apiModeLabel.value}）`
       : generationMode.value === 'llm-direct'
         ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
-        : generationMode.value === 'local-guidance'
-          ? '本地规则提示（未调用模型）'
-          : '离线检索摘录'
+        : generationMode.value === 'llm-tool'
+          ? `LLM + 本地工具调用（${apiModeLabel.value}）`
+          : generationMode.value === 'local-guidance'
+            ? '本地规则提示（未调用模型）'
+            : '离线检索摘录'
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
         const mode = message.generation === 'llm'
-          ? message.generationMode === 'llm-direct' ? 'LLM 直答（无本地来源）' : 'LLM RAG'
+          ? message.generationMode === 'llm-direct' ? 'LLM 直答（无本地来源）' : message.generationMode === 'llm-tool' ? 'LLM + 本地工具调用' : 'LLM RAG'
           : message.generationMode === 'local-guidance'
             ? '本地规则提示（未调用模型）'
             : message.generation === 'local'
               ? '离线检索摘录'
               : ''
         const friendlyMode = mode ? `（${mode}）` : ''
-        return `[${message.time}] ${role}${friendlyMode}\n${message.content}${message.citations?.length ? `\n\n参考来源：${message.citations.join('、')}` : ''}`
+        const toolsText = message.toolCalls?.length
+          ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`
+          : ''
+        return `[${message.time}] ${role}${friendlyMode}\n${message.content}${toolsText}${message.citations?.length ? `\n\n参考来源：${message.citations.join('、')}` : ''}`
       })
       .join('\n\n' + '—'.repeat(30) + '\n\n')
     downloadText(
