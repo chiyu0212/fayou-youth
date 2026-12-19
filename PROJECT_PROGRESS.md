@@ -4,10 +4,10 @@
 
 ## 接手先做什么
 
-**当前阶段：本地 Git 仓库已初始化并完成首次真实提交（未推送），核心业务与本地持久化已补齐；剩余远程公开授权、团队材料、评测实验与技术文档。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`，main 分支 7 条提交）；核心业务、本机持久化、真实模型链路与评测已完成；剩余技术文档 PDF、演示视频（暂缓）与可选工程规范。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
-2. **Git 状态（2026-12-19 已确认）**：检索确认项目内不存在任何原始 `.git`（含 `.runtime/verify` 旧副本）。经用户同意已在 `D://大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），首次提交 `4bac284`（88 个文件，作者占位 `fayou-youth <dev@fayou.local>`），并从当前真实状态开始记录，不补造历史。**尚无远程仓库、未推送、未公开**；推送 GitHub/Gitee 与设为 Public 需用户另行提供远程地址并明确授权，且仍需用户提供团队信息。若需真实作者身份，后续用 `git config --local user.name/user.email` 修改后再提交，不擅自改写已有提交。
+2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
 3. **在线模型本机已验证（2026-12-19）**：DeepSeek `deepseek-chat` 已在 `.env.local` 配置，真实 `/api/agent` 返回 `generation.mode: llm-rag`。`.env.local` 已被忽略，不在仓库、日志或交接文件中保存密钥；换机器或清空配置后需重新在本机配置并实测，不能仅凭 `configured: true` 推断。后续额外在线调用仍可能产生费用。
 4. **团队信息已提供（2026-12-19 用户提供作品介绍 PDF）**：武汉晴川学院；指导老师 张倩、肖慧；参赛成员 孙一航（项目负责人/主力开发）、谭焱明（数据与内容建设）、肖钜鹏（测试与材料）；分工已写入 README（按用户授权初步分配，可调整）。演示视频按用户要求暂缓；评审仓库权限仍需用户授权后才能推送公开。
 
@@ -34,7 +34,7 @@
 
 | 交付项 | 验收条件 | 当前缺口 |
 | --- | --- | --- |
-| 代码仓库 · 必交 | GitHub / Gitee 公开或提供评审权限；代码结构清晰、有效注释、主流规范、真实完整 Git 历史 | 本副本仍未见 `.git`；是否做过 `git init`、原仓库地址与评审权限待用户确认；没有可记录的提交编号 |
+| 代码仓库 · 必交 | GitHub / Gitee 公开或提供评审权限；代码结构清晰、有效注释、主流规范、真实完整 Git 历史 | 已推送公开仓库 `https://github.com/chiyu0212/fayou-youth`（Public，main 分支 7 条提交，`90ea176` 为最新，全部提交署名为孙一航 / GitHub noreply 邮箱）；ESLint/Prettier/CI 可选未做 |
 | README 与环境 · 必交 | 介绍、架构、安装运行指南、团队信息、环境变量模板和依赖清单 | 已有更新后的说明、`.env.example`、`package.json` 与锁文件；已按用户提供信息补充院校、指导老师、成员与初步分工 |
 | 技术文档 · 必交 | PDF 不超过 30 页；概述、需求、架构、AI 方案、核心实现、测试与部署、总结展望；强调选型理由、集成方式、优化策略，分别说明技术与应用创新 | 尚未生成正式 PDF；可基于当前实际功能、截图、架构图和 2026-12-19 实测数据编写，注意不得把本地规则或自建开发集结果写成在线模型指标 |
 | 演示视频 · 必交 | 5–8 分钟、MP4、至少 1080p、普通话讲解，字幕可选；涵盖介绍、核心功能、AI 亮点 | 按用户指示暂缓；录制前需复核个人信息、演示话术与真实功能状态 |
@@ -44,7 +44,7 @@
 
 | 顺序 | 任务 | 状态 | 下一步 / 通过标准 |
 | --- | --- | --- | --- |
-| 1 | 工程规范与 Git | 本地仓库与首次真实提交已完成（`main`，`4bac284`）；远程公开未做 | 待用户提供团队信息与远程仓库地址/公开授权后再推送；ESLint/Prettier/CI 可选未做；`.runtime/verify` 旧副本待确认是否清理 |
+| 1 | 工程规范与 Git | 本地仓库已推送至 GitHub 公开仓库 `chiyu0212/fayou-youth`（main，最新 `90ea176`）；作者署名已改为真实姓名与 GitHub noreply 邮箱 | 后续改动正常提交并推送即可；ESLint/Prettier/CI 可选未做；`.runtime/verify` 旧副本待确认是否清理 |
 | 2 | 在线问答验证 | 本机 `llm-rag` / `llm-direct` 与非流式、流式（SSE）均已实测；回退由单测覆盖 | 2026-12-19 新增 `/api/agent/stream`：真实 DeepSeek 流式问答返回 meta + 311 个 delta + done，首字约 402 ms；中途失败清空半截内容回退本地并提示原因。后续可扩大脱敏题集评估回答质量、条文核验与引用支持度，额外调用需用户确认费用 |
 | 3 | 知识与案例关联 | 本轮已完成本地版本 | 已增加案例 BM25 检索、来源字段、`[C#]` 提示词与前端案例卡片；后续如更新法律内容仍须联网核验原文 |
 | 4 | 核心业务与存储 | 文书、合同审查记录与 Agent 咨询记录均完成本机持久化；问答支持 SSE 流式 | 文书：保存、刷新、继续编辑、版本、删除、跨浏览器上下文隔离已测；合同：审查后自动保存命中明细与汇总（不存合同原文），记录页查看/导出/删除与示例隔离已测；咨询：每轮问答保存问题/回答/模式/来源/耗时，记录页查看/导出/删除与示例禁用导出已测；测评成绩/错题、课堂已学进度、日历订阅、个人资料与首页统计/动态均已接入本机存储并实测；后续可做 Word/PDF 导出、存储加密、SQLite 等 |
@@ -484,6 +484,24 @@
 1. 继续扩充本地知识文章与评测集，覆盖宪法、行政法等通用问题；若要精确引用宪法条文，应按官方来源新增法条库并单独核验。
 2. 阈值与疑问套话过滤规则需要更多真实问题回归，避免误伤本来相关的长问句。
 3. Git 原始仓库/团队信息、合同记录持久化、技术文档 PDF、视频（暂缓）仍待用户确认。
+
+### 2026-12-19｜Git 公开推送与真实署名
+**阶段：** 将本地仓库公开到 GitHub 并统一提交署名。
+
+**实际发生：**
+- 用户确认旧仓库 `chiyu0212/lixingyun-code` 与本项目无关，另建空公开仓库 `https://github.com/chiyu0212/fayou-youth`（Public，添加 README/.gitignore/许可证均未勾选）。
+- 仓库级配置由占位 `fayou-youth <dev@fayou.local>` 改为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`；推送前用 `git filter-branch --env-filter` 把已有 7 条提交的作者与提交者统一改为该署名，提交说明与时间保留，历史哈希随之变化（旧 `4bac284`…`3b776e2` → 新 `de12286`…`90ea176`）。
+- 添加远程 `origin`，经 Git Credential Manager 浏览器 OAuth（用户本人在“Connect to GitHub”窗口授权）执行 `git push -u origin main` 成功。filter-branch 遗留的 `.git-rewrite` 临时目录被环境安全删除拦截，未强删，已移至 `.runtime/tmp/git-rewrite-leftover-20261219`。
+- 推送后 `git fetch origin` 并核对远程提交树：7 条提交均为真实署名；远程仅含 `.env.example` 这一环境模板，无密钥、`.env.local`、`.runtime`、依赖、构建物或截图。
+- 本机凭据由 Windows 凭据管理器保存（Git Credential Manager 自动选择），未写入仓库或项目文件。
+
+**修改文件：** `PROJECT_PROGRESS.md`（本记录）、`README.md`（补充公开仓库地址）；未改业务源码。
+
+**验证：** `git push -u origin main` 成功（new branch main）；`git fetch origin && git log origin/main` 7 条提交；`git status -sb` 显示 `main...origin/main`；远程文件树敏感文件检查仅 `.env.example`。
+
+**真实提交编号：** 文档改动另见下一次提交。
+
+**剩余问题 / 下一步：** 技术文档 PDF（≤30 页，按真实实现与实测撰写）；演示视频暂缓；ESLint/Prettier/CI 可选；`.runtime/verify` 旧副本与 `.runtime/tmp` 遗留目录待用户确认清理。
 
 ### 后续更新格式
 
