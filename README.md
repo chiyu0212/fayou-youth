@@ -93,7 +93,7 @@ Vue 3 和 Vue Router 负责页面、交互和导航，Element Plus、ECharts 分
 ## 本机存储与隐私边界
 
 - 文书生成页保存时写入当前浏览器 `localStorage` 的 `fayou.documents.v1`，包含表单快照和正文，用于刷新后保留、记录页查看与继续编辑；不上传服务器，不跨浏览器、不跨设备、不跨浏览器配置文件同步。清除站点数据会丢失；存储不可用时退化为当前页面内存并明确提示“仅本会话”。
-- 其他本机键：学习进度 `fayou.lessonProgress.v1`（已学课堂案例 id）、测评档案 `fayou.quizAttempts.v1`（最多 50 次，含成绩/用时/错题选项）、日历订阅 `fayou.calendarReminders.v1`（节点键，最多 80 项，仅保存偏好不推送）、个人资料 `fayou.profile.v1`（演示资料/头像 dataURL ≤700KB/通知偏好，头像仅接受 PNG/JPEG/WebP dataURL），均只保存在当前浏览器、未加密。
+- 其他本机键：知识库收藏 `fayou.knowledgeFavorites.v1`（仅本机已收藏文章 id，不再预置虚假收藏）、学习进度 `fayou.lessonProgress.v1`（已学课堂案例 id）、测评档案 `fayou.quizAttempts.v1`（最多 50 次，含成绩/用时/错题选项）、日历订阅 `fayou.calendarReminders.v1`（节点键，最多 80 项，仅保存偏好不推送）、个人资料 `fayou.profile.v1`（演示资料/头像 dataURL ≤700KB/通知偏好，头像仅接受 PNG/JPEG/WebP dataURL），均只保存在当前浏览器、未加密。
 - Agent 每轮完成回答后由前端写入 `fayou.consultations.v1`（上限 100 条），保存问题、回答、回答方式、引用、提示、来源标题与检索/生成/总耗时；离线回退的本地摘录同样保存并标注 `local-extractive` / `local-guidance`；不上传服务器、未加密。示例咨询记录仅展示字段结构，未保存正文，不能导出或删除。
 - 合同审查页每次点击“开始规则审查”或上传文件后会自动把本次结果写入 `fayou.contracts.v1`（上限 100 条），保存命中明细（规则编号、级别、标题、命中原文、条款、建议、法律依据）与评分汇总，**不保存合同原文**；记录页可点击刷新重新读取。存储不可用时同样退化为当前页面内存并提示。
 - 记录页同时展示标注“示例”的演示记录；示例仅用于展示字段结构，未保存正文或命中明细，不能下载、编辑、导出或删除。合同记录页的本机统计、风险分布只基于本机记录，导出汇总会标注每条为“本机”或“示例”。

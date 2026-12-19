@@ -32,3 +32,7 @@
 
 - 单元测试 42/42 通过；真实评测与合同语义接口实测数据记录在 `docs/eval/` 与 `PROJECT_PROGRESS.md`。
 
+
+## 2026-12-19｜修复
+
+- 知识库收藏改为本机持久化（`fayou.knowledgeFavorites.v1`），移除硬编码的两条虚假初始收藏。

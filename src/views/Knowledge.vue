@@ -32,7 +32,21 @@ const category = ref('全部')
 const sortBy = ref('最相关')
 const currentPage = ref(1)
 const pageSize = 9
-const favorites = ref(new Set([4, 7]))
+const KNOWLEDGE_FAVORITES_KEY = 'fayou.knowledgeFavorites.v1'
+const validArticleIds = new Set(knowledgeArticles.map((article) => article.id))
+
+function loadFavorites() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KNOWLEDGE_FAVORITES_KEY) || '[]')
+    if (!Array.isArray(raw)) return new Set()
+    return new Set(raw.filter((id) => validArticleIds.has(id)))
+  } catch {
+    return new Set()
+  }
+}
+
+// 知识收藏只保存在当前浏览器，不再预置虚假的“我的收藏”。
+const favorites = ref(loadFavorites())
 const selectedArticle = ref(null)
 const detailVisible = ref(false)
 
@@ -65,14 +79,27 @@ function selectCategory(value) {
 }
 
 function toggleFavorite(article) {
-  if (favorites.value.has(article.id)) {
-    favorites.value.delete(article.id)
-    ElMessage.info('已取消收藏')
+  const next = new Set(favorites.value)
+  let added = false
+  if (next.has(article.id)) {
+    next.delete(article.id)
   } else {
-    favorites.value.add(article.id)
-    ElMessage.success('已收藏至个人知识夹')
+    next.add(article.id)
+    added = true
   }
-  favorites.value = new Set(favorites.value)
+  favorites.value = next
+  let persisted = true
+  try {
+    localStorage.setItem(KNOWLEDGE_FAVORITES_KEY, JSON.stringify([...next]))
+  } catch {
+    persisted = false
+  }
+  if (!persisted) {
+    ElMessage.warning(added ? '本地存储不可用，收藏仅在本次页面会话保留' : '已取消收藏（本机存储不可用）')
+    return
+  }
+  if (added) ElMessage.success('已收藏到本机知识夹')
+  else ElMessage.info('已取消收藏')
 }
 
 function openArticle(article) {
