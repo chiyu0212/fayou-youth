@@ -99,7 +99,7 @@ Vue 3 和 Vue Router 负责页面、交互和导航，Element Plus、ECharts 分
 ## 在线演示（可选加分项）
 
 - 公网地址：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（需带 `sharecode` 参数打开；托管由 WorkBuddy 在线发布提供，应用可在「设置—数据管理—应用」管理）。
-- 该托管实例以源码运行 Vite 服务并挂载同一套 `/api/*` 接口，**服务端配置了 DeepSeek 密钥（仅存在于托管实例的 `.env.local`，不入库、不下发前端、已实测 `/.env.local` 返回 403）**：`/api/health` 返回 `configured: true`，Agent 支持真实 `llm-rag` / `llm-direct` 流式回答，合同审查支持“语义补充分析”。
+- 该托管实例以源码运行 Vite 服务并挂载同一套 `/api/*` 接口，**服务端配置了 DeepSeek 密钥（仅存在于托管实例的 `.env.local`，不入库、不下发前端、已实测 `/.env.local` 返回 403）**：`/api/health` 返回 `configured: true`，Agent 支持真实 `llm-rag` / `llm-tool`（流式展示本地工具调用记录）/ `llm-direct` 流式回答，合同审查支持“语义补充分析”。
 - 为防止密钥被滥用，托管实例的服务端限流已收紧（环境变量控制，默认值见 `scripts/legal-api.mjs`）：每 IP 每分钟 4 次、每 IP 每日 12 次、全局每日 120 次、实例总额度 240 次；超限统一返回 HTTP 429，前端会自动回退到本地检索/法条匹配并显示原因，不会编造回答。需要调整额度时修改部署实例的 `.env.local` 后重新发布。
 - 访问者的咨询、合同、文书等记录仍只保存在各自浏览器 `localStorage`，不会上传服务器；示例记录为所有人共享的静态演示数据；无需登录和测试账号。
 - 评审期可用性取决于托管服务；若托管暂不可用或额度用尽，可退回本机服务（需自行配置密钥）或离线单文件（`法佑青年-离线版.html`，纯本地检索）。

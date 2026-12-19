@@ -523,7 +523,24 @@
 
 **真实提交编号：** 见随后提交（`feat: 接入 Agent 本地工具调用（Function Calling）`）。
 
-**剩余问题 / 下一步：** 公网演示实例仍是旧版本，需重新发布才能展示工具调用；可选后续：多模态语音输入（Web Speech API）、ESLint/Prettier 与构建分包、Prompt 注入/内容过滤、向量检索/重排；技术文档 PDF 与演示视频待完成。
+**剩余问题 / 下一步：** 公网演示已于 2026-12-20 重新发布并实测工具调用生效；可选后续：多模态语音输入（Web Speech API）、ESLint/Prettier 与构建分包、Prompt 注入/内容过滤、向量检索/重排；技术文档 PDF 与演示视频待完成。
+
+### 2026-12-20｜重新发布公网演示（含 Agent 工具调用）
+**阶段：** 按用户“重新发布公网版”，将最新源码同步到托管目录并覆盖发布同一链接。
+
+**实际发生：**
+- 同步 `src/`、`public/`、`index.html`、`package.json`、`package-lock.json`、`vite.config.js`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs` 到 `.runtime/deploy/fayou-online-demo/`；保留服务端 `.env.local`（未打印、未入库），额度配置未调整。
+- 调用在线发布工具重新部署，沙箱 `rsjbbijaekgedd5nvoba4o47do7gcql7o6v2lh2z`，链接不变：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`。
+- 公网实测：`/api/health?sharecode=...` 返回 `configured: true`、`statuteCount: 1260`；`/.env.local` 仍返回 403；页面 200。
+- 公网真实流式问答“民法典里关于违约金过高是怎么规定的？”（带 sharecode POST `/api/agent/stream`）：SSE 依次为 `meta`、2 个 `tool` 事件（`search_civil_code`，命中 5 条与 1–5 条）、437 个 `delta`、`done`；`generation.mode: llm-tool`，`citations` 2 条，`toolCalls` 2 条，`warning` 如实说明自动检索未命中、由模型调用工具补充。本次消耗公网额度 1 次请求（上游 2 次模型调用）。
+
+**修改文件：** `README.md`（在线演示段落补充 `llm-tool`）、`PROJECT_PROGRESS.md`；未改业务源码，业务改动已在 `1aeb570` 提交推送。
+
+**验证：** 公网页面 200、健康接口正常、`.env.local` 403、公网 SSE 实测出现 `tool` 事件与 `llm-tool` 模式。
+
+**真实提交编号：** 见随后文档提交。
+
+**剩余问题 / 下一步：** 额度仍按请求计数但一次问答可能触发 2–3 次上游模型调用，公网实际消耗更快，如需调整须用户授权后修改 `.env.local` 再发布；技术文档 PDF、演示视频（暂缓）、其余工程规范待完成。
 
 ### 后续更新格式
 
