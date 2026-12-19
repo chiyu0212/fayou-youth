@@ -341,9 +341,7 @@ test('问答结果回传模型用量字段（模拟成功时）', async (t) => {
 })
 
 
-test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检查不受影响', async (t) => {
-  mockModel(t, '', () => { throw new Error('不应发起请求') })
-  resetRateLimitState()
+async function withLegalServer(run) {
   const server = createServer(async (req, res) => {
     const handled = await handleLegalApi(req, res)
     if (!handled) res.end()
@@ -351,28 +349,69 @@ test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检
   await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen))
   const { port } = server.address()
   try {
-    const statuses = []
-    for (let index = 0; index < 14; index += 1) {
-      const response = await nativeFetch(`http://127.0.0.1:${port}/api/agent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: '' })
-      })
-      statuses.push(response.status)
-      await response.text()
-    }
-    assert.ok(statuses.slice(0, 12).every((status) => status !== 429), `前 12 次不应被限流：${statuses.join(',')}`)
-    assert.equal(statuses.at(-1), 429)
-    const limited = await nativeFetch(`http://127.0.0.1:${port}/api/contract/analyze`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contractText: '' })
+    return await run(`http://127.0.0.1:${port}`)
+  } finally {
+    await new Promise((resolveClose) => server.close(resolveClose))
+  }
+}
+
+async function postQuery(base, path = '/api/agent') {
+  const response = await nativeFetch(`${base}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '203.0.113.9' },
+    body: JSON.stringify({ query: '', contractText: '', history: [] })
+  })
+  await response.text()
+  return response.status
+}
+
+test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检查不受影响', async (t) => {
+  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '12', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '0' })
+  resetRateLimitState()
+  try {
+    await withLegalServer(async (base) => {
+      const statuses = []
+      for (let index = 0; index < 14; index += 1) statuses.push(await postQuery(base))
+      assert.ok(statuses.slice(0, 12).every((status) => status !== 429), `前 12 次不应被限流：${statuses.join(',')}`)
+      assert.equal(statuses.at(-1), 429)
+      assert.equal(await postQuery(base, '/api/contract/analyze'), 429)
+      const health = await nativeFetch(`${base}/api/health`)
+      assert.equal(health.status, 200)
     })
-    assert.equal(limited.status, 429)
-    const health = await nativeFetch(`http://127.0.0.1:${port}/api/health`)
-    assert.equal(health.status, 200)
   } finally {
     resetRateLimitState()
-    await new Promise((resolveClose) => server.close(resolveClose))
+  }
+})
+
+test('模型接口限流：支持单 IP 每日上限与全局总额度', async (t) => {
+  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  resetRateLimitState()
+  try {
+    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '2', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '0' })
+    await withLegalServer(async (base) => {
+      assert.notEqual(await postQuery(base), 429)
+      assert.notEqual(await postQuery(base), 429)
+      assert.equal(await postQuery(base), 429)
+    })
+
+    resetRateLimitState()
+    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '2' })
+    await withLegalServer(async (base) => {
+      assert.notEqual(await postQuery(base), 429)
+      assert.notEqual(await postQuery(base), 429)
+      assert.equal(await postQuery(base), 429)
+    })
+
+    resetRateLimitState()
+    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '2', API_TOTAL_LIMIT: '0' })
+    await withLegalServer(async (base) => {
+      assert.notEqual(await postQuery(base), 429)
+      assert.notEqual(await postQuery(base), 429)
+      assert.equal(await postQuery(base), 429)
+    })
+  } finally {
+    resetRateLimitState()
+    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '', API_RATE_LIMIT_PER_IP_DAILY: '', API_DAILY_LIMIT: '', API_TOTAL_LIMIT: '' })
   }
 })

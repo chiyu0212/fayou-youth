@@ -41,3 +41,7 @@
 
 - 模型接口新增内存限流（每 IP 每分钟 12 次、每日 600 次）；`vite.config.js` 支持托管注入 `PORT` 时绑定 0.0.0.0 并允许代理域名。
 - 完成公网托管部署（`.runtime/deploy/fayou-online-demo`，不含密钥）：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`；公网实例为本地检索模式，未上传 `.env.local`。
+
+## 2026-12-19｜在线演示启用真实模型
+
+- 限流升级为分钟/IP 每日/全局每日/实例总额度四层；公网实例配置服务端密钥并收紧额度（4 次/分钟/IP、12 次/IP/日、120 次/日、总计 240 次），超限 429 并回退本地检索。
