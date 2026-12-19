@@ -174,6 +174,29 @@
 2. 如需扩大在线质量评测，需用户确认额外调用次数与费用范围；同时要区分模型一般知识与经核验法条，不能把 `llm-direct` 当 RAG 引用。
 3. Git 原始仓库/团队信息、合同记录持久化、技术文档 PDF、视频（暂缓）仍按原队列等待用户确认。
 
+### 2026-12-19｜在线演示（可选加分项）：公网托管部署
+
+**触发需求：** 用户要求解决“只有本机 127.0.0.1:5174、无公网地址、无评审期保障”的问题。
+
+**改动与部署：**
+
+- `scripts/legal-api.mjs`：新增内存限流（`API_RATE_LIMIT_PER_MINUTE` 默认 12 次/分钟/IP，`API_DAILY_LIMIT` 默认 600 次/日全局），作用于 `POST /api/agent|/api/agent/stream|/api/contract/analyze`，超限返回 429 JSON 与中文提示；新增 `resetRateLimitState()` 供测试；健康检查不受限。
+- `vite.config.js`：本地默认仍只绑定 `127.0.0.1:5173`；当环境注入 `PORT` 时自动改为 `0.0.0.0`、端口用 `PORT`、`allowedHosts: true`，适配托管反向代理。
+- 新增限流单测（前 12 次非 429、第 13 次起 429、合同接口同样受控、健康检查 200），单测总数 43。
+- 在 `.runtime/deploy/fayou-online-demo/` 生成干净发布目录：仅复制 `index.html`、`package.json`、`package-lock.json`、`vite.config.js`、`src/`、`public/`、`scripts/legal-api.mjs`；**未包含 `.env.local`、`.runtime`、`.workbuddy`、测试与文档**。本地以 `PORT=4199` 通过联接依赖测试：页面 200、`/api/health` 200（`configured:false`）、`/api/agent` 返回本地检索摘录。
+- 使用内置在线发布（托管为 HTTP 服务）成功上线：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（带 sharecode 打开；无 sharecode 返回 403 链接不完整）。发布产物标记 `.wbapp_*.genie` 已加入 `.gitignore`。
+- 公网浏览器实测（Chromium）：标题“首页 · 法佑青年”、5 张统计卡、页面内 `/api/health` 200（`configured:false`，articleCount 18 / statuteCount 1260）、“AI 普法 Agent”页可用；在线提问“民法典第20条是什么”返回 373 字本地法条检索回答（标签“离线检索”）；无页面错误、无失败请求。
+
+**托管实例边界（已如实告知用户）：**
+
+- 因未上传密钥，公网版**不提供大模型生成**：Agent 为本地检索/法条匹配/本地规则提示，合同语义补充按钮禁用；其余页面、规则审查、本机持久化可用。
+- 若需公网版启用真实大模型，必须由用户明确同意把服务端密钥配置到托管侧或授权本地隧道方案；本地隧道（`scripts/public-share.mjs`，经 ssh localhost.run）可保留密钥在本机并提供完整模型能力，但依赖本机开机且免费隧道稳定性有限，不作为主方案。
+- 托管服务评审期可用性由平台决定；备用方案为本机服务或离线单文件 HTML。
+
+**真实提交编号：** 本轮改动提交见 `git log`（`feat: 在线演示部署配置与接口限流`）。
+
+**下一步：** 技术文档 PDF；如用户同意，可处理“公网版启用大模型”的密钥配置或本地隧道；演示视频暂缓。
+
 ### 2026-12-19｜冻结前缺陷修复：知识库收藏持久化
 
 **问题：** 技术自查发现 `src/views/Knowledge.vue` 收藏仍为硬编码 `new Set([4, 7])`，新用户会看到 2 条虚假“我的收藏”，点击收藏只改内存、刷新即丢。

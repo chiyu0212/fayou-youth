@@ -20,13 +20,17 @@ function legalApiPlugin() {
   }
 }
 
+// 本地默认只监听 127.0.0.1；云托管注入 PORT 时监听 0.0.0.0 并允许反向代理域名。
+const deployPort = Number(process.env.PORT) || 0
+
 export default defineConfig({
   plugins: [vue(), legalApiPlugin()],
   server: {
-    host: '127.0.0.1',
+    host: deployPort ? '0.0.0.0' : '127.0.0.1',
+    ...(deployPort ? { allowedHosts: true } : {}),
     // Portable runtimes contain logs and browser profiles, not application assets.
     watch: { ignored: [runtimeFiles] },
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', runtimeFiles] },
-    port: 5173
+    port: deployPort || 5173
   }
 })

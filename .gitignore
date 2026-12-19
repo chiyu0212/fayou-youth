@@ -30,3 +30,6 @@ Thumbs.db
 
 # WorkBuddy workspace memory / session artifacts (project data, not competition sources)
 /.workbuddy/
+
+# WorkBuddy App Publishing marker (generated locally, not part of the contest source)
+.wbapp_*.genie

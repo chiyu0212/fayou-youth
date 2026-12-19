@@ -36,3 +36,8 @@
 ## 2026-12-19｜修复
 
 - 知识库收藏改为本机持久化（`fayou.knowledgeFavorites.v1`），移除硬编码的两条虚假初始收藏。
+
+## 2026-12-19｜在线演示
+
+- 模型接口新增内存限流（每 IP 每分钟 12 次、每日 600 次）；`vite.config.js` 支持托管注入 `PORT` 时绑定 0.0.0.0 并允许代理域名。
+- 完成公网托管部署（`.runtime/deploy/fayou-online-demo`，不含密钥）：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`；公网实例为本地检索模式，未上传 `.env.local`。

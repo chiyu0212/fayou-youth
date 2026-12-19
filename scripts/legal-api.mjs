@@ -551,9 +551,67 @@ function readJsonBody(request) {
   })
 }
 
+// 简单内存限流：保护公网演示时的大模型接口，按 IP 每分钟限次并限制每日总量。
+const RATE_LIMIT = {
+  windowMs: 60 * 1000,
+  perIp: Math.max(1, Number(process.env.API_RATE_LIMIT_PER_MINUTE || 12)),
+  dailyGlobal: Math.max(1, Number(process.env.API_DAILY_LIMIT || 600))
+}
+const MODEL_PATHS = new Set(['/api/agent', '/api/agent/stream', '/api/contract/analyze'])
+const rateBuckets = new Map()
+let dailyKey = ''
+let dailyUsed = 0
+
+export function resetRateLimitState() {
+  rateBuckets.clear()
+  dailyKey = ''
+  dailyUsed = 0
+}
+
+function getClientIp(request) {
+  const forwarded = request.headers?.['x-forwarded-for']
+  if (typeof forwarded === 'string' && forwarded.trim()) return forwarded.split(',')[0].trim().slice(0, 64)
+  return request.socket?.remoteAddress || 'unknown'
+}
+
+function checkRateLimit(request) {
+  const now = new Date()
+  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`
+  if (today !== dailyKey) {
+    dailyKey = today
+    dailyUsed = 0
+  }
+  if (dailyUsed >= RATE_LIMIT.dailyGlobal) {
+    return { allowed: false, message: `当前在线演示的模型调用已达每日上限（${RATE_LIMIT.dailyGlobal} 次），请稍后再试。` }
+  }
+  const ip = getClientIp(request)
+  const fresh = (rateBuckets.get(ip) || []).filter((time) => Date.now() - time < RATE_LIMIT.windowMs)
+  if (fresh.length >= RATE_LIMIT.perIp) {
+    rateBuckets.set(ip, fresh)
+    return { allowed: false, message: `请求过于频繁（每分钟最多 ${RATE_LIMIT.perIp} 次），请稍后再试。` }
+  }
+  fresh.push(Date.now())
+  rateBuckets.set(ip, fresh)
+  if (rateBuckets.size > 3000) {
+    for (const [key, times] of rateBuckets) {
+      if (!times.some((time) => Date.now() - time < RATE_LIMIT.windowMs)) rateBuckets.delete(key)
+    }
+  }
+  dailyUsed += 1
+  return { allowed: true }
+}
+
 export async function handleLegalApi(request, response) {
   const url = new URL(request.url, 'http://localhost')
   if (!url.pathname.startsWith('/api/')) return false
+
+  if (request.method === 'POST' && MODEL_PATHS.has(url.pathname)) {
+    const limit = checkRateLimit(request)
+    if (!limit.allowed) {
+      sendJson(response, 429, { error: limit.message })
+      return true
+    }
+  }
 
   if (url.pathname === '/api/health' && request.method === 'GET') {
     const config = getLlmConfig()

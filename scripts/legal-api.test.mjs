@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
-import { analyzeContractSemantics, answerLegalQuery, handleLegalApi, streamLegalQuery } from './legal-api.mjs'
+import { analyzeContractSemantics, answerLegalQuery, handleLegalApi, resetRateLimitState, streamLegalQuery } from './legal-api.mjs'
 
 const question = '租房到期，房东不退押金怎么办？'
 // 保留原始 fetch，避免被模型模拟函数拦截本地 SSE 测试请求。
@@ -338,4 +338,41 @@ test('问答结果回传模型用量字段（模拟成功时）', async (t) => {
   const result = await answerLegalQuery('租房到期，房东不退押金怎么办？')
   assert.equal(result.usage.totalTokens, 350)
   assert.equal(result.usage.promptTokens, 300)
+})
+
+
+test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检查不受影响', async (t) => {
+  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  resetRateLimitState()
+  const server = createServer(async (req, res) => {
+    const handled = await handleLegalApi(req, res)
+    if (!handled) res.end()
+  })
+  await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen))
+  const { port } = server.address()
+  try {
+    const statuses = []
+    for (let index = 0; index < 14; index += 1) {
+      const response = await nativeFetch(`http://127.0.0.1:${port}/api/agent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: '' })
+      })
+      statuses.push(response.status)
+      await response.text()
+    }
+    assert.ok(statuses.slice(0, 12).every((status) => status !== 429), `前 12 次不应被限流：${statuses.join(',')}`)
+    assert.equal(statuses.at(-1), 429)
+    const limited = await nativeFetch(`http://127.0.0.1:${port}/api/contract/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contractText: '' })
+    })
+    assert.equal(limited.status, 429)
+    const health = await nativeFetch(`http://127.0.0.1:${port}/api/health`)
+    assert.equal(health.status, 200)
+  } finally {
+    resetRateLimitState()
+    await new Promise((resolveClose) => server.close(resolveClose))
+  }
 })
