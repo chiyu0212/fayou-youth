@@ -38,7 +38,11 @@
 
 ## 代码规范与构建分包
 
-- **代码规范**：`eslint.config.js`（ESLint 10 + `@eslint/js` + `eslint-plugin-vue` 推荐规则 + `eslint-config-prettier`）、`.prettierrc.json`（无分号、单引号、120 列、LF）与 `.prettierignore`。常用命令：`.un.cmd run lint`、`.un.cmd run lint:fix`、`.un.cmd run format`、`.un.cmd run format:check`。当前 lint 与格式检查均通过（0 error / 0 warning）。
+- **代码规范**：`eslint.config.js`（ESLint 10 + `@eslint/js` + `eslint-plugin-vue` 推荐规则 + `eslint-config-prettier`）、`.prettierrc.json`（无分号、单引号、120 列、LF）与 `.prettierignore`。常用命令：`.
+un.cmd run lint`、`.
+un.cmd run lint:fix`、`.
+un.cmd run format`、`.
+un.cmd run format:check`。当前 lint 与格式检查均通过（0 error / 0 warning）。
 - **构建分包（Vite/Rollup `manualChunks`）**：把第三方库拆为 `vendor-vue`、`vendor-element-plus`、`vendor-echarts`、`vendor` 并配合原有路由级懒加载；`echarts` 改为按需注册（`src/utils/echarts.js`：Line/Pie/Bar/EffectScatter + Geo/Grid/Legend/Title/Tooltip + Canvas 渲染器）。
 - **实测变化**（2026-12-20，同一源码）：入口 `index-*.js` 由 1,252.29 kB → 51.17 kB（gzip 20.52 kB），另拆出 Element Plus 961.02 kB、ECharts 568.64 kB（按需注册前整包约 1,036.95 kB 且与业务混合）、Vue 110.40 kB、其他 vendor 131.42 kB；Agent 路由块 528.76 kB（含民法典 1260 条数据）、Dashboard 路由块 596.82 kB（含中国地图 GeoJSON 约 582 kB 原始数据，不影响分包逻辑）。离线单文件由 4.08 MB 降至 3.63 MB（gzip 1,082 kB）。
 - **边界**：`chunkSizeWarningLimit` 设为 1000，因为 Element Plus 全量 vendor 块仍约 961 kB；未改按需引入 Element Plus。`vendor-echarts` 与 Element Plus 可按浏览器缓存跨路由复用，但首屏仍会加载；如继续压缩体积可再按需引入 Element Plus 组件与图标。第三方厂商块首次加载时间未做独立性能基线测量。
@@ -107,7 +111,7 @@ Vue 3 和 Vue Router 负责页面、交互和导航，Element Plus、ECharts 分
 
 ## 在线演示（可选加分项）
 
-- 公网地址：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（需带 `sharecode` 参数打开；托管由 WorkBuddy 在线发布提供，应用可在「设置—数据管理—应用」管理）。
+- 公网地址：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（需带 `sharecode` 参数打开；托管由 WorkBuddy 在线发布提供，应用可在「设置—数据管理—应用」管理）。2026-12-20 已同步 ESLint/Prettier 修复、ECharts 按需引入与构建分包配置；公网首页 3 个 canvas、风险页 2 个 canvas 正常。
 - 该托管实例以源码运行 Vite 服务并挂载同一套 `/api/*` 接口，**服务端配置了 DeepSeek 密钥（仅存在于托管实例的 `.env.local`，不入库、不下发前端、已实测 `/.env.local` 返回 403）**：`/api/health` 返回 `configured: true`，Agent 支持真实 `llm-rag` / `llm-tool`（流式展示本地工具调用记录）/ `llm-direct` 流式回答，合同审查支持“语义补充分析”。
 - 为防止密钥被滥用，托管实例的服务端限流已收紧（环境变量控制，默认值见 `scripts/legal-api.mjs`）：每 IP 每分钟 4 次、每 IP 每日 12 次、全局每日 120 次、实例总额度 240 次；超限统一返回 HTTP 429，前端会自动回退到本地检索/法条匹配并显示原因，不会编造回答。需要调整额度时修改部署实例的 `.env.local` 后重新发布。
 - 访问者的咨询、合同、文书等记录仍只保存在各自浏览器 `localStorage`，不会上传服务器；示例记录为所有人共享的静态演示数据；无需登录和测试账号。

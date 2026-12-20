@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；本轮已由用户指定完成 ESLint + Prettier + 构建分包/图表按需加载（2026-12-20），技术文档 PDF 用户反馈版式不满意暂不完善；剩余演示视频（暂缓）与可选规范（TypeScript/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；已完成 ESLint + Prettier + 构建分包/图表按需加载并同步重新发布公网演示（2026-12-20），技术文档 PDF 用户反馈版式不满意暂不完善；剩余演示视频（暂缓）与可选规范（TypeScript/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -588,6 +588,21 @@
 **真实提交编号：** 见随后提交（`chore: 接入 ESLint/Prettier 并优化构建分包`）。
 
 **剩余问题 / 下一步：** 演示视频暂缓；可选：TypeScript/CI、Element Plus 按需引入、多模态语音、安全补强、`.runtime/verify` 清理待确认；公网演示未重新发布（本轮仅开发依赖/前端构建配置与格式化，运行逻辑未变，公网实例为旧构建，如需同步再发布）。
+
+### 2026-12-20｜公网演示同步 ESLint/Prettier/构建分包版本
+**阶段：** 按用户“公网版也同步一下新的分包产物”，将最新源码与配置同步到托管目录并覆盖发布同一链接。
+
+**实际发生：**
+- 同步 `src/`、`public/`、`index.html`、`package.json`、`package-lock.json`、`vite.config.js`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs` 到 `.runtime/deploy/fayou-online-demo/`；保留服务端 `.env.local` 与四层额度设置（未打印、未入库）；未复制 `eslint.config.js` / `.prettierrc.json`（仅开发规范用）。
+- 重新发布成功，沙箱 `rsjbbijaekgedd5nvoba4o47do7gcql7o6v2lh2z`，链接不变：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`。
+- 公网实测：`/api/health?sharecode=...` 返回 `configured: true`、1260 条法条；`/.env.local` 403；页面 200；项目内 Chromium 打开公网首页 3 个 canvas、风险预警页 2 个 canvas，`pageerror/console error` 为空（未触发真实模型调用，不消耗额度）。
+- 说明：托管以单端口运行 Vite 服务挂载 `/api/*`，源码热加载，故手动分包配置仅影响生产构建（`dist/`）；公网同步的是新源码、ECharts 按需引入与全部本轮修复。
+
+**验证：** health 200/configured、env 403、page 200、公网首页与风险页 canvas 与无错误。未重新跑真实模型问答（无逻辑改动）。
+
+**真实提交编号：** 见随后文档提交。
+
+**剩余问题 / 下一步：** 演示视频暂缓；技术文档 PDF 版式与现状均待用户再提；可选工程项（TypeScript/CI、Element Plus 按需、多模态、安全补强、清理 `.runtime/verify` 需确认）。
 
 ### 后续更新格式
 

@@ -63,3 +63,7 @@
 - 安装 ESLint 10 / Prettier 3 / eslint-plugin-vue / eslint-config-prettier / globals；新增 `eslint.config.js`、`.prettierrc.json`、`.prettierignore` 与 `lint`、`format`、`format:check` 脚本；全量格式化源码并修复 lint 问题与两处多语句事件。
 - `vite.config.js` 增加 `manualChunks`（vendor-vue / vendor-element-plus / vendor-echarts / vendor-qrcode / vendor）；新增 `src/utils/echarts.js` 按需注册图表与组件，入口 `index` 1,252 kB → 51 kB，离线版 4.08 MB → 3.63 MB。
 - 验证：lint/format:check 通过，test 49/49，build、build:offline、test:offline 通过；浏览器仪表盘 3 canvas、风险页 2 canvas 正常，无错误。
+
+## 2026-12-20｜公网演示重新发布（同步分包版本）
+
+- 同步最新源码与 Vite 配置到托管目录（保留 .env.local 与额度），重新发布同一链接；health configured true、/.env.local 403、首页 3 canvas、风险页 2 canvas，无页面/控制台错误；未触发真实模型调用。
