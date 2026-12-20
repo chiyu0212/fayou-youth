@@ -124,3 +124,9 @@
 - 新增 `scripts/contract-rules.test.mjs`（2 项）使测试达 67 项；新增 `test:coverage`（Node 内置覆盖率，阈值 line ≥95 / branch ≥70 / functions ≥85，实测 98.83 / 76.76 / 91.79）。
 - CI 新增 `browser` 任务（安装 Chromium 系统依赖 → 离线构建与冒烟 → 启动 5174 开发服务运行文书/本机记录冒烟）；`quality` 改用 `test:coverage`。
 - 验证：lint/format/typecheck 通过，test 67/67，覆盖率通过，build/build:offline（3.47 MB）/test:offline/test:documents 通过；提交 `92b5842` 推送后 GitHub Actions run `50610144656` 的 `quality` 与 `browser` 两个任务在 ubuntu-latest 均 success。公网未发布，技术文档 PDF 与视频仍暂缓。
+
+## 2026-12-20｜公网演示同步最新版（AI 安全、Element Plus 按需、共享层 TS）
+
+- 同步最新 28 个共享 `.ts` 模块与前端/接口脚本到托管目录，保留原 `.env.local` 与四层额度配置并覆盖发布同一链接。
+- 公网 `/api/health` 返回 `safetyFilter: "rule-based-input-filter"`、`rateLimitPersistence: true`；页面 200、`/.env.local` 403；Chromium 打开公网 Agent 页显示 Markdown/语音按钮，无报错、无失败请求。
+- 未在公网发起真实模型问答；技术文档 PDF 与视频仍暂缓。

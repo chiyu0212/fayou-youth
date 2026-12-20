@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享 `src/data`、`src/utils` 已迁移为 `.ts`，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控、Element Plus 按需引入 + 性能基线，以及 GitHub Actions CI（覆盖率阈值 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享 `src/data`、`src/utils` 已迁移为 `.ts`，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控、Element Plus 按需引入 + 性能基线，以及 GitHub Actions CI（覆盖率阈值 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已于 2026-12-20 18:20 重新发布并同步最新版（含 AI 安全过滤、限流持久化、Element Plus 按需、共享层 TS 迁移），`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -799,6 +799,24 @@
 **真实提交编号：** `92b5842`（`feat: 共享层迁移 TypeScript，CI 增加覆盖率与 Chromium 浏览器冒烟`）；GitHub Actions run `50610144656` 两个任务均 **success**：`quality`（lint / format:check / typecheck / test:coverage 67 项 / build / build:offline）与 `browser`（Linux 安装 Chromium 系统依赖、离线单文件冒烟、启动 5174 后运行 `test:documents`）。
 
 **剩余问题 / 下一步：** 推送并观察两个 CI 任务；公网演示按需重新发布；技术文档 PDF 需按最新 67 项测试、共享层 TS、覆盖率与 CI 双任务重做（当前版式用户不满意，仍未动）；演示视频暂缓；可选清理 `.runtime/verify` 需用户确认。
+
+### 2026-12-20｜公网演示重新发布（同步 AI 安全、Element Plus 按需、共享层 TS 最新版）
+**阶段：** 按用户“先做公网在线演示同步”，将最新源码同步到托管目录并覆盖发布同一链接。
+
+**实际发生：**
+- 同步 `src/`（28 个 `.ts` 模块、无 `.js` 共享模块）、`public/`、`index.html`、`package.json`、`package-lock.json`、`vite.config.js`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs` 到 `.runtime/deploy/fayou-online-demo/`；保留原 `.env.local`（同步前后 MD5 一致，未打印/未入库）与四层限流额度配置。
+- 调用在线发布工具重新部署，沙箱 `rsjbbijaekgedd5nvoba4o47do7gcql7o6v2lh2z`，链接不变：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`。
+- 公网实测：`/api/health?sharecode=...` 返回 `ok/configured: true`、`retrievalMode` 为 BM25F + 领域词表 + 多子句 RRF、`safetyFilter: "rule-based-input-filter"`、`rateLimitPersistence: true`；页面 200、`/.env.local` 403。
+- 项目内 Chromium 打开公网 Agent 路由（`?sharecode=...#/agent`）：页面显示“回答可渲染 Markdown”、存在语音麦克风按钮 `.voice-btn`、未解析自定义标签 0；公网首页 3 个 canvas，无页面/控制台错误与失败请求。
+- 说明：公网源码请求 `/src/main.ts`、`/src/utils/safety.ts` 直接 curl 返回 403，但浏览器内通过 Vite 模块加载正常（无失败请求），页面已确认最新前端；未在公网发起真实模型问答以节省额度（健康接口返回已证明新后端加载）。
+
+**验证命令、结果和未测项：**
+- `curl` 健康/页面/`.env.local` 检查通过；`scripts/browser.mjs` + Chromium 访问公网首页与 Agent 页无错误。
+- 未测项：未在公网发起真实模型问答或安全拦截请求（未消耗公网请求额度，仅验证健康接口与前端加载）。
+
+**真实提交编号：** 见随后文档提交（`docs: 公网演示同步最新版（安全过滤/Element Plus/共享 TS）`）。
+
+**剩余问题 / 下一步：** 技术文档 PDF 重做（落后于 67 项测试、共享层 TS、覆盖率与 CI 双任务，且版式用户不满意）；演示视频暂缓；可选清理 `.runtime/verify` 待确认。
 
 ### 后续更新格式
 
