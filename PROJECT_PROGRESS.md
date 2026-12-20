@@ -717,7 +717,7 @@
 - 本机：lint / format:check / typecheck 通过；`run.cmd test` 56/56；`QA_EVAL_OUT=… .\run.cmd run eval:qa` exit 0。
 - 未测项：未再次在公网发起真实问答（保留额度）；未重做技术文档 PDF（内容已再次过时：49 项→56 项测试、旧检索/评测数字、Function Calling 成本等）；未做多次重复运行取方差。
 
-**真实提交编号：** 见随后提交（`docs: 记录公网同步 RAG 版本与问答评测重跑`）。
+**真实提交编号：** `108fd87`（`docs: 记录公网同步 RAG 版本与问答评测重跑`，含 health 旧文案与 `qa-eval.mjs` compact 修正）；GitHub Actions run `50599138297` 结论 `success`（lint / format:check / typecheck / test 56 / build / build:offline）。
 
 **剩余问题 / 下一步：** 演示视频暂缓；技术文档 PDF 待重做（需同步 56 项测试、RAG 深化、评测新数据与成本）；可选：限制工具调用以降低 Token 成本、词表补充与独立标注评测、共享 JS 核心迁移、AI 安全过滤、CI 浏览器冒烟、清理 `.runtime/verify` 待确认。
 

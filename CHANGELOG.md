@@ -100,3 +100,4 @@
 - 公网重新发布同一链接（保留 `.env.local` 与额度）：同步最新源码，`/api/health` 的 `retrievalMode` 与本地回退 `model` 从旧 BM25 文案改为 BM25F / 领域词表 / 子句 RRF 描述；页面 200、env 403、公网 Agent 页显示“BM25F 检索”。
 - 真实重跑 `eval:qa`（`docs/eval/qa-eval-result-2026-12-20.json`，48 次模型调用、97,185 Token）：24/24 成功，检索/案例/引用/粗筛/拒答均 100%，模式 llm-rag 14 / llm-tool 7 / llm-direct 3；RAG 总 Token 87,725（较旧评测 +192%，工具调用 7 题占 59%），平均耗时 3,128.5 ms；法条逐字原始 1/3 为 Markdown 引用前缀导致的脚本误判，去前缀复核 3/3，已修正 `qa-eval.mjs` 的 `compact()`。
 - 新增 `docs/eval/qa-eval-summary-2026-12-20.md`。
+- 提交 `108fd87` 推送成功；GitHub Actions run `50599138297` 结论 success。
