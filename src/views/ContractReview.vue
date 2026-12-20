@@ -7,6 +7,63 @@ import { downloadHtml, escapeHtml } from '../utils/download'
 import { contractStore, formatContractReport } from '../utils/contractStore'
 import { CONTRACT_RULE_VERSION, calculateContractRisk, contractRules, scanContract } from '../utils/contractRules'
 
+interface ContractFinding {
+  id: string | number
+  level: string
+  levelText?: string
+  title: string
+  clause: string
+  risk: string
+  evidence?: string
+  suggestion: string
+  law: string
+  ruleId?: string
+  matchStart?: number
+  matchEnd?: number
+  source?: string
+  [key: string]: unknown
+}
+
+interface ContractLlmMeta {
+  provider?: string
+  model?: string
+  time?: string
+  latencyMs?: number
+  [key: string]: unknown
+}
+
+interface ContractRecord {
+  id: string
+  name: string
+  time: string
+  updatedAt?: string
+  risks: number
+  high: number
+  medium: number
+  low: number
+  score: number
+  durationMs?: number
+  rules?: number
+  ruleVersion?: string
+  status: string
+  demo?: boolean
+  findings?: ContractFinding[]
+  laws?: string[]
+  llmFindings?: ContractFinding[]
+  llmMeta?: ContractLlmMeta | null
+  [key: string]: unknown
+}
+
+interface SemanticState {
+  status: 'idle' | 'loading' | 'done' | 'error'
+  findings: ContractFinding[]
+  warning: string
+  provider: string
+  model: string
+  latencyMs: number
+  error: string
+}
+
 const mode = ref('paste')
 const contractText = ref(sampleContract)
 const fileName = ref('')
@@ -16,18 +73,26 @@ const initialReview = scanContract(sampleContract)
 const reviewTime = ref(formatReviewTime(new Date()))
 const reviewDurationMs = ref(initialReview.elapsedMs)
 // 示例记录只展示字段，不保存命中明细；本机记录来自浏览器 localStorage。
-const demoHistory = initialHistory.map((item) => ({ ...item, demo: true }))
-const userRecords = ref(contractStore.list())
+const demoHistory = initialHistory.map((item) => ({ ...item, demo: true })) as unknown as ContractRecord[]
+const userRecords = ref<ContractRecord[]>(contractStore.list() as ContractRecord[])
 const storagePersistent = ref(contractStore.isPersistent())
-const history = computed(() => [...userRecords.value, ...demoHistory])
-const currentRecord = ref(null)
+const history = computed<ContractRecord[]>(() => [...userRecords.value, ...demoHistory])
+const currentRecord = ref<ContractRecord | null>(null)
 const reportVisible = ref(false)
-const selectedReport = ref(null)
+const selectedReport = ref<ContractRecord | null>(null)
 const apiInfo = ref({ configured: false, provider: '', model: '' })
-const semantic = ref({ status: 'idle', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: '' })
-const expandedRisk = ref(initialReview.findings[0]?.id || null)
+const semantic = ref<SemanticState>({
+  status: 'idle',
+  findings: [],
+  warning: '',
+  provider: '',
+  model: '',
+  latencyMs: 0,
+  error: ''
+})
+const expandedRisk = ref<string | number | null>(initialReview.findings[0]?.id || null)
 
-const findings = ref(initialReview.findings)
+const findings = ref<ContractFinding[]>(initialReview.findings as unknown as ContractFinding[])
 
 const riskCounts = computed(() => ({
   high: findings.value.filter((item) => item.level === 'high').length,
@@ -53,14 +118,17 @@ const riskHeadline = computed(() => {
   return riskCounts.value.high > 0 ? '建议修改后再签署' : '建议核对后签署'
 })
 
-function formatReviewTime(date) {
+function formatReviewTime(date: Date): string {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
 const highlightedContract = computed(() => {
   const text = contractText.value
   const ranges = findings.value
-    .filter((item) => Number.isInteger(item.matchStart) && Number.isInteger(item.matchEnd))
+    .filter(
+      (item): item is ContractFinding & { matchStart: number; matchEnd: number } =>
+        Number.isInteger(item.matchStart) && Number.isInteger(item.matchEnd)
+    )
     .sort((left, right) => left.matchStart - right.matchStart)
   let cursor = 0
   let result = ''
@@ -94,7 +162,7 @@ const docMeta = computed(() => {
   }
 })
 
-function handleModeChange(value) {
+function handleModeChange(value: string) {
   mode.value = value
 }
 
@@ -115,18 +183,19 @@ async function loadSample() {
   startReview()
 }
 
-async function handleFileChange(event) {
-  const file = event.target.files?.[0]
+async function handleFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
   if (file.size > 20 * 1024 * 1024) {
     ElMessage.warning('文件不能超过 20MB')
-    event.target.value = ''
+    input.value = ''
     return
   }
   const extension = file.name.split('.').pop()?.toLowerCase()
-  if (!['txt', 'md', 'csv'].includes(extension)) {
+  if (!['txt', 'md', 'csv'].includes(extension || '')) {
     ElMessage.warning('当前本地版仅直接解析 TXT / MD 文本；Word、PDF 请复制正文后粘贴审查')
-    event.target.value = ''
+    input.value = ''
     return
   }
   try {
@@ -142,11 +211,11 @@ async function handleFileChange(event) {
   } catch {
     ElMessage.error('文件读取失败，请改试粘贴合同正文')
   } finally {
-    event.target.value = ''
+    input.value = ''
   }
 }
 
-function buildCurrentRecord(id?: string) {
+function buildCurrentRecord(id?: string): ContractRecord {
   const snapshot = findings.value.map((item) => ({ ...item }))
   const risk = calculateContractRisk(snapshot)
   return {
@@ -179,15 +248,15 @@ async function startReview() {
   try {
     await nextTick()
     const result = scanContract(contractText.value)
-    findings.value = result.findings
+    findings.value = result.findings as unknown as ContractFinding[]
     reviewDurationMs.value = result.elapsedMs
     reviewTime.value = formatReviewTime(new Date())
     expandedRisk.value = result.findings[0]?.id || null
     const record = buildCurrentRecord()
     const saved = contractStore.save(record)
-    currentRecord.value = saved.record || record
+    currentRecord.value = (saved.record as ContractRecord | undefined) || record
     semantic.value = { status: 'idle', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: '' }
-    userRecords.value = saved.records
+    userRecords.value = saved.records as ContractRecord[]
     storagePersistent.value = saved.persisted
     hasResult.value = true
     ElMessage.success(
@@ -200,11 +269,11 @@ async function startReview() {
   }
 }
 
-function toggleRisk(id) {
+function toggleRisk(id: string | number) {
   expandedRisk.value = expandedRisk.value === id ? null : id
 }
 
-function exportReport(record) {
+function exportReport(record: ContractRecord | null) {
   if (!record) return
   if (record.demo) {
     ElMessage.warning('示例记录未保存审查明细，不能导出')
@@ -212,7 +281,7 @@ function exportReport(record) {
   }
   downloadHtml(formatContractReport(record), `${record.name}-规则审查报告.html`, '合同规则审查报告')
   const result = contractStore.markExported(record.id)
-  userRecords.value = result.records
+  userRecords.value = result.records as ContractRecord[]
   storagePersistent.value = result.persisted
   ElMessage.success('规则审查报告已导出')
 }
@@ -221,7 +290,7 @@ function exportCurrentReport() {
   exportReport(currentRecord.value || (hasResult.value ? buildCurrentRecord() : null))
 }
 
-function openReport(record) {
+function openReport(record: ContractRecord) {
   selectedReport.value = record
   reportVisible.value = true
 }
@@ -277,10 +346,10 @@ async function runSemanticAnalysis() {
     })
     const payload = await response.json().catch(() => null)
     if (!response.ok) throw new Error(payload?.error || `服务返回 HTTP ${response.status}`)
-    const findings = Array.isArray(payload.findings) ? payload.findings : []
+    const semanticFindings: ContractFinding[] = Array.isArray(payload.findings) ? payload.findings : []
     semantic.value = {
       status: 'done',
-      findings,
+      findings: semanticFindings,
       warning: payload.warning || '',
       provider: payload.provider || apiInfo.value.provider,
       model: payload.model || apiInfo.value.model,
@@ -293,12 +362,13 @@ async function runSemanticAnalysis() {
       if (saved.record) currentRecord.value = saved.record
     }
     ElMessage.success(
-      findings.length
-        ? `语义补充分析完成：模型提示 ${findings.length} 项风险，已单独保存（需人工核对）`
+      semanticFindings.length
+        ? `语义补充分析完成：模型提示 ${semanticFindings.length} 项风险，已单独保存（需人工核对）`
         : payload.warning || '语义补充分析完成：模型未返回新增风险条目'
     )
   } catch (error) {
-    const message = error.name === 'AbortError' ? '请求超时' : error.message || '请求失败'
+    const err = error instanceof Error ? error : new Error(String(error))
+    const message = err.name === 'AbortError' ? '请求超时' : err.message || '请求失败'
     semantic.value = {
       status: 'error',
       findings: [],

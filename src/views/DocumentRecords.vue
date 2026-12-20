@@ -7,10 +7,24 @@ import { documentHistory as seedRecords } from '../data/mock'
 import { downloadHtml, downloadText } from '../utils/download'
 import { documentStore } from '../utils/documentStore'
 
+interface DocumentRecord {
+  id: string
+  name: string
+  type: string
+  content?: string
+  time: string
+  updatedAt?: string
+  status: string
+  version: string
+  template?: string
+  demo?: boolean
+  [key: string]: unknown
+}
+
 const router = useRouter()
 // 示例记录只展示字段结构，不保存正文，也不参与本机持久化。
-const demoRecords = seedRecords.map((item) => ({ ...item, demo: true }))
-const userRecords = ref(documentStore.list())
+const demoRecords = seedRecords.map((item) => ({ ...item, demo: true })) as DocumentRecord[]
+const userRecords = ref<DocumentRecord[]>(documentStore.list() as DocumentRecord[])
 const storagePersistent = ref(documentStore.isPersistent())
 const keyword = ref('')
 const typeFilter = ref('全部类型')
@@ -18,12 +32,12 @@ const statusFilter = ref('全部状态')
 const page = ref(1)
 const pageSize = 6
 const previewVisible = ref(false)
-const selectedRecord = ref(null)
+const selectedRecord = ref<DocumentRecord | null>(null)
 
-const records = computed(() => [...userRecords.value, ...demoRecords])
+const records = computed<DocumentRecord[]>(() => [...userRecords.value, ...demoRecords])
 const types = computed(() => ['全部类型', ...new Set(records.value.map((item) => item.type))])
 const statuses = ['全部状态', '已生成', '已下载', '草稿', '已归档']
-const statusTone = { 已生成: 'green', 已下载: 'blue', 草稿: 'orange', 已归档: 'purple' }
+const statusTone: Record<string, string> = { 已生成: 'green', 已下载: 'blue', 草稿: 'orange', 已归档: 'purple' }
 
 const filtered = computed(() =>
   records.value.filter((record) => {
@@ -65,7 +79,7 @@ const stats = computed(() => ({
 }))
 
 function refreshRecords() {
-  userRecords.value = documentStore.list()
+  userRecords.value = documentStore.list() as DocumentRecord[]
   storagePersistent.value = documentStore.isPersistent()
 }
 
@@ -76,19 +90,19 @@ function resetFilters() {
   page.value = 1
 }
 
-function recordContent(record) {
+function recordContent(record: DocumentRecord): string {
   if (record.demo) {
     return `【示例记录】\n本记录仅用于展示文书列表字段，未保存文书正文。\n\n文书名称：${record.name}\n文件编号：${record.id}\n文书类型：${record.type}\n生成时间：${record.time}\n版本：${record.version}`
   }
   return record.content || '该记录没有保存正文。'
 }
 
-function openPreview(record) {
+function openPreview(record: DocumentRecord) {
   selectedRecord.value = record
   previewVisible.value = true
 }
 
-function downloadRecord(record) {
+function downloadRecord(record: DocumentRecord) {
   if (record.demo) {
     ElMessage.warning('示例记录未保存正文，不能导出')
     return
@@ -106,7 +120,7 @@ function downloadRecord(record) {
   ElMessage.success('已导出可打印的 HTML 文件')
 }
 
-function editRecord(record) {
+function editRecord(record: DocumentRecord) {
   if (record.demo) {
     ElMessage.info('示例记录没有保存正文，不能继续编辑')
     return
@@ -115,7 +129,7 @@ function editRecord(record) {
   router.push({ path: '/document', query: { record: record.id } })
 }
 
-async function deleteRecord(record) {
+async function deleteRecord(record: DocumentRecord) {
   if (record.demo) {
     ElMessage.info('示例记录仅用于界面演示，不能删除')
     return

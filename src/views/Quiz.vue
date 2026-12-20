@@ -7,17 +7,31 @@ import { quizQuestions, userProfile } from '../data/mock'
 import { downloadText } from '../utils/download'
 import { quizStore } from '../utils/quizStore'
 
+type QuizQuestion = (typeof quizQuestions)[number]
+
+interface QuizAttempt {
+  id: string
+  time: string
+  score: number
+  total: number
+  correctCount: number
+  elapsedSeconds?: number
+  wrong?: Array<{ questionId: string | number; selected: string[]; correct: string[] }>
+  demo?: boolean
+  [key: string]: unknown
+}
+
 const router = useRouter()
-const attempts = ref(quizStore.list())
+const attempts = ref<QuizAttempt[]>(quizStore.list() as QuizAttempt[])
 const historyVisible = ref(false)
 
-const answers = reactive({})
+const answers = reactive<Record<string | number, string[]>>({})
 const submitted = ref(false)
 const remainingSeconds = ref(15 * 60)
 const elapsedSeconds = ref(0)
 const submittedAt = ref('')
-const currentQuestion = ref(1)
-let timer = null
+const currentQuestion = ref<number>(1)
+let timer: ReturnType<typeof setInterval> | null = null
 
 const answeredCount = computed(() => quizQuestions.filter((question) => answers[question.id]?.length).length)
 const progress = computed(() => Math.round((answeredCount.value / quizQuestions.length) * 100))
@@ -51,15 +65,15 @@ const timeDisplay = computed(() => {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 })
 
-const typeLabel = { single: '单选题', multiple: '多选题', judge: '判断题' }
-const typeTone = { single: 'green', multiple: 'blue', judge: 'orange' }
+const typeLabel: Record<string, string> = { single: '单选题', multiple: '多选题', judge: '判断题' }
+const typeTone: Record<string, string> = { single: 'green', multiple: 'blue', judge: 'orange' }
 
 const bestScore = computed(() => (attempts.value.length ? Math.max(...attempts.value.map((item) => item.score)) : null))
 const recentAttempts = computed(() => attempts.value.slice(0, 3))
 
 // 能力画像按本次作答的真实对错统计各知识点掌握率，不再使用固定百分比。
 const abilityList = computed(() => {
-  const groups = new Map()
+  const groups = new Map<string, { label: string; total: number; correct: number }>()
   for (const question of quizQuestions) {
     const entry = groups.get(question.category) || { label: question.category, total: 0, correct: 0 }
     entry.total += 1
@@ -82,15 +96,18 @@ onMounted(() => {
     if (remainingSeconds.value > 0) {
       remainingSeconds.value -= 1
       elapsedSeconds.value += 1
-    } else {
+    } else if (timer !== null) {
       clearInterval(timer)
+      timer = null
     }
   }, 1000)
 })
 
-onBeforeUnmount(() => clearInterval(timer))
+onBeforeUnmount(() => {
+  if (timer !== null) clearInterval(timer)
+})
 
-function chooseOption(question, optionLabel) {
+function chooseOption(question: QuizQuestion, optionLabel: string) {
   if (submitted.value) return
   if (question.type === 'multiple') {
     const selected = new Set(answers[question.id] || [])
@@ -102,11 +119,11 @@ function chooseOption(question, optionLabel) {
   }
 }
 
-function isOptionSelected(question, optionLabel) {
+function isOptionSelected(question: QuizQuestion, optionLabel: string): boolean {
   return (answers[question.id] || []).includes(optionLabel)
 }
 
-function optionClass(question, optionLabel) {
+function optionClass(question: QuizQuestion, optionLabel: string): string | Record<string, boolean> {
   if (!submitted.value) return ''
   const isCorrect = question.answer.includes(optionLabel)
   const isSelected = isOptionSelected(question, optionLabel)
@@ -133,7 +150,7 @@ function resetQuiz() {
   elapsedSeconds.value = 0
   submittedAt.value = ''
   currentQuestion.value = 1
-  clearInterval(timer)
+  if (timer !== null) clearInterval(timer)
   timer = setInterval(() => {
     if (remainingSeconds.value > 0) {
       remainingSeconds.value -= 1
@@ -154,7 +171,8 @@ function submitQuiz() {
   }
   submitted.value = true
   submittedAt.value = new Date().toLocaleString('zh-CN', { hour12: false })
-  clearInterval(timer)
+  if (timer !== null) clearInterval(timer)
+  timer = null
   window.scrollTo({ top: 0, behavior: 'smooth' })
   try {
     const saved = quizStore.save({
@@ -170,7 +188,7 @@ function submitQuiz() {
         correct: [...question.answer]
       }))
     })
-    attempts.value = saved.records
+    attempts.value = saved.records as QuizAttempt[]
     ElMessage.success(`答卷已提交：${score.value} 分，成绩已保存到本机测评档案（共 ${saved.records.length} 次）`)
   } catch {
     ElMessage.warning(`答卷已提交：${score.value} 分，但本机存储不可用，成绩未保存`)
@@ -210,13 +228,13 @@ function downloadReport() {
   ElMessage.success('成绩单已导出为 TXT 文件')
 }
 
-function removeAttempt(item) {
+function removeAttempt(item: QuizAttempt) {
   const result = quizStore.remove(item.id)
-  attempts.value = result.records
+  attempts.value = result.records as QuizAttempt[]
   ElMessage.success('本机测评记录已删除')
 }
 
-function scrollToQuestion(id) {
+function scrollToQuestion(id: number) {
   currentQuestion.value = id
   document.getElementById(`quiz-question-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
@@ -602,8 +620,8 @@ function scrollToQuestion(id) {
           <div>
             <strong>{{ item.score }} 分</strong>
             <span
-              >答对 {{ item.correctCount }} / {{ item.total }} · 错 {{ item.wrong.length }} 题 · 用时
-              {{ Math.floor(item.elapsedSeconds / 60) }} 分 {{ item.elapsedSeconds % 60 }} 秒</span
+              >答对 {{ item.correctCount }} / {{ item.total }} · 错 {{ item.wrong?.length || 0 }} 题 · 用时
+              {{ Math.floor((item.elapsedSeconds || 0) / 60) }} 分 {{ (item.elapsedSeconds || 0) % 60 }} 秒</span
             >
           </div>
           <div class="attempt-meta">

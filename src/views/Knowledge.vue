@@ -4,9 +4,12 @@ import { ElMessage } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import { knowledgeArticles, knowledgeCategoryCounts } from '../data/mock'
 
+type KnowledgeArticle = (typeof knowledgeArticles)[number]
+
 const categories = ['全部', ...Object.keys(knowledgeCategoryCounts)]
+const categoryCounts: Record<string, number> = knowledgeCategoryCounts
 const tagCount = new Set(knowledgeArticles.flatMap((article) => article.tags)).size
-const categoryIcons = {
+const categoryIcons: Record<string, string> = {
   民法典: 'Notebook',
   劳动法: 'Suitcase',
   房屋租赁: 'House',
@@ -16,7 +19,7 @@ const categoryIcons = {
   刑法: 'Warning',
   行政法: 'OfficeBuilding'
 }
-const categoryTone = {
+const categoryTone: Record<string, string> = {
   民法典: 'green',
   劳动法: 'blue',
   房屋租赁: 'orange',
@@ -38,16 +41,16 @@ const validArticleIds = new Set(knowledgeArticles.map((article) => article.id))
 function loadFavorites() {
   try {
     const raw = JSON.parse(localStorage.getItem(KNOWLEDGE_FAVORITES_KEY) || '[]')
-    if (!Array.isArray(raw)) return new Set()
-    return new Set(raw.filter((id) => validArticleIds.has(id)))
+    if (!Array.isArray(raw)) return new Set<string | number>()
+    return new Set<string | number>(raw.filter((id): id is string | number => validArticleIds.has(id)))
   } catch {
-    return new Set()
+    return new Set<string | number>()
   }
 }
 
 // 知识收藏只保存在当前浏览器，不再预置虚假的“我的收藏”。
-const favorites = ref(loadFavorites())
-const selectedArticle = ref(null)
+const favorites = ref<Set<string | number>>(loadFavorites())
+const selectedArticle = ref<KnowledgeArticle | null>(null)
 const detailVisible = ref(false)
 
 const filteredArticles = computed(() => {
@@ -73,11 +76,11 @@ watch([searchKeyword, category, sortBy], () => {
   currentPage.value = 1
 })
 
-function selectCategory(value) {
+function selectCategory(value: string) {
   category.value = value
 }
 
-function toggleFavorite(article) {
+function toggleFavorite(article: KnowledgeArticle) {
   const next = new Set(favorites.value)
   let added = false
   if (next.has(article.id)) {
@@ -101,7 +104,7 @@ function toggleFavorite(article) {
   else ElMessage.info('已取消收藏')
 }
 
-function openArticle(article) {
+function openArticle(article: KnowledgeArticle) {
   selectedArticle.value = article
   detailVisible.value = true
 }
@@ -169,7 +172,7 @@ function resetFilters() {
         ></span>
         <span class="category-tile__copy">
           <strong>{{ item }}</strong>
-          <small>{{ knowledgeCategoryCounts[item] }} 条知识</small>
+          <small>{{ categoryCounts[item] }} 条知识</small>
         </span>
         <el-icon class="category-tile__arrow"><ArrowRight /></el-icon>
       </button>
@@ -310,9 +313,9 @@ function resetFilters() {
       </div>
       <template #footer>
         <el-button size="small" @click="detailVisible = false">关闭</el-button>
-        <el-button size="small" type="primary" @click="toggleFavorite(selectedArticle)">
-          <el-icon><StarFilled v-if="favorites.has(selectedArticle?.id)" /><Star v-else /></el-icon>
-          {{ favorites.has(selectedArticle?.id) ? '已收藏' : '收藏条文' }}
+        <el-button size="small" type="primary" @click="selectedArticle && toggleFavorite(selectedArticle)">
+          <el-icon><StarFilled v-if="selectedArticle && favorites.has(selectedArticle.id)" /><Star v-else /></el-icon>
+          {{ selectedArticle && favorites.has(selectedArticle.id) ? '已收藏' : '收藏条文' }}
         </el-button>
       </template>
     </el-dialog>

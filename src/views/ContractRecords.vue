@@ -8,10 +8,53 @@ import { contractRules } from '../utils/contractRules'
 import { downloadHtml, downloadText } from '../utils/download'
 import { contractStore, formatContractReport } from '../utils/contractStore'
 
+interface ContractFinding {
+  id?: string | number
+  level?: string
+  levelText?: string
+  title?: string
+  clause?: string
+  risk?: string
+  evidence?: string
+  suggestion?: string
+  law?: string
+  ruleId?: string
+  [key: string]: unknown
+}
+
+interface ContractLlmMeta {
+  provider?: string
+  model?: string
+  time?: string
+  [key: string]: unknown
+}
+
+interface ContractRecord {
+  id: string
+  name: string
+  time: string
+  updatedAt?: string
+  status: string
+  demo?: boolean
+  risks: number
+  high: number
+  medium: number
+  low: number
+  score: number
+  rules?: number
+  ruleVersion?: string
+  durationMs?: number
+  findings?: ContractFinding[]
+  llmFindings?: ContractFinding[]
+  llmMeta?: ContractLlmMeta | null
+  laws?: string[]
+  [key: string]: unknown
+}
+
 const router = useRouter()
 // 示例记录只展示字段结构，不保存命中明细，也不参与本机持久化。
-const demoRecords = seedRecords.map((item) => ({ ...item, demo: true }))
-const userRecords = ref(contractStore.list())
+const demoRecords = seedRecords.map((item) => ({ ...item, demo: true })) as ContractRecord[]
+const userRecords = ref<ContractRecord[]>(contractStore.list() as ContractRecord[])
 const storagePersistent = ref(contractStore.isPersistent())
 const keyword = ref('')
 const levelFilter = ref('全部风险等级')
@@ -24,9 +67,9 @@ function resetFilters() {
 }
 const pageSize = 8
 const reportVisible = ref(false)
-const selectedRecord = ref(null)
+const selectedRecord = ref<ContractRecord | null>(null)
 
-const records = computed(() => [...userRecords.value, ...demoRecords])
+const records = computed<ContractRecord[]>(() => [...userRecords.value, ...demoRecords])
 
 const filtered = computed(() => {
   const term = keyword.value.trim().toLowerCase()
@@ -99,21 +142,21 @@ const conclusionText = computed(() => {
   return `本次本地规则扫描命中 ${record.risks} 项风险（高 ${record.high} / 中 ${record.medium} / 低 ${record.low}），启发式评分 ${record.score} 分。建议按命中明细逐条核对原文并修改后再签署；评分是规则权重计算结果，不代表经司法验证的准确率。${llmNote}`
 })
 
-function barWidth(value) {
+function barWidth(value: number): string {
   return `${Math.min(100, Math.max(6, value))}%`
 }
 
 function refreshRecords() {
-  userRecords.value = contractStore.list()
+  userRecords.value = contractStore.list() as ContractRecord[]
   storagePersistent.value = contractStore.isPersistent()
 }
 
-function openReport(record) {
+function openReport(record: ContractRecord) {
   selectedRecord.value = record
   reportVisible.value = true
 }
 
-function exportReport(record) {
+function exportReport(record: ContractRecord | null) {
   if (!record) return
   if (record.demo) {
     ElMessage.warning('示例记录未保存审查明细，不能导出')
@@ -129,7 +172,7 @@ function exportReport(record) {
   ElMessage.success('规则审查报告已导出')
 }
 
-async function deleteRecord(record) {
+async function deleteRecord(record: ContractRecord) {
   if (record.demo) {
     ElMessage.info('示例记录仅用于界面演示，不能删除')
     return

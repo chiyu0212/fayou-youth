@@ -80,3 +80,9 @@
 - 新增 `markdown-it` + `dompurify` 及 `src/utils/markdown.ts`（html:false、链接 target/rel、DOMPurify 白名单清洗）；新增 `MarkdownContent.vue` 并在 Agent 助手消息中使用。
 - 新增 `src/composables/useSpeech.ts`（Web Speech API 中文语音输入 + 回答朗读、错误与不支持降级、隐私提示）并接入 Agent 麦克风与消息“朗读”按钮。
 - 验证：lint/format/typecheck 通过，test 49/49，build、build:offline（3.77 MB）、test:offline 通过；浏览器 Mock 语音测试与 XSS 清洗测试通过（无 alert/脚本注入）。
+
+## 2026-12-20｜TypeScript strict 并清零严格类型错误
+
+- `tsconfig.json` 开启 `strict: true`；为 17 个前端页面/组件与 `useCasebook` 补充业务接口、可空判空、事件/回调/图表参数与集合类型；修复 286 个严格类型错误。
+- 共享 `src/data` 与 Node 直接导入的核心 `src/utils/*.js` 保持 JS（allowJs 推断），49 项测试不变。
+- 验证：typecheck（strict）/lint/format:check 通过；test 49/49；build、build:offline（3.77 MB）、test:offline、test:documents 通过；14 路由与测评/案例/课堂冒烟无页面错误。

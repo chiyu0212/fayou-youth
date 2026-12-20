@@ -15,11 +15,35 @@ import { quizStore } from '../utils/quizStore'
 
 echarts.registerMap('china', chinaMap as unknown as Parameters<typeof echarts.registerMap>[1])
 
+interface DashboardStats {
+  consultations: Array<{
+    id: string
+    title: string
+    time: string
+    category?: string
+    generationMode?: string
+    modeLabel?: string
+  }>
+  documents: Array<{ id: string; name: string; time: string; updatedAt?: string; status: string }>
+  contracts: Array<{ id: string; name: string; time: string; updatedAt?: string; risks: number }>
+  attempts: Array<{ id: string; score: number; time: string; correctCount: number; total: number }>
+}
+
+interface ActivityItem {
+  id: string
+  type: string
+  typeTone: string
+  title: string
+  time: string
+  status: string
+  sort: number
+}
+
 const router = useRouter()
 const timeRange = ref('近30天')
 const activityRange = ref('全部动态')
 
-const localStats = ref({ consultations: [], documents: [], contracts: [], attempts: [] })
+const localStats = ref<DashboardStats>({ consultations: [], documents: [], contracts: [], attempts: [] })
 const localProfile = ref(profileStore.load({ ...userProfile }).profile)
 const displayName = computed(() => localProfile.value.realName || userProfile.realName)
 const greetingName = computed(() => {
@@ -29,10 +53,10 @@ const greetingName = computed(() => {
 
 function refreshLocalStats() {
   localStats.value = {
-    consultations: consultationStore.list(),
-    documents: documentStore.list(),
-    contracts: contractStore.list(),
-    attempts: quizStore.list()
+    consultations: consultationStore.list() as DashboardStats['consultations'],
+    documents: documentStore.list() as DashboardStats['documents'],
+    contracts: contractStore.list() as DashboardStats['contracts'],
+    attempts: quizStore.list() as DashboardStats['attempts']
   }
   localProfile.value = profileStore.load({ ...userProfile }).profile
 }
@@ -85,18 +109,20 @@ const statCards = computed(() => {
   ]
 })
 
-const lineDays = computed(() => ({ 今日: 1, 近7天: 7, 近30天: 30, 本学期: 120 })[timeRange.value] || 30)
+const lineDays = computed(
+  () => (({ 今日: 1, 近7天: 7, 近30天: 30, 本学期: 120 }) as Record<string, number>)[timeRange.value] || 30
+)
 
 // 按本机咨询记录的真实保存日期统计，不做任何平滑或补造数据。
 const lineData = computed(() => {
   const days = lineDays.value
-  const counts = new Map()
+  const counts = new Map<string, number>()
   for (const record of localStats.value.consultations) {
     const day = String(record.time || '').slice(0, 10)
     if (day) counts.set(day, (counts.get(day) || 0) + 1)
   }
-  const dates = []
-  const values = []
+  const dates: string[] = []
+  const values: number[] = []
   const end = new Date()
   for (let i = days - 1; i >= 0; i -= 1) {
     const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i)
@@ -125,7 +151,8 @@ const lineOption = computed(() => {
       textStyle: { color: '#fff', fontSize: 15 },
       padding: [9, 12],
       axisPointer: { type: 'line', lineStyle: { color: '#9cc9b4', type: 'dashed' } },
-      formatter: (params) => `${params[0].axisValue}<br/><b style="font-size:15px">${params[0].value}</b> 次本机咨询`
+      formatter: (params: Array<{ axisValue?: string; value?: number }>) =>
+        `${params[0]?.axisValue ?? ''}<br/><b style="font-size:15px">${params[0]?.value ?? 0}</b> 次本机咨询`
     },
     xAxis: {
       type: 'category',
@@ -167,7 +194,7 @@ const lineOption = computed(() => {
 const PIE_COLORS = ['#16a36a', '#3c8ee8', '#f0a13a', '#8b6fe8', '#e8615a', '#37b3b3', '#d673b8', '#93b44a']
 
 const pieStats = computed(() => {
-  const counts = new Map()
+  const counts = new Map<string, number>()
   for (const record of localStats.value.consultations) {
     const category = record.category || '综合法律咨询'
     counts.set(category, (counts.get(category) || 0) + 1)
@@ -194,7 +221,7 @@ const pieOption = computed(() => ({
     itemHeight: 7,
     itemGap: 13,
     textStyle: { color: '#66756d', fontSize: 13 },
-    formatter: (name) => {
+    formatter: (name: string) => {
       const item = pieStats.value.find((entry) => entry.name === name)
       return `${name}  ${item?.value ?? 0} 次`
     }
@@ -249,9 +276,10 @@ const mapOption = computed(() => ({
     borderWidth: 0,
     padding: [11, 14],
     textStyle: { color: '#fff', fontSize: 15 },
-    formatter: (params) => {
-      if (params.seriesType !== 'effectScatter') return params.name
+    formatter: (params: { seriesType?: string; name?: string }) => {
+      if (params.seriesType !== 'effectScatter') return params.name ?? ''
       const point = campusPoints.find((item) => item.name === params.name)
+      if (!point) return params.name ?? ''
       return `<b style="font-size:15px">${point.name}</b><br/><span style="color:#a9c9b9">${point.city} · 演示点位（非实时数据）</span>`
     }
   },
@@ -282,11 +310,11 @@ const mapOption = computed(() => ({
       type: 'effectScatter',
       coordinateSystem: 'geo',
       data: campusPoints,
-      symbolSize: (value) => Math.max(6, value[2] / 8),
+      symbolSize: (value: number[]) => Math.max(6, value[2] / 8),
       rippleEffect: { brushType: 'stroke', scale: 3, period: 4 },
       itemStyle: {
-        color: (params) => {
-          if (params.data.risk === '中风险') return '#f4ae37'
+        color: (params: { data?: { risk?: string } }) => {
+          if (params.data?.risk === '中风险') return '#f4ae37'
           return '#13a46b'
         },
         shadowBlur: 8,
@@ -297,14 +325,14 @@ const mapOption = computed(() => ({
   ]
 }))
 
-function parseTime(text) {
+function parseTime(text: unknown): number {
   const value = Date.parse(String(text || '').replace(/\//g, '-'))
   return Number.isNaN(value) ? 0 : value
 }
 
 // 最近动态只汇总当前浏览器保存的真实业务记录。
 const recentActivities = computed(() => {
-  const items = []
+  const items: ActivityItem[] = []
   for (const record of localStats.value.consultations) {
     items.push({
       id: `zx-${record.id}`,

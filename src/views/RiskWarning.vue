@@ -38,7 +38,7 @@ const compareRows = [
 
 const filteredAlerts = computed(() => {
   if (alertFilter.value === '全部等级') return riskAlerts
-  const levelMap = { 高风险: 'high', 中风险: 'medium', 低风险: 'low' }
+  const levelMap: Record<string, string> = { 高风险: 'high', 中风险: 'medium', 低风险: 'low' }
   return riskAlerts.filter((item) => item.level === levelMap[alertFilter.value])
 })
 
@@ -148,7 +148,8 @@ const barOption = computed(() => ({
     backgroundColor: 'rgba(25,37,31,.95)',
     borderWidth: 0,
     textStyle: { color: '#fff', fontSize: 15 },
-    formatter: (params) => `${params[0].name}<br/>预警占比：<b>${params[0].value}%</b>`
+    formatter: (params: Array<{ name: string; value: number }>) =>
+      `${params[0].name}<br/>预警占比：<b>${params[0].value}%</b>`
   },
   xAxis: {
     type: 'value',
@@ -198,7 +199,7 @@ function handleSubscribe() {
   )
 }
 
-function actionAlert(alert) {
+function actionAlert(alert: { title: string }) {
   ElMessage.info(`「${alert.title}」为固定示例预警；可在“普法知识库”按分类查看相关法律知识`)
 }
 </script>

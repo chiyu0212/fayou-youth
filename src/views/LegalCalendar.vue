@@ -5,31 +5,42 @@ import PageHeader from '../components/PageHeader.vue'
 import { calendarEvents } from '../data/mock'
 import { calendarStore } from '../utils/calendarStore'
 
+interface CalendarEvent {
+  date: string
+  title: string
+  type: string
+  level: string
+  description?: string
+  time?: string
+  location?: string
+  [key: string]: unknown
+}
+
 const now = new Date()
 const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
 const currentMonth = ref(new Date(now.getFullYear(), now.getMonth(), 1))
 const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 const selectedType = ref('全部节点')
-const reminders = ref(calendarStore.list())
+const reminders = ref<string[]>(calendarStore.list())
 const storagePersistent = ref(calendarStore.isPersistent())
 
 const monthTitle = computed(
   () => `${currentMonth.value.getFullYear()} 年 ${String(currentMonth.value.getMonth() + 1).padStart(2, '0')} 月`
 )
 
-function formatDate(date) {
+function formatDate(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function eventKey(event) {
+function eventKey(event: CalendarEvent): string {
   return `${event.date}|${event.title}`
 }
 
-function isReminded(event) {
+function isReminded(event: CalendarEvent): boolean {
   return reminders.value.includes(eventKey(event))
 }
 
-function toggleReminder(event) {
+function toggleReminder(event: CalendarEvent) {
   if (!event) return
   const result = calendarStore.toggle(eventKey(event))
   reminders.value = result.keys
@@ -43,8 +54,8 @@ function clearReminders() {
   ElMessage.success('已清空本机订阅的提醒')
 }
 
-function eventsFor(dateString) {
-  return calendarEvents.filter((event) => event.date === dateString)
+function eventsFor(dateString: string): CalendarEvent[] {
+  return (calendarEvents as CalendarEvent[]).filter((event) => event.date === dateString)
 }
 
 const calendarDays = computed(() => {
@@ -72,24 +83,30 @@ const monthPrefix = computed(
   () => `${currentMonth.value.getFullYear()}-${String(currentMonth.value.getMonth() + 1).padStart(2, '0')}`
 )
 
-const monthAllEvents = computed(() => calendarEvents.filter((event) => event.date.startsWith(monthPrefix.value)))
+const monthAllEvents = computed(() =>
+  (calendarEvents as CalendarEvent[]).filter((event) => event.date.startsWith(monthPrefix.value))
+)
 
 const monthEvents = computed(() =>
   monthAllEvents.value
     .filter((event) => selectedType.value === '全部节点' || event.type === selectedType.value)
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a: CalendarEvent, b: CalendarEvent) => a.date.localeCompare(b.date))
 )
 
 const todayString = computed(() => formatDate(today))
 const upcomingAll = computed(() =>
-  calendarEvents.filter((event) => event.date >= todayString.value).sort((a, b) => a.date.localeCompare(b.date))
+  (calendarEvents as CalendarEvent[])
+    .filter((event) => event.date >= todayString.value)
+    .sort((a, b) => a.date.localeCompare(b.date))
 )
 const upcomingEvents = computed(() => upcomingAll.value.slice(0, 3))
 const nextEvent = computed(() => upcomingAll.value[0] || null)
 
-const reminderEvents = computed(() => calendarEvents.filter((event) => reminders.value.includes(eventKey(event))))
+const reminderEvents = computed(() =>
+  (calendarEvents as CalendarEvent[]).filter((event) => reminders.value.includes(eventKey(event)))
+)
 
-const eventTypes = computed(() => [...new Set(calendarEvents.map((event) => event.type))])
+const eventTypes = computed(() => [...new Set((calendarEvents as CalendarEvent[]).map((event) => event.type))])
 
 const todayWeekday = computed(() => `星期${'日一二三四五六'[today.getDay()]}`)
 const todayText = computed(
@@ -110,7 +127,7 @@ function subscribeUpcoming() {
   ElMessage.success(allUpcomingSubscribed.value ? '已取消近期节点订阅' : '已订阅近期节点提醒（仅本机记录）')
 }
 
-function changeMonth(step) {
+function changeMonth(step: number) {
   const next = new Date(currentMonth.value)
   next.setMonth(next.getMonth() + step)
   currentMonth.value = next
@@ -121,7 +138,7 @@ function goToday() {
   ElMessage.success('已定位到当前月份')
 }
 
-function showEventDetail(event) {
+function showEventDetail(event: CalendarEvent) {
   ElMessage.info(
     `${event.title} · ${event.date} ${event.time} · ${event.location}${isReminded(event) ? '（已订阅提醒）' : ''}`
   )

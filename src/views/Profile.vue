@@ -22,7 +22,7 @@ const defaults = {
 }
 const loaded = profileStore.load(defaults)
 const form = reactive({ ...loaded.profile })
-const avatarInput = ref(null)
+const avatarInput = ref<HTMLInputElement | null>(null)
 const avatarUrl = ref(loaded.profile.avatar || '')
 const saving = ref(false)
 const genderOptions = ['男', '女', '其他', '不愿透露']
@@ -50,7 +50,7 @@ const localStats = computed(() => {
 
 const progressPct = computed(() => Math.round((localStats.value.lessons / Math.max(1, lessonTotal)) * 100))
 
-function parseTime(text) {
+function parseTime(text: unknown) {
   const value = Date.parse(String(text || '').replace(/\//g, '-'))
   return Number.isNaN(value) ? 0 : value
 }
@@ -83,7 +83,7 @@ const activityLog = computed(() => {
   return items.sort((left, right) => parseTime(right.time) - parseTime(left.time)).slice(0, 5)
 })
 
-function queryName(queryString, callback) {
+function queryName(queryString: string, callback: (items: Array<{ value: string }>) => void) {
   const query = (queryString || '').trim().toLowerCase()
   const value = form.realName || userProfile.realName
   callback(query && value.toLowerCase().includes(query) ? [{ value }] : [])
@@ -93,8 +93,9 @@ function triggerAvatarUpload() {
   avatarInput.value?.click()
 }
 
-function handleAvatarChange(event) {
-  const file = event.target.files?.[0]
+function handleAvatarChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
   if (!file) return
   const allowed = ['image/jpeg', 'image/png']
   if (!allowed.includes(file.type)) {

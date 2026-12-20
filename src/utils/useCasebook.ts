@@ -4,27 +4,27 @@ import { legalCases, matchesCase } from '../data/casebook.js'
 
 export interface CasebookItem {
   id: string | number
-  category?: string
-  title?: string
-  story?: string
-  kind?: string
-  result?: string
-  insight?: string
-  locator?: string
-  source?: { publisher?: string; date?: string; title?: string; url?: string; credit?: string }
-  lesson?: {
-    topic?: string
-    question?: string
-    why?: string
-    task?: string
-    answer?: string | boolean
+  category: string
+  title: string
+  story: string
+  kind: string
+  result: string
+  insight: string
+  locator: string
+  source: { publisher: string; date: string; title?: string; url?: string; credit?: string }
+  lesson: {
+    topic: string
+    question: string
+    why: string
+    task: string
+    answer: boolean | string
     [key: string]: unknown
   }
   [key: string]: unknown
 }
 
 // 两页共用案件标识和检索范围，分类与收藏各自独立。
-export function useCasebook(categoryOf: (item: CasebookItem) => string | undefined, storageKey: string) {
+export function useCasebook(categoryOf: (item: CasebookItem) => string, storageKey: string) {
   const route = useRoute()
   const router = useRouter()
   const pageSize = 6

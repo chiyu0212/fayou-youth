@@ -8,7 +8,7 @@ import { useSpeech } from '../composables/useSpeech'
 import { userProfile } from '../data/mock'
 
 const router = useRouter()
-function openCase(item) {
+function openCase(item: { caseId?: string | number }) {
   router.push({ path: '/cases', query: { id: item.caseId } })
 }
 
@@ -371,8 +371,8 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
               <blockquote class="statute-content">{{ item.content }}</blockquote>
               <div class="source-card__bottom">
                 <span
-                  ><el-icon><Files /></el-icon> {{ item.source.publisher }} · 发布 {{ item.source.publishDate }} · 施行
-                  {{ item.source.effectiveDate }}</span
+                  ><el-icon><Files /></el-icon> {{ item.source?.publisher }} · 发布 {{ item.source?.publishDate }} ·
+                  施行 {{ item.source?.effectiveDate }}</span
                 >
                 <a :href="item.source?.url" target="_blank" rel="noopener noreferrer"
                   >查看官方来源 <el-icon><Right /></el-icon
@@ -431,7 +431,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
               <p>{{ item.excerpt }}</p>
               <div class="source-card__bottom">
                 <span
-                  ><el-icon><Files /></el-icon> {{ item.source.publisher }} · {{ item.source.date }} ·
+                  ><el-icon><Files /></el-icon> {{ item.source?.publisher }} · {{ item.source?.date }} ·
                   {{ item.locator }}</span
                 >
                 <button type="button" @click="openCase(item)">

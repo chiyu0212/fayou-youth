@@ -7,10 +7,37 @@ import { consultationRecords as seedRecords } from '../data/mock'
 import { downloadText } from '../utils/download'
 import { consultationModeLabel, consultationStore } from '../utils/consultationStore'
 
+interface ConsultationSource {
+  type?: string
+  title?: string
+  meta?: string
+}
+
+interface ConsultationRecord {
+  id: string
+  title: string
+  query?: string
+  answer?: string
+  time: string
+  category: string
+  generationMode?: string
+  status: string
+  citations?: string[]
+  warning?: string
+  sources?: ConsultationSource[]
+  durationMs?: number
+  retrievalMs?: number
+  generationMs?: number
+  demo?: boolean
+  mode?: string
+  duration?: string
+  [key: string]: unknown
+}
+
 const router = useRouter()
 // 示例记录只展示列表字段，未保存问答正文，也不参与本机持久化。
-const demoRecords = seedRecords.map((item) => ({ ...item, demo: true }))
-const userRecords = ref(consultationStore.list())
+const demoRecords = seedRecords.map((item) => ({ ...item, demo: true })) as unknown as ConsultationRecord[]
+const userRecords = ref<ConsultationRecord[]>(consultationStore.list() as ConsultationRecord[])
 const storagePersistent = ref(consultationStore.isPersistent())
 const keyword = ref('')
 const category = ref('全部分类')
@@ -18,9 +45,9 @@ const status = ref('全部状态')
 const page = ref(1)
 const pageSize = 8
 const detailVisible = ref(false)
-const selectedRecord = ref(null)
+const selectedRecord = ref<ConsultationRecord | null>(null)
 
-const records = computed(() => [...userRecords.value, ...demoRecords])
+const records = computed<ConsultationRecord[]>(() => [...userRecords.value, ...demoRecords])
 const categories = computed(() => ['全部分类', ...new Set(records.value.map((item) => item.category))])
 const statuses = computed(() => ['全部状态', ...new Set(records.value.map((item) => item.status))])
 
@@ -40,7 +67,7 @@ watch([keyword, category, status], () => {
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 
-const statusTone = {
+const statusTone: Record<string, string> = {
   已回复: 'green',
   待补充: 'orange',
   已转人工: 'blue'
@@ -61,7 +88,7 @@ const stats = computed(() => {
 })
 
 const categoryStats = computed(() => {
-  const counts = new Map()
+  const counts = new Map<string, number>()
   for (const record of userRecords.value) {
     counts.set(record.category, (counts.get(record.category) || 0) + 1)
   }
@@ -73,17 +100,17 @@ const categoryStats = computed(() => {
 })
 
 function refreshRecords() {
-  userRecords.value = consultationStore.list()
+  userRecords.value = consultationStore.list() as ConsultationRecord[]
   storagePersistent.value = consultationStore.isPersistent()
   ElMessage.success('已重新读取当前浏览器的本机咨询记录')
 }
 
-function modeText(record) {
+function modeText(record: ConsultationRecord) {
   if (record.demo) return record.mode || '演示模式'
   return consultationModeLabel(record.generationMode)
 }
 
-function durationText(record) {
+function durationText(record: ConsultationRecord) {
   if (record.demo) return record.duration || '—'
   if (!record.durationMs) return '—'
   return record.durationMs >= 1000 ? `${(record.durationMs / 1000).toFixed(2)} s` : `${record.durationMs} ms`
@@ -96,12 +123,12 @@ function resetFilters() {
   page.value = 1
 }
 
-function openDetail(record) {
+function openDetail(record: ConsultationRecord) {
   selectedRecord.value = record
   detailVisible.value = true
 }
 
-function detailText(record) {
+function detailText(record: ConsultationRecord): string {
   if (record.demo)
     return `【示例记录】${record.id} | ${record.title} | ${record.time} | ${record.category} | ${record.status}`
   const lines = [
@@ -120,7 +147,7 @@ function detailText(record) {
   return lines.join('\n')
 }
 
-function exportDetail(record) {
+function exportDetail(record: ConsultationRecord | null) {
   if (!record) return
   if (record.demo) {
     ElMessage.warning('示例记录未保存问答正文，不能导出')
@@ -130,7 +157,7 @@ function exportDetail(record) {
   ElMessage.success('本次咨询记录已导出')
 }
 
-async function deleteRecord(record) {
+async function deleteRecord(record: ConsultationRecord) {
   if (record.demo) {
     ElMessage.info('示例记录仅用于界面演示，不能删除')
     return

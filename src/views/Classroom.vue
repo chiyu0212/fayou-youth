@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import PageHeader from '../components/PageHeader.vue'
 import CaseSource from '../components/CaseSource.vue'
 import { legalCases, sourceCount } from '../data/casebook.js'
-import { useCasebook } from '../utils/useCasebook.js'
+import { useCasebook, type CasebookItem } from '../utils/useCasebook.js'
 import { learningStore } from '../utils/learningStore.js'
 
-const meta = {
+const meta: Record<string, [string, string]> = {
   反诈: ['WarningFilled', 'red'],
   劳动权益: ['Suitcase', 'green'],
   租房: ['House', 'orange'],
@@ -36,12 +36,12 @@ const {
   resetFilters,
   toggleFavorite
 } = useCasebook((item) => item.lesson.topic, 'fayou.lessonFavorites')
-const featured = legalCases.find((item) => item.id === 5)
-const choice = ref(null)
+const featured = (legalCases.find((item) => item.id === 5) ?? legalCases[0]) as CasebookItem
+const choice = ref<boolean | 'skip' | null>(null)
 const lessonIds = legalCases.map((item) => item.id)
 const completed = ref<Array<string | number>>(learningStore.list(lessonIds))
 
-function toggleCompleted(item) {
+function toggleCompleted(item: CasebookItem) {
   if (!item) return
   completed.value = learningStore.toggle(item.id, lessonIds).ids
 }
@@ -235,16 +235,16 @@ function toggleCompleted(item) {
       </div>
       <template #footer>
         <div class="lesson-buttons">
-          <el-button size="small" @click="toggleFavorite(selected)">{{
+          <el-button size="small" @click="selected && toggleFavorite(selected)">{{
             selected && favorites.has(selected.id) ? '移出清单' : '加入清单'
           }}</el-button>
           <el-button
             size="small"
             :type="selected && completed.includes(selected.id) ? 'default' : 'primary'"
-            @click="toggleCompleted(selected)"
+            @click="selected && toggleCompleted(selected)"
             >{{ selected && completed.includes(selected.id) ? '取消已学' : '标记已学' }}</el-button
           >
-          <el-button size="small" @click="$router.push({ name: 'cases', query: { id: selected.id } })"
+          <el-button size="small" @click="selected && $router.push({ name: 'cases', query: { id: selected.id } })"
             >查看对应案例</el-button
           >
           <el-button size="small" type="primary" @click="visible = false">关闭</el-button>

@@ -5,7 +5,7 @@ import CaseSource from '../components/CaseSource.vue'
 import { legalCases, sourceCount } from '../data/casebook.js'
 import { useCasebook } from '../utils/useCasebook.js'
 
-const meta = {
+const meta: Record<string, [string, string]> = {
   校园纠纷: ['School', 'blue'],
   兼职劳务: ['Suitcase', 'green'],
   网络侵权: ['Monitor', 'purple'],
@@ -271,7 +271,10 @@ const detailTab = ref('全部内容')
       </div>
       <template #footer>
         <el-button size="small" @click="visible = false">关闭</el-button>
-        <el-button size="small" type="primary" @click="$router.push({ name: 'classroom', query: { id: selected.id } })"
+        <el-button
+          size="small"
+          type="primary"
+          @click="selected && $router.push({ name: 'classroom', query: { id: selected.id } })"
           >进入配套课堂 <el-icon><Right /></el-icon
         ></el-button>
       </template>

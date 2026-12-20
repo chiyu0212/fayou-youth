@@ -60,6 +60,20 @@ const templates = [
   }
 ]
 
+interface DocumentRecord {
+  id: string
+  name: string
+  type: string
+  content?: string
+  time: string
+  updatedAt?: string
+  status: string
+  version: string
+  template?: string
+  demo?: boolean
+  [key: string]: unknown
+}
+
 const route = useRoute()
 const router = useRouter()
 const form = ref({
@@ -171,7 +185,7 @@ function showPreview() {
   previewVisible.value = true
 }
 
-function exportDocument(title, content) {
+function exportDocument(title: string, content: string) {
   downloadHtml(content, title + '.html', title)
   ElMessage.success('已导出可打印的 HTML 文件')
 }
@@ -226,7 +240,7 @@ function confirmEditDocument() {
   ElMessage.success('正文已修改，请预览核对并保存到本机记录')
 }
 
-function openRecord(record) {
+function openRecord(record: DocumentRecord) {
   if (!record.content) {
     ElMessage.warning('该记录没有保存正文')
     return
@@ -236,7 +250,7 @@ function openRecord(record) {
   previewVisible.value = true
 }
 
-function downloadRecord(record) {
+function downloadRecord(record: DocumentRecord) {
   if (!record.content) {
     ElMessage.warning('该记录没有保存正文，不能导出')
     return
@@ -248,7 +262,7 @@ function downloadRecord(record) {
   ElMessage.success('已导出可打印的 HTML 文件')
 }
 
-async function deleteRecord(record) {
+async function deleteRecord(record: DocumentRecord) {
   try {
     await ElMessageBox.confirm(`确定删除“${record.name}”吗？删除后不可恢复。`, '删除文书', {
       confirmButtonText: '确认删除',

@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript 渐进迁移、GitHub Actions CI 与 Markdown 安全渲染 + 浏览器语音输入/朗读均已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（AI 安全过滤/严格模式/CI 浏览器冒烟等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI 与 Markdown 安全渲染 + 浏览器语音输入/朗读均已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -644,6 +644,35 @@
 **真实提交编号：** 见随后提交（`feat: Agent 支持 Markdown 渲染与浏览器语音输入/朗读`）。
 
 **剩余问题 / 下一步：** 推送后观察 CI 结果；演示视频暂缓；技术文档 PDF 待用户再提；可选：AI 内容过滤/提示注入防护、`strict` 收紧、Element Plus 按需引入、CI 浏览器 E2E、`.runtime/verify` 清理需确认。
+
+### 2026-12-20｜TypeScript 深度：开启 strict 并清零严格类型错误
+**阶段：** 按用户“先做 TypeScript 深度”，在上一轮渐进迁移基础上开启 `strict: true`，修复全部 286 个严格类型错误，保留共享 JS 层兼容 Node 测试。
+
+**实际改动：**
+- `tsconfig.json`：`"strict": true`（保留 `noFallthroughCasesInSwitch`、`moduleResolution: Bundler`、`allowJs: true`、`noEmit`、`skipLibCheck`）；新增/修正同名接口类型；未禁用任何默认严格检查。
+- 严格模式共 286 个错误（TS2339 属性/ never 推导 135、TS7006 隐式 any 60、TS7053 索引签名 30、TS18048 可能 undefined 27、TS2322 10、TS7005 8、TS2538 6、TS7034 3、TS2345 3、TS18047 2、TS18046 2），逐文件清零，涉及 17 个 `.vue`/组件与工具：
+  - `BaseChart.vue`：`chartRef<HTMLDivElement|null>`、`chart: ReturnType<typeof echarts.init>|null`、`observer: ResizeObserver|null` 与空值守卫。
+  - `Agent.vue`/`AppLayout.vue`：`openCase`/`navigate` 参数类型；模板来源字段可选链 `item.source?.publisher` 等。
+  - `RiskWarning.vue`、`Profile.vue`、`LegalCalendar.vue`、`DocumentGenerator.vue`：图表 formatter 参数、索引映射 `Record<string,string>`、事件/日期/回调参数类型、`avatarInput` 元素引用类型、`CalendarEvent` 接口与 `choice` 联合类型、文书记录参数类型。
+  - `useCasebook.ts`：`CasebookItem` 的 `lesson`/`source` 改为必填完整结构（与 36 个案例+课堂数据一致）；`categoryOf` 返回 `string`；分类与所选判空；`Knowledge.vue`、`CaseLibrary.vue`、`Classroom.vue` 同步类型（知识分类计数 `Record<string,number>`、收藏 `Set<string|number>`、所选文章/案件判空、模板映射 `Record<string,[string,string]>`）。
+  - `DocumentRecords.vue`、`ContractRecords.vue`、`ConsultationRecords.vue`：定义 `DocumentRecord`、`ContractRecord`/`ContractFinding`/`ContractLlmMeta`、`ConsultationRecord` 记录接口，`records` computed 泛型，操作函数参数与 store 返回值断言；`selectedRecord` 等改为可空类型。
+  - `Quiz.vue`：`QuizAttempt`、`QuizQuestion`、`answers` 键类型、`timer: ReturnType<typeof setInterval>|null`、按钮/参数类型，模板对 `wrong?.length` 与 `elapsedSeconds || 0` 判空。
+  - `Dashboard.vue`：`DashboardStats`/`ActivityItem` 接口、`Map<string,number>`、图表 formatter/symbolSize/itemStyle 参数类型、`parseTime(text: unknown)`。
+  - `ContractReview.vue`：`ContractFinding`/`ContractRecord`/`ContractLlmMeta`/`SemanticState` 接口，`findings`/`currentRecord`/`selectedReport`/`semantic` 类型，`buildCurrentRecord(): ContractRecord`，高亮区间的类型谓词守卫，`handleFileChange(event: Event)` 与 `handleModeChange(value: string)`，`catch` 错误收窄。
+- 共享数据与核心工具 `src/data/*.js`、被 Node 测试直接导入的 `src/utils/*.js` 仍保留 JS（`allowJs` + 推断），未改脚本导入路径与 Node 运行方式；本轮未新增依赖。
+- 修正 `CaseLibrary.vue` 未用导入后 lint 仍 0 error / 0 warning。
+
+**验证命令、结果和未测项：**
+- `run.cmd run typecheck`（`strict: true`）：通过，0 error（与上轮 `strict: false` 对比修复 286 个错误）。
+- `run.cmd run lint`、`run.cmd run format:check`：通过（0 error / 0 warning）。
+- `run.cmd test`：49/49 通过；`run.cmd run build`：成功（入口约 51 kB、Agent 534.03 kB、Dashboard 597.02 kB、Element Plus 961.02 kB、ECharts 568.64 kB，无警告）；`build:offline` 3.77 MB；`run.cmd run test:offline`：通过，`errors: []`、`failedRequests: []`、首页 3 canvas。
+- `run.cmd run test:documents`（5174，Chromium）：通过，文书保存/更新/删除、合同记录诚实性、390px 记录页/Agent 溢出 0、案例跳转正常，`errors: []`。
+- 页面冒烟（5174，Chromium）：14 条业务路由全部可打开，风险页 2 canvas、首页 3 canvas；测评“体验示例答案→提交答卷”成功提示出现；案例卡详情显示配套课堂；课堂打开第一课无错误；`pageerror`/`console error` 为空。
+- 未测项：共享 `src/data` 与 `src/utils/*.js` 仍未迁移为 `.ts`（Node 直接导入与 49 项测试保持兼容；后续可评估 Node 类型剥离/构建步骤）；未在 CI 加浏览器 E2E/覆盖率；公网演示未在严格模式改动后重新发布。
+
+**真实提交编号：** 见随后提交（`refactor: 开启 TypeScript strict 并清零严格类型错误`）。
+
+**剩余问题 / 下一步：** 推送后观察 Actions；演示视频暂缓；技术文档 PDF 待用户再提；可选：共享 JS 核心 TS 迁移、AI 安全过滤/限流计数持久化、CI 浏览器冒烟/覆盖率、Element Plus 按需、清理 `.runtime/verify` 待确认。
 
 ### 后续更新格式
 

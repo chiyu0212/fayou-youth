@@ -32,7 +32,7 @@ const breadcrumbItems = computed(() => [
   { title: route.meta.title || '首页' }
 ])
 
-function navigate(item) {
+function navigate(item: { path: string }) {
   router.push(item.path)
 }
 

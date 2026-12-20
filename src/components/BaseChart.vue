@@ -8,9 +8,9 @@ const props = defineProps({
   notMerge: { type: Boolean, default: true }
 })
 
-const chartRef = ref(null)
-let chart = null
-let observer = null
+const chartRef = ref<HTMLDivElement | null>(null)
+let chart: ReturnType<typeof echarts.init> | null = null
+let observer: ResizeObserver | null = null
 
 function render() {
   if (!chart) return
@@ -18,6 +18,7 @@ function render() {
 }
 
 onMounted(() => {
+  if (!chartRef.value) return
   chart = echarts.init(chartRef.value)
   render()
   observer = new ResizeObserver(() => chart?.resize())
