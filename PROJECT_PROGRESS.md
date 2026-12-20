@@ -796,7 +796,7 @@
 - CI 尚未在本次提交后运行（待推送后观察 `quality` 与 `browser` 两个 Linux 任务；本机为 Windows + 便携 Chromium，Linux 系统依赖与浏览器安装路径需以 CI 日志为准）。
 - 未测项/限制：`eval:qa` 未重跑（不消耗模型额度）；公网演示未重新发布（仍缺 AI 安全过滤、Element Plus 按需与共享 TS 迁移）；覆盖率仅 Node 测试范围，不含前端交互覆盖率；CI 浏览器任务仅两条冒烟，非 14 路由全量回归。
 
-**真实提交编号：** 见随后提交（`feat: 共享层迁移 TypeScript，CI 增加覆盖率与 Chromium 浏览器冒烟`）。
+**真实提交编号：** `92b5842`（`feat: 共享层迁移 TypeScript，CI 增加覆盖率与 Chromium 浏览器冒烟`）；GitHub Actions run `50610144656` 两个任务均 **success**：`quality`（lint / format:check / typecheck / test:coverage 67 项 / build / build:offline）与 `browser`（Linux 安装 Chromium 系统依赖、离线单文件冒烟、启动 5174 后运行 `test:documents`）。
 
 **剩余问题 / 下一步：** 推送并观察两个 CI 任务；公网演示按需重新发布；技术文档 PDF 需按最新 67 项测试、共享层 TS、覆盖率与 CI 双任务重做（当前版式用户不满意，仍未动）；演示视频暂缓；可选清理 `.runtime/verify` 需用户确认。
 
