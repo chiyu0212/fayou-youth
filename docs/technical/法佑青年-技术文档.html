@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>法佑青年 · 大学生普法 Agent｜技术文档</title>
+<style>
+  :root {
+    --green-900: #0f3f2c;
+    --green-800: #14523a;
+    --green-700: #1a6a4a;
+    --green-600: #1f7a56;
+    --green-100: #e9f5ef;
+    --green-50: #f4faf7;
+    --ink: #1f2d27;
+    --muted: #5f7168;
+    --line: #d8e6de;
+    --amber: #9a6a15;
+    --amber-bg: #fff8e8;
+    --red: #b5452f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimSun", sans-serif;
+    font-size: 10pt;
+    line-height: 1.72;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  p { margin: 0 0 7px; text-align: justify; }
+  ul, ol { margin: 3px 0 8px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  strong { color: #143c2c; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.6pt; line-height: 1.6; }
+
+  h1.doc-title {
+    font-size: 30pt;
+    line-height: 1.25;
+    margin: 0 0 10px;
+    letter-spacing: 1px;
+    color: #fff;
+  }
+  h1 {
+    font-size: 16.5pt;
+    color: var(--green-800);
+    margin: 0 0 10px;
+    padding: 0 0 7px 12px;
+    border-left: 5px solid var(--green-600);
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+  }
+  h2 {
+    font-size: 12pt;
+    color: var(--green-800);
+    margin: 13px 0 6px;
+    line-height: 1.4;
+  }
+  h3 {
+    font-size: 10.4pt;
+    color: var(--green-700);
+    margin: 9px 0 4px;
+  }
+  .chapter { margin-top: 20px; }
+  .chapter.toc { break-before: page; margin-top: 0; }
+  .chapter h1 { break-after: avoid; page-break-after: avoid; margin-top: 10px; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .avoid { break-inside: avoid; }
+  .grid-2, .grid-3 { break-inside: avoid; }
+  .card, .callout, .stat { break-inside: avoid; }
+
+  /* 封面 */
+  .cover {
+    position: relative;
+    background: linear-gradient(150deg, #0c3527 0%, #14523a 52%, #1e7050 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 38px 38px 34px;
+    min-height: 252mm;
+    overflow: hidden;
+  }
+  .cover::before, .cover::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  .cover::before { width: 300px; height: 300px; right: -90px; top: -80px; }
+  .cover::after { width: 460px; height: 460px; right: -180px; bottom: -220px; }
+  .cover .badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid rgba(255,255,255,.45);
+    border-radius: 999px;
+    font-size: 9pt;
+    letter-spacing: 2px;
+    margin-bottom: 26px;
+  }
+  .cover .eyebrow { font-size: 12pt; letter-spacing: 3px; opacity: .86; margin-bottom: 8px; }
+  .cover .subtitle { font-size: 15pt; opacity: .94; margin: 6px 0 4px; letter-spacing: 1px; }
+  .cover .en { font-size: 9pt; text-transform: uppercase; letter-spacing: 2.6px; opacity: .62; margin-bottom: 34px; }
+  .cover .lead {
+    max-width: 560px;
+    font-size: 10.5pt;
+    line-height: 1.8;
+    color: rgba(255,255,255,.9);
+    margin-bottom: 28px;
+  }
+  .cover .cover-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+  .cover .cover-tags span {
+    padding: 4px 10px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 6px;
+    font-size: 9pt;
+  }
+  .cover .meta-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 10px 22px;
+    max-width: 580px;
+    border-top: 1px solid rgba(255,255,255,.25);
+    padding-top: 16px;
+    font-size: 9pt;
+    overflow-wrap: anywhere;
+  }
+  .cover .meta-grid b { display: inline-block; width: 72px; font-weight: 400; opacity: .66; }
+  .cover .foot {
+    position: absolute;
+    left: 38px; right: 38px; bottom: 26px;
+    display: flex; justify-content: space-between;
+    font-size: 8.4pt; opacity: .62;
+    letter-spacing: 1px;
+  }
+  .white-card {
+    position: relative;
+    z-index: 1;
+    margin-top: 26px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 9.4pt;
+    line-height: 1.75;
+  }
+  .white-card b { color: #d8f2e3; }
+
+  /* 目录 */
+  .toc h1 { margin-bottom: 14px; }
+  .toc-list { margin: 0; padding: 0; list-style: none; }
+  .toc-list li {
+    display: flex;
+    gap: 10px;
+    padding: 7px 4px;
+    border-bottom: 1px dashed #e0ebe5;
+    align-items: baseline;
+  }
+  .toc-list .no {
+    flex: 0 0 30px;
+    color: var(--green-600);
+    font-weight: 700;
+    text-align: right;
+  }
+  .toc-list .name { flex: 0 0 205px; font-weight: 700; color: #1c3a2e; }
+  .toc-list .desc { flex: 1; color: var(--muted); font-size: 8.5pt; line-height: 1.55; }
+  .toc-note {
+    margin-top: 14px;
+    padding: 10px 13px;
+    border-radius: 8px;
+    background: var(--green-50);
+    border: 1px solid var(--line);
+    font-size: 9pt;
+    color: #345247;
+  }
+
+  /* 摘要与标签 */
+  .abstract {
+    background: var(--green-50);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--green-600);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 8px 0 12px;
+    font-size: 9.8pt;
+    line-height: 1.8;
+  }
+  .keywords { font-size: 9.4pt; color: #365145; margin-bottom: 12px; }
+  .tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 8.2pt;
+    line-height: 1.55;
+    white-space: nowrap;
+  }
+  .tag-green { background: var(--green-100); color: var(--green-800); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); }
+  .tag-gray { background: #eef1f0; color: #5b6862; }
+
+  /* 卡片 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #fff;
+  }
+  .card h3 { margin-top: 0; font-size: 10pt; color: var(--green-800); }
+  .card p:last-child { margin-bottom: 0; }
+  .card.soft { background: var(--green-50); }
+  .stat {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 10px;
+    background: #fff;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 17pt; color: var(--green-700); line-height: 1.25; }
+  .stat span { font-size: 8.4pt; color: var(--muted); }
+  .callout {
+    border-radius: 8px;
+    padding: 9px 13px;
+    margin: 8px 0;
+    font-size: 9.2pt;
+    line-height: 1.7;
+    background: var(--amber-bg);
+    border: 1px solid #f1dfb8;
+    color: #6d4b0d;
+  }
+  .callout.green { background: var(--green-50); border-color: var(--line); color: #284b3b; }
+  .callout b { color: inherit; }
+
+  /* 表格 */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 10px;
+    font-size: 8.9pt;
+    line-height: 1.55;
+    break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th {
+    background: var(--green-800);
+    color: #fff;
+    text-align: left;
+    padding: 6px 8px;
+    font-weight: 600;
+    border: 1px solid #174f38;
+  }
+  td {
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #f8fbf9; }
+  td.k { font-weight: 600; color: #1d3d30; white-space: nowrap; }
+  .table-note { font-size: 8.2pt; color: var(--muted); margin: -6px 0 10px; line-height: 1.55; }
+
+  /* 图 */
+  figure { margin: 8px 0 11px; break-inside: avoid; }
+  figure img {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  figure.narrow img { width: 92%; margin: 0 auto; }
+  figcaption {
+    font-size: 8.4pt;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 5px;
+    line-height: 1.55;
+  }
+  .diagram {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fbfdfc;
+    padding: 10px 10px 6px;
+    break-inside: avoid;
+  }
+  .diagram svg { display: block; width: 100%; height: auto; }
+  .diagram-cap { font-size: 8.4pt; color: var(--muted); text-align: center; margin-top: 3px; }
+
+  pre.code {
+    background: #10241c;
+    color: #d9f2e5;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.3pt;
+    line-height: 1.55;
+    margin: 5px 0 9px;
+    white-space: pre-wrap;
+    break-inside: avoid;
+  }
+  ol.steps { list-style: none; padding-left: 0; counter-reset: st; }
+  ol.steps li {
+    counter-increment: st;
+    position: relative;
+    padding-left: 26px;
+    margin: 4px 0;
+  }
+  ol.steps li::before {
+    content: counter(st);
+    position: absolute;
+    left: 0; top: 2px;
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    background: var(--green-700);
+    color: #fff;
+    font-size: 8pt;
+    line-height: 17px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .two-col { column-count: 2; column-gap: 16px; }
+  .two-col li { break-inside: avoid; }
+  .kv { font-family: Consolas, monospace; font-size: 8.4pt; background: #f1f6f3; padding: 0 4px; border-radius: 3px; }
+  .page-break { break-before: page; }
+  .appendix h1 { font-size: 14.5pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= 封面 ================= -->
+<section class="cover">
+  <div class="badge">全国大学生竞赛参赛作品 · 技术文档</div>
+  <div class="eyebrow">法佑青年</div>
+  <h1 class="doc-title">大学生普法 Agent</h1>
+  <div class="subtitle">面向大学生的法律风险认知与可核验 AI 问答平台</div>
+  <div class="en">FAYOU YOUTH · AI LEGAL LITERACY AGENT FOR COLLEGE STUDENTS</div>
+  <div class="lead">
+    以“本地检索 + 可控大模型 + 本地工具调用”为核心的普法学习与法律服务演示系统。
+    在无账号、低预算、公开评审的场景下，让每一条回答都能说清依据、暴露边界、留有余地。
+  </div>
+  <div class="cover-tags">
+    <span>Vue 3 + Vite + Element Plus</span>
+    <span>Node 原生 HTTP 接口中间件</span>
+    <span>BM25 + 《民法典》1260 条精确匹配</span>
+    <span>DeepSeek SSE 流式 / Function Calling</span>
+    <span>离线单文件 + PWA</span>
+  </div>
+  <div class="white-card">
+    <b>文档说明：</b>本技术文档依据项目当前真实源码、自动化测试与实测记录编写（截至 2026-12-20）。
+    文中所有效果数字均标注测试条件与数据性质；开发回归集与自建评测集不等同于独立盲测或人工法律准确性评审。
+  </div>
+  <div class="meta-grid">
+    <div><b>所属院校</b>武汉晴川学院</div>
+    <div><b>文档版本</b>V1.0（2026-12-20）</div>
+    <div><b>指导老师</b>张倩、肖慧</div>
+    <div><b>团队成员</b>孙一航、谭焱明、肖钜鹏</div>
+    <div><b>项目类型</b>Web 应用 / AI 法律普及</div>
+    <div><b>公开仓库</b>github.com/chiyu0212/fayou-youth</div>
+  </div>
+  <div class="foot">
+    <span>技术文档 · 仅供评审与学习交流</span>
+    <span>法佑青年 · 2026</span>
+  </div>
+</section>
+
+<!-- ================= 目录 ================= -->
+<section class="chapter toc">
+  <h1>目　录</h1>
+  <ul class="toc-list">
+    <li><span class="no">01</span><span class="name">项目概述</span><span class="desc">背景问题、产品定位、核心成果与团队分工</span></li>
+    <li><span class="no">02</span><span class="name">需求分析</span><span class="desc">用户场景、功能与非功能需求、合规边界与风险前提</span></li>
+    <li><span class="no">03</span><span class="name">系统架构与技术选型</span><span class="desc">总体架构、分层职责、技术栈选型理由、代码目录与知识资产</span></li>
+    <li><span class="no">04</span><span class="name">AI 方案设计</span><span class="desc">证据约束 RAG、民法典精确匹配、Function Calling 工具调用、合同语义补充、流式交互</span></li>
+    <li><span class="no">05</span><span class="name">核心功能实现</span><span class="desc">仪表盘、知识/案例、Agent 咨询、文书、合同审查、学习模块、本机持久化与离线 PWA</span></li>
+    <li><span class="no">06</span><span class="name">工程实现与质量保障</span><span class="desc">代码组织、49 项自动化测试、端到端校验、数据核验、安全工程与已知欠账</span></li>
+    <li><span class="no">07</span><span class="name">部署与运行</span><span class="desc">本机、局域网、离线、公网托管部署，四层限流与配置说明</span></li>
+    <li><span class="no">08</span><span class="name">测试与评测结果</span><span class="desc">检索回归、真实模型问答对比（24 题 × 3 方法）、工具调用实测与未测项</span></li>
+    <li><span class="no">09</span><span class="name">创新点、应用价值与可持续性</span><span class="desc">技术/应用/交互创新，社会价值与现实的商业路径判断</span></li>
+    <li><span class="no">10</span><span class="name">总结与展望</span><span class="desc">主要结论、客观局限与后续路线</span></li>
+    <li><span class="no">A</span><span class="name">附录</span><span class="desc">接口清单、鉴权与配置、本机存储键、资料来源与团队分工</span></li>
+  </ul>
+  <div class="toc-note">
+    <b>阅读提示：</b>本文所有性能与效果数据均来自 2026-12-19 至 2026-12-20 在本机 Windows 11、
+    Node.js 22.14.0 环境下的实际运行记录；公网演示为同一源码部署在托管服务上的实例。
+    文中引用的评测集为团队自建开发集，仅用于同题目相对比较；文中标注“未测”的内容表示尚未验证，不应视为已有结论。
+  </div>
+</section>
+
+<!-- ================= 01 项目概述 ================= -->
+<section class="chapter">
+  <h1>01　项目概述</h1>
+
+  <div class="abstract">
+    <b>摘要：</b>“法佑青年 · 大学生普法 Agent”是一款面向高校学生的普法学习与法律风险认知 Web 应用。
+    系统以 18 篇普法知识文章、36 个公开案例摘要和《中华人民共和国民法典》1260 条原文为本地知识底座，
+    结合 BM25 关键词检索、条文号精确匹配与大模型生成，提供带来源、可核对、失败可回退的法律问答；
+    通过 Function Calling 让模型在需要时自主调用四类本地工具补充资料；
+    并覆盖合同风险审查、法律文书生成、普法测评、案例课堂、法治日历与个人学习档案等场景。
+    针对多数同类演示“只调模型、缺依据、难复核”的问题，本项目把“证据约束、明确边界、隐私最小化”作为核心设计目标。
+  </div>
+  <div class="keywords"><b>关键词：</b>大学生普法；检索增强生成（RAG）；民法典；Function Calling；证据可追溯；离线优先</div>
+
+  <h2>1.1 背景与问题定义</h2>
+  <p>大学生活中，学生高频面对兼职欠薪、租房押金、培训贷与校园贷、网络诈骗、知识产权、人身侵权等法律问题。现实困难主要有三层：一是不知道“这是什么法律问题、依据哪部法”，信息检索成本高；二是通用大模型回答流畅却可能编造条文、案号或链接，用户缺乏核验手段；三是校内法治教育资源有限，专业律师咨询难以覆盖日常、碎片化、预防性的咨询需求。</p>
+  <p>与此同时，直接做一个“接入大模型的法律聊天机器人”并不足够：大模型没有本地知识约束时会给出无法追溯的结论，也不清楚自己的知识边界。为此，本项目聚焦一个更具体的问题：<b>如何在无账号、低算力预算、面向公开评审的场景下，构建一个“有据可查、无据敢说不知道、出错能兜底”的普法助手？</b></p>
+
+  <h2>1.2 产品定位与设计原则</h2>
+  <div class="grid-2">
+    <div class="card soft">
+      <h3>产品定位</h3>
+      <p>面向大学生的普法学习工具与法律服务演示系统：帮助学生把日常纠纷说清楚、找到可能的法条和案例、理解维权步骤，并在生成前保留“需专业律师确认”的边界。</p>
+    </div>
+    <div class="card soft">
+      <h3>核心原则</h3>
+      <p><b>本地优先：</b>无密钥也可用，检索在浏览器/本机完成。<b>证据约束：</b>有来源才引用，无来源先追问或明示未核验。<b>算力可控：</b>限流、回退、工具调用上限与低成本纯检索兜底并存。</p>
+    </div>
+  </div>
+
+  <h2>1.3 核心成果一览</h2>
+  <div class="grid-3" style="margin-bottom:8px;">
+    <div class="stat"><b>14</b><span>业务路由 / 页面</span></div>
+    <div class="stat"><b>18 / 36</b><span>普法知识文章 / 检索切片</span></div>
+    <div class="stat"><b>1260</b><span>《民法典》本地条文</span></div>
+    <div class="stat"><b>36</b><span>公开案例摘要</span></div>
+    <div class="stat"><b>4</b><span>Function Calling 本地工具</span></div>
+    <div class="stat"><b>49 / 49</b><span>自动化测试通过</span></div>
+  </div>
+  <p class="small muted">注：以上数量与测试结果截至 2026-12-20，测试项分布在问答接口、文书/合同/咨询/其余本机存储与数据校验脚本；案例摘要来自 24 篇公开材料，经过多案归并，不重复计为独立案例。</p>
+
+  <h2>1.4 团队与分工</h2>
+  <table>
+    <thead><tr><th style="width:15%">成员</th><th style="width:22%">角色</th><th>主要分工（依据 README 与当前实际开发内容整理，可按团队实际情况调整）</th></tr></thead>
+    <tbody>
+      <tr><td class="k">孙一航</td><td>项目负责人 / 主力开发</td><td>需求与方案设计；前端页面与交互；Node 问答接口、检索与法条库、流式回答、工具调用、失败回退、本机持久化、测试与离线构建。</td></tr>
+      <tr><td class="k">谭焱明</td><td>数据与内容建设</td><td>公开案例与配套普法课堂资料整理；民法典法条数据导入与来源核对协助；知识库内容校对与分类维护。</td></tr>
+      <tr><td class="k">肖钜鹏</td><td>测试与材料</td><td>功能与兼容性测试、桌面/移动端与离线版回归记录；技术文档与演示材料整理协助。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 02 需求分析 ================= -->
+<section class="chapter">
+  <h1>02　需求分析</h1>
+
+  <h2>2.1 用户角色与典型场景</h2>
+  <table>
+    <thead><tr><th style="width:17%">用户</th><th style="width:26%">典型场景</th><th>真实诉求与现有方式的问题</th></tr></thead>
+    <tbody>
+      <tr><td class="k">在校大学生</td><td>兼职被欠薪、租房退押金、校园贷/刷单、论文配图版权、校园霸凌等</td><td>需要“先判断问题性质，再给可执行步骤 + 法律依据”。搜索引擎广告多、法条晦涩；通用模型易编造条文。</td></tr>
+      <tr><td class="k">求职/实习学生</td><td>毕业签三方、实习协议、劳动合同、租房合同</td><td>看不懂合同中的押金、违约金、单方变更、免责等条款；需要快速标注风险与修改建议。</td></tr>
+      <tr><td class="k">普法学生骨干 / 班委</td><td>主题班会、普法宣传、案例讲解</td><td>需要案例、课堂练习与可演示的互动工具，内容来源要能交代清楚。</td></tr>
+      <tr><td class="k">评审与普通访客</td><td>打开公开链接直接体验，无专用账号</td><td>希望立刻可用、不用提交个人隐私；并能看到系统到底做了什么、没有做什么。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 功能需求</h2>
+  <table>
+    <thead><tr><th style="width:19%">模块</th><th>需求描述</th><th style="width:18%">实现载体</th></tr></thead>
+    <tbody>
+      <tr><td class="k">AI 普法 Agent</td><td>多轮问答，按条号精确引用民法典原文，检索知识与关联案例；支持流式逐字输出、按需调用本地工具、标注回答模式与依据状态；无依据先追问；每轮保存本机咨询记录。</td><td><span class="kv">Agent.vue</span> + <span class="kv">legal-api.mjs</span></td></tr>
+      <tr><td class="k">合同 / 协议智能审查</td><td>粘贴或上传 TXT/MD/CSV 合同文本，本地规则识别风险、原文高亮与修改建议；可选大模型语义补充（仅用户确认后发送，单独标注保存）。</td><td><span class="kv">ContractReview.vue</span> + <span class="kv">contractRules.js</span></td></tr>
+      <tr><td class="k">法律文书生成</td><td>5 类模板填写生成、正文编辑、保存/更新版本、继续编辑与 HTML 导出；刷新后保留。</td><td><span class="kv">DocumentGenerator.vue</span></td></tr>
+      <tr><td class="k">普法知识与案例</td><td>知识文章检索、分类筛选、收藏、分页与详情；公开案例库按类别、案由、处理结果检索并保留来源与原文定位。</td><td><span class="kv">Knowledge.vue</span> / <span class="kv">CaseLibrary.vue</span></td></tr>
+      <tr><td class="k">学习与档案</td><td>普法小课堂学习进度、普法测评错题与成绩、法治日历节点订阅、个人资料与偏好保存，均由本机真实记录统计。</td><td>5 个本机 store + 页面</td></tr>
+      <tr><td class="k">首页与记录中心</td><td>首页统计卡、近 30 天咨询趋势、咨询分类占比与最近动态由本机记录计算；咨询/文书/合同三类记录页支持筛选、查看、导出与删除。</td><td><span class="kv">Dashboard.vue</span> + 记录页</td></tr>
+      <tr><td class="k">风险预警</td><td>提供分级预警、资讯与订阅偏好保存；页面明确标注为“示例/演示数据”，不宣称实时监测或真实推送。</td><td><span class="kv">RiskWarning.vue</span></td></tr>
+      <tr><td class="k">部署形态</td><td>支持本机开发、局域网、离线单文件 + PWA、带服务端接口的公网演示；公网模型调用受额度限制。</td><td><span class="kv">vite.config.js</span> / 托管实例</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.3 非功能需求</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>可信与可解释</h3>
+      <p>每条模型回答必须返回回答模式（<span class="kv">llm-rag</span> / <span class="kv">llm-tool</span> / <span class="kv">llm-direct</span> / 本地模式）、引用与检索耗时；模式与真实调用一致，不用模拟数据伪装真实生成。</p>
+    </div>
+    <div class="card">
+      <h3>隐私与数据最小化</h3>
+      <p>咨询、文书、合同等记录只保存于当前浏览器 <span class="kv">localStorage</span>，不设账号、不上传服务器；合同原文不落库；密钥只在本机服务端环境文件。</p>
+    </div>
+    <div class="card">
+      <h3>可访问与响应式</h3>
+      <p>桌面端 1366/1440 宽度与手机 390px 宽度均须无横向溢出；侧栏可折叠；字号、对比度与操作反馈保持统一；离线单文件可断网使用基础功能。</p>
+    </div>
+    <div class="card">
+      <h3>可靠性与成本控制</h3>
+      <p>模型故障、超时或供应商不兼容时自动回退本地检索/规则提示；公网实例设置每分钟/IP/日/总额度四层限制；单次问答工具调用有轮次与次数上限。</p>
+    </div>
+  </div>
+
+  <h2>2.4 合规边界与风险前提</h2>
+  <ul>
+    <li><b>法律边界：</b>系统输出仅用于普法学习参考，不构成正式法律意见；页面与导出文本均保留提示。回答只承诺“提供检索到的依据”，不承诺法律结论正确。</li>
+    <li><b>数据边界：</b>法律知识与案例来源可追溯，但《民法典》本地库目前仅第二十条与官方页面交叉核验，其余条文未逐条与全国人大公报版对校，需在后续持续核验。</li>
+    <li><b>隐私边界：</b>外部模型会收到问题、最近对话与检索片段，因此界面提示用户勿输入真实身份信息、案卷或联系方式；合同语义补充仅在用户主动确认后发送并截断至 8000 字。</li>
+    <li><b>预期偏差：</b>大模型输出具有随机性，评测中同一问题三次运行中有一次模型未选工具而转为直答；这属于模型自主决策，不是链路错误，但在成本与体验上需在文档与制度上如实说明。</li>
+  </ul>
+</section>
+
+<!-- ================= 03 系统架构与技术选型 ================= -->
+<section class="chapter">
+  <h1>03　系统架构与技术选型</h1>
+
+  <h2>3.1 总体架构</h2>
+  <p>系统采用“<b>Vue 3 单页应用 + Vite 开发/构建 + 轻量 Node 接口中间件</b>”的三层结构。前端负责页面、状态与本地持久化；Node 中间件只承担大模型调用代理、限流与工具执行等 AI 接入层职责，不保存用户业务数据；知识与法条资产以静态模块随前端打包，既支持在线检索，也支持离线单文件。</p>
+  <div class="diagram">
+    <svg viewBox="0 0 760 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统总体架构图">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#5f8f79"/>
+        </marker>
+      </defs>
+      <style>
+        .b { fill:#fff; stroke:#9cc5b2; stroke-width:1.2; rx:8; }
+        .bh { fill:#e9f5ef; stroke:#7db39a; stroke-width:1.2; rx:8; }
+        .t { font-family:"Microsoft YaHei",sans-serif; font-size:12px; fill:#1f2d27; }
+        .ts { font-family:"Microsoft YaHei",sans-serif; font-size:10px; fill:#5f7168; }
+        .tb { font-family:"Microsoft YaHei",sans-serif; font-size:12px; font-weight:700; fill:#14523a; }
+        .tw { font-family:"Microsoft YaHei",sans-serif; font-size:11.5px; font-weight:700; fill:#14523a; }
+        .l { stroke:#5f8f79; stroke-width:1.3; fill:none; marker-end:url(#arr); }
+      </style>
+
+      <!-- 第一层：前端 -->
+      <rect x="14" y="14" width="732" height="160" rx="10" fill="#f4faf7" stroke="#cfe2d8" stroke-width="1"/>
+      <text x="28" y="35" class="tw">浏览器端 · Vue 3 SPA（14 个业务路由，Element Plus / ECharts）</text>
+      <rect x="28" y="46" width="152" height="38" class="bh"/><text x="104" y="70" text-anchor="middle" class="t">页面层（views）</text>
+      <rect x="192" y="46" width="170" height="38" class="bh"/><text x="277" y="70" text-anchor="middle" class="t">Agent 状态机（SSE 消费）</text>
+      <rect x="374" y="46" width="174" height="38" class="bh"/><text x="461" y="70" text-anchor="middle" class="t">图表与工具组件</text>
+      <rect x="560" y="46" width="172" height="38" class="bh"/><text x="646" y="70" text-anchor="middle" class="t">样式系统 / 移动端适配</text>
+
+      <rect x="28" y="94" width="340" height="66" class="b"/>
+      <text x="40" y="115" class="tb">本地检索与规则引擎（纯前端可运行）</text>
+      <text x="40" y="133" class="ts">BM25 + 中文三元匹配 + 查询扩展 + 阈值过滤</text>
+      <text x="40" y="149" class="ts">民法典条文号精确匹配 · 合同风险规则 · 证据充分性判断</text>
+
+      <rect x="382" y="94" width="350" height="66" class="b"/>
+      <text x="394" y="115" class="tb">本机持久化（localStorage，未加密，不上传）</text>
+      <text x="394" y="133" class="ts">咨询 / 文书 / 合同 / 测评 / 学习 / 日历 / 资料 / 收藏</text>
+      <text x="394" y="149" class="ts">示例记录与真实记录隔离，统计仅基于本机真实记录</text>
+
+      <!-- 第二层：Node 中间件 -->
+      <rect x="14" y="192" width="732" height="96" rx="10" fill="#eef7f2" stroke="#b9d8c8" stroke-width="1"/>
+      <text x="28" y="213" class="tw">Node 接口中间件 · /api/*（Vite 开发中间件 / 单端口 HTTP 服务）</text>
+      <rect x="28" y="224" width="162" height="50" class="b"/>
+      <text x="109" y="245" text-anchor="middle" class="tb">路由与限流</text>
+      <text x="109" y="262" text-anchor="middle" class="ts">4 层额度 · 429 回退</text>
+      <rect x="200" y="224" width="176" height="50" class="b"/>
+      <text x="288" y="245" text-anchor="middle" class="tb">Agent 编排</text>
+      <text x="288" y="262" text-anchor="middle" class="ts">RAG / 工具循环 / 流式 SSE</text>
+      <rect x="386" y="224" width="166" height="50" class="b"/>
+      <text x="469" y="245" text-anchor="middle" class="tb">本地工具执行器</text>
+      <text x="469" y="262" text-anchor="middle" class="ts">最多 2 轮 / 6 次</text>
+      <rect x="562" y="224" width="170" height="50" class="b"/>
+      <text x="647" y="245" text-anchor="middle" class="tb">合同语义补充</text>
+      <text x="647" y="262" text-anchor="middle" class="ts">用户确认后发送 ≤8000 字</text>
+
+      <!-- 第三层：外部模型 -->
+      <rect x="14" y="306" width="732" height="50" rx="10" fill="#fffaf0" stroke="#eed8a8" stroke-width="1"/>
+      <text x="28" y="327" class="tw">外部大模型服务（可选，按环境变量启用）</text>
+      <text x="28" y="345" class="ts">DeepSeek Chat（当前配置，OpenAI 兼容 /chat/completions，流式与 tools）；提供商不支持 tools 返回 400 时自动关闭工具重试，不影响基础问答</text>
+
+      <!-- 连线 -->
+      <path d="M 198 214 L 198 162" class="l"/>
+      <path d="M 360 214 L 360 162" class="l"/>
+      <path d="M 288 306 L 288 290" class="l"/>
+      <text x="303" y="302" class="ts">HTTPS / JSON / SSE</text>
+    </svg>
+    <div class="diagram-cap">图 3-1　系统总体架构：前端可独立离线运行，Node 仅作为 AI 接入与限流层</div>
+  </div>
+
+  <h2>3.2 技术选型与理由</h2>
+  <table>
+    <thead><tr><th style="width:18%">层次</th><th style="width:26%">选型</th><th>选择理由与取舍</th></tr></thead>
+    <tbody>
+      <tr><td class="k">前端框架</td><td>Vue 3.5（组合式 API）+ Vite 6 + Vue Router 4</td><td>项目以内容展示、表单交互与对话状态为主，Vue 组合式 API 能清晰组织响应式状态；Vite 提供快速开发与灵活构建，可同时产出常规站点与单文件离线版。相较 Next.js/Nuxt，本项目不需要 SSR 与后端渲染，SPA 更易离线化与部署到静态托管。</td></tr>
+      <tr><td class="k">UI 与图表</td><td>Element Plus 2.9 + ECharts 5.6</td><td>已有高频表单、弹窗、表格与提示需求，组件库降低交互实现成本；ECharts 同时支持趋势折线、饼图与地图可视化，且可按需注册模块。</td></tr>
+      <tr><td class="k">接口中间件</td><td>Node.js 22.14 原生 HTTP / Vite 中间件</td><td>仅需代理模型请求、执行限流与本地工具，不引入 Express/Koa 等额外依赖；同一套 <span class="kv">handleLegalApi</span> 逻辑同时挂载在 Vite 开发服务、局域网服务与托管服务，减少环境差异。</td></tr>
+      <tr><td class="k">离线与 PWA</td><td><span class="kv">vite-plugin-singlefile</span> + Service Worker</td><td>将前端资源内联为单个 HTML（约 4.08 MB），便于在无网络的教室或评审设备上直接打开；PWA 清单与 Service Worker 提供安装与缓存能力，但不包含 Node 模型接口。</td></tr>
+      <tr><td class="k">检索</td><td>自研 BM25 + 中文二元/三元词 + 查询扩展</td><td>知识规模仅 18 篇文章 / 36 切片与 36 个案例，引入向量库、嵌入模型与外部服务会增加部署复杂度与不确定性；在团队已有的检索实验中，BM25 本地检索已达到可验证的命中率，因此采用轻量词法检索并保留升级空间。</td></tr>
+      <tr><td class="k">大模型</td><td>DeepSeek Chat（OpenAI 兼容协议）</td><td>中文法律语料理解良好、提供 SSE 流式与 Function Calling；通过环境变量可切换兼容的提供商。所有调用集中在服务端，密钥不进前端、不入库。</td></tr>
+      <tr><td class="k">测试与浏览器</td><td>Node 内置测试运行器 + Playwright Core（项目内 Chromium）</td><td>不引入重量级测试框架；接口用 mock 模型做确定性单测，页面与离线流程用真实浏览器做端到端冒烟，部分验证脚本同时作为交付佐证。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.3 目录组织与模块职责</h2>
+  <pre class="code">D:\大学生普法Agent
+├─ src/
+│  ├─ views/            14 个业务页面（首页、知识、案例、Agent、文书、合同、课堂、测评、日历、记录、个人中心等）
+│  ├─ composables/      useLegalAgent.js：流式消费、模式状态、步骤轨迹与本机咨询记录写入
+│  ├─ utils/            rag.js / caseRetrieval.js / statuteRetrieval.js / legalPipeline.js
+│  │                    contractRules.js / contractStore.js / documentStore.js 等 7 个本机 store
+│  ├─ data/             mock.js（知识文章）、casebook.js（案例与课堂）、civilCode.js（民法典 1260 条）
+│  ├─ components/       PageHeader、ChartBox、统计卡片等通用组件
+│  ├─ layouts/          深色侧栏与顶栏布局
+│  ├─ router/           Hash 路由（14 条业务路由，全部路由级懒加载）
+│  └─ styles/           全局绿色视觉系统与在断点/字号适配
+├─ scripts/
+│  ├─ legal-api.mjs     接口：/api/health、/api/agent、/api/agent/stream、/api/contract/analyze
+│  ├─ agent-tools.mjs   Function Calling 工具定义、执行器、来源合并
+│  ├─ *store.test.mjs   49 项单测与数据校验脚本（check-casebook / check-statutes）
+│  ├─ rag-eval.mjs / qa-eval.mjs    本地检索回归与真实模型问答对比脚本
+│  ├─ test-documents.mjs / test-offline.mjs    浏览器端到端与离线冒烟
+│  └─ project-env.cmd / browser.mjs 项目内隔离环境与浏览器定位
+├─ docs/eval/           真实评测结果原始 JSON 与摘要
+├─ docs/technical/      本文档 HTML 源与配图（PDF 由 chromium 打印生成）
+├─ public/              PWA 清单、图标、Service Worker
+├─ vite.config.js / vite.config.offline.js
+└─ run.cmd              统一入口，隔离 Node/npm/缓存/浏览器到 .runtime/</pre>
+
+  <h2>3.4 数据与知识资产</h2>
+  <table>
+    <thead><tr><th style="width:20%">资产</th><th style="width:12%">规模</th><th>来源与维护方式</th></tr></thead>
+    <tbody>
+      <tr><td class="k">普法知识文章</td><td>18 篇 / 36 切片</td><td>团队围绕租房、兼职、校园贷、版权、人身侵权等主题整理，问答检索读取 <span class="kv">knowledgeArticles</span>；首页、知识库与接口统计一致。</td></tr>
+      <tr><td class="k">公开案例摘要</td><td>36 个案例</td><td>整理自 24 篇公开报道/政务发布/警方提醒，保留发布机构、日期、原文定位与链接；区分裁判、调解、警方劝阻与教学改编；不补造未披露案号。</td></tr>
+      <tr><td class="k">民法典法条库</td><td>1260 条</td><td>来源最高人民法院官网民法典全文页面（页面来源新华网，2020-06-01），含编/章/节路径与附则；第二十条与中国人大网文章交叉核验；其余条文以官方发布文本为准。</td></tr>
+      <tr><td class="k">法律日历</td><td>年度节点</td><td>基于真实当前日期展示年度法治节点；订阅仅保存本机偏好，不发送推送。</td></tr>
+      <tr><td class="k">演示数据</td><td>固定示例</td><td>首页校园地图点位、风险预警栏目与各记录页的“示例”行均为静态演示；与真实本机记录在界面与统计上严格区分。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= 04 AI 方案设计 ================= -->
+<section class="chapter">
+  <h1>04　AI 方案设计</h1>
+  <p>本章是全文的技术重点。系统的 AI 设计可以概括为一条主线：<b>先用本地检索确认“有没有依据”，再决定让模型“怎么答”；模型答不好的时候，系统要能安全地退回到“本地能做的事”。</b> 围绕这条主线，本项目实现了证据约束 RAG、民法典精确匹配、Function Calling 工具调用、可选合同语义分析以及流式交互五部分。</p>
+
+  <h2>4.1 证据约束 RAG</h2>
+  <h3>4.1.1 总体流程</h3>
+  <div class="diagram">
+    <svg viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="证据约束 RAG 流程">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4f816b"/>
+        </marker>
+      </defs>
+      <style>
+        .nb { fill:#ffffff; stroke:#9cc5b2; stroke-width:1.2; rx:7; }
+        .nh { fill:#e9f5ef; stroke:#7db39a; stroke-width:1.2; rx:7; }
+        .nw { fill:#fff8e8; stroke:#e5c98d; stroke-width:1.2; rx:7; }
+        .nt { font-family:"Microsoft YaHei",sans-serif; font-size:11px; fill:#1f2d27; }
+        .nts { font-family:"Microsoft YaHei",sans-serif; font-size:9.4px; fill:#5f7168; }
+        .ntb { font-family:"Microsoft YaHei",sans-serif; font-size:11px; font-weight:700; fill:#14523a; }
+        .na { stroke:#4f816b; stroke-width:1.25; fill:none; marker-end:url(#a2); }
+        .nl { font-family:"Microsoft YaHei",sans-serif; font-size:9px; fill:#5f7168; }
+      </style>
+
+      <rect x="10" y="16" width="118" height="54" class="nh"/>
+      <text x="69" y="38" text-anchor="middle" class="ntb">用户问题</text>
+      <text x="69" y="54" text-anchor="middle" class="nts">+ 最近 8 条对话</text>
+
+      <rect x="154" y="10" width="146" height="66" class="nb"/>
+      <text x="227" y="31" text-anchor="middle" class="ntb">本地检索三路并行</text>
+      <text x="227" y="47" text-anchor="middle" class="nts">① 条文号精确匹配（≤5）</text>
+      <text x="227" y="61" text-anchor="middle" class="nts">② 文章 BM25（Top-5）</text>
+      <text x="227" y="75" text-anchor="middle" class="nts">③ 案例 BM25（Top-3）</text>
+
+      <rect x="326" y="10" width="170" height="66" class="nw"/>
+      <text x="411" y="31" text-anchor="middle" class="ntb">依据充分性判断（规则）</text>
+      <text x="411" y="47" text-anchor="middle" class="nts">有法条/知识/案例 ≥1 → supported</text>
+      <text x="411" y="61" text-anchor="middle" class="nts">短问题 few 事实 → needs-followup</text>
+      <text x="411" y="75" text-anchor="middle" class="nts">三路皆空 → insufficient</text>
+
+      <rect x="522" y="10" width="228" height="66" class="nh"/>
+      <text x="636" y="31" text-anchor="middle" class="ntb">模型是否已配置？</text>
+      <text x="636" y="47" text-anchor="middle" class="nts">否：返回本地摘录 / 规则提示</text>
+      <text x="636" y="61" text-anchor="middle" class="nts">是：携带上下文进入生成</text>
+      <text x="636" y="75" text-anchor="middle" class="nts">并声明模式与依据</text>
+
+      <!-- 中间生成层 -->
+      <rect x="154" y="118" width="330" height="92" class="nb"/>
+      <text x="170" y="139" class="ntb">构造提示词（[L#] / [S#] / [C#] 标号）</text>
+      <text x="170" y="155" class="nts">System：仅依据给定片段；逐字引用 [L#]；不足则追问；</text>
+      <text x="170" y="169" class="nts">禁止编造法条、案号、链接；可自主调用本地工具；</text>
+      <text x="170" y="183" class="nts">末尾必须附“仅用于普法学习参考”</text>
+      <text x="170" y="198" class="nts">Messages：System + 最近对话 + User(问题 + 三路片段)</text>
+
+      <rect x="522" y="118" width="228" height="92" class="nb"/>
+      <text x="538" y="139" class="ntb">大模型生成（DeepSeek Chat）</text>
+      <text x="538" y="155" class="nts">已配置：llm-rag（有来源）</text>
+      <text x="538" y="169" class="nts">或 llm-direct（无来源直答）</text>
+      <text x="538" y="183" class="nts">流式：SSE meta → tool? → delta* → done</text>
+      <text x="538" y="198" class="nts">最多 2 轮本地工具调用</text>
+
+      <rect x="154" y="240" width="330" height="70" class="nh"/>
+      <text x="170" y="261" class="ntb">回答后处理与引用收敛</text>
+      <text x="170" y="277" class="nts">normalizeAnswerCitation：仅保留回答实际提及的来源（[L#]/条号简称/标题）</text>
+      <text x="170" y="291" class="nts">未提及工具来源时不冒充引用；合并工具来源并去重</text>
+      <text x="170" y="304" class="nts">返回 citations、toolCalls、timing、warning、mode</text>
+
+      <rect x="522" y="240" width="228" height="70" class="nw"/>
+      <text x="538" y="261" class="ntb">失败回退（不编造成功）</text>
+      <text x="538" y="277" class="nts">超时 / 非 2xx / 空返回 / 流中断</text>
+      <text x="538" y="291" class="nts">清空半截流式内容，回退本地摘录</text>
+      <text x="538" y="304" class="nts">warning 写明失败原因与回退结果</text>
+
+      <path d="M 128 43 L 152 43" class="na"/>
+      <path d="M 300 43 L 324 43" class="na"/>
+      <path d="M 496 43 L 520 43" class="na"/>
+      <path d="M 411 76 L 411 100 L 319 100 L 319 116" class="na"/>
+      <path d="M 484 164 L 520 164" class="na"/>
+      <path d="M 636 76 L 636 100 L 650 100 L 650 116" class="na"/>
+      <path d="M 522 164 L 506 164" class="na" style="marker-end:none"/>
+      <path d="M 484 160 L 498 160" class="na" style="display:none"/>
+      <path d="M 636 210 L 636 224 L 410 224 L 410 238" class="na"/>
+      <path d="M 319 210 L 319 238" class="na" style="display:none"/>
+      <path d="M 650 210 L 650 226 L 640 226 L 640 238" class="na" style="display:none"/>
+      <text x="346" y="220" class="nl">生成完成</text>
+      <text x="654" y="232" class="nl">异常</text>
+    </svg>
+    <div class="diagram-cap">图 4-1　证据约束 RAG 与回退流程：箭头表示数据流，分支规则详见正文</div>
+  </div>
+
+  <h3>4.1.2 检索策略与参数</h3>
+  <p>检索层是整个 AI 回答的“证据入口”。若检索把无关片段送进模型，模型再强也会“拿着无关材料硬答”。项目在工程中反复调整过三个关键点：</p>
+  <ul>
+    <li><b>去除疑问套话，避免词面误匹配。</b>中文 BM25 按二元/三元字词匹配，“宪法有什么作用”曾因“有什么”命中文章里“有什么区别”而得名。实现中先剥离“有什么/是什么/怎么办/如何/是否”等疑问脚手架，再做 n-gram，并同时对知识片段与案例摘要应用。</li>
+    <li><b>用阈值宁缺毋滥。</b>知识检索默认最低分 12、案例检索最低分 8，低于阈值的片段直接过滤；同时要求知识来源按文章去重（同一篇文章多个切片只取最高分片段），避免上下文重复放大。</li>
+    <li><b>查询扩展只做保守同义补充。</b>针对“欠薪/拖工资/讨薪、兼职/实习、租房/押金/退租、刷单/校园贷、盗图/论文/版权、霸凌、隐私、退费/预付卡”等高频校园场景配置触发词到领域词的扩展，不改变原始词权重。</li>
+    <li><b>民法典走“条号精确匹配”。</b>当问题包含“民法典 + 第 X 条”（支持中文数字与阿拉伯数字）时，直接从本地 1260 条原文中返回准确文本、章节、发布机构、施行日期和官方链接，并以 <span class="kv">[L1]</span> 形式送入提示词要求逐字引用。它不参与 BM25 打分，避免“精确查询变成相似度猜测”。</li>
+  </ul>
+  <table>
+    <thead><tr><th style="width:32%">参数 / 机制</th><th style="width:22%">取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">知识检索 Top-K</td><td>5（提示词按前 5 展示）</td><td>按文章去重，最少分 12，启用查询扩展与三元匹配</td></tr>
+      <tr><td class="k">案例检索 Top-K</td><td>3</td><td>按摘要 BM25，最少分 8；仅命中时关联，不保证法律适用性</td></tr>
+      <tr><td class="k">法条精确匹配</td><td>最多 5 条</td><td>只处理“民法典 + 第 X 条”；支持 1–1260 条号范围</td></tr>
+      <tr><td class="k">对话历史</td><td>最近 8 条，单条 ≤1800 字</td><td>只保留 user / assistant 角色，前后端均截断</td></tr>
+      <tr><td class="k">生成参数</td><td>temperature 0.2，max_tokens 1200（公网 900）</td><td>通过环境变量可调；低温度减少发散</td></tr>
+      <tr><td class="k">超时</td><td>普通 60 s / 工具直答 60 s / 流式 90 s；前端总超时 95 s</td><td>内部 fetch 使用 <span class="kv">AbortSignal.timeout</span>，前端用 AbortController 可中断</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.1.3 回答模式与证据状态</h3>
+  <p>回答模式不靠前端猜测，而由服务端根据实际检索、配置与调用结果返回；前端只负责如实展示。核心模式如下：</p>
+  <table>
+    <thead><tr><th style="width:18%">generation.mode</th><th style="width:24%">触发条件</th><th>对用户承诺 / 约束</th></tr></thead>
+    <tbody>
+      <tr><td class="k">llm-rag</td><td>已配置模型且有本地来源，且未触发工具调用</td><td>基于本地法条/知识/案例生成；引用须可追溯；warning 为空</td></tr>
+      <tr><td class="k">llm-tool</td><td>已配置模型，且模型实际调用了本地工具</td><td>展示 <span class="kv">toolCalls</span>（工具名、参数、摘要、耗时）；工具来源合并进来源列表；无来源的直答场景会如实提示“自动检索未命中，由工具补充”</td></tr>
+      <tr><td class="k">llm-direct</td><td>已配置模型且本地无来源、未调用工具</td><td>允许回答一般法律概念，但必须声明“未经本地来源核验”；<span class="kv">citations</span> 强制为空</td></tr>
+      <tr><td class="k">local-extractive</td><td>未配置模型且本地命中来源</td><td>返回本地检索摘录与法条原文，不声称生成式回答</td></tr>
+      <tr><td class="k">local-guidance</td><td>未配置模型且无来源或问题过短</td><td>返回缺少的事实要素追问或“未找到依据”，不编造结论</td></tr>
+    </tbody>
+  </table>
+  <p>其中 <span class="kv">evidence.status</span> 独立标记为 <span class="kv">supported</span> / <span class="kv">needs-followup</span> / <span class="kv">insufficient</span>，只表示“检索是否命中、问题是否给出基本事实”，<b>不是对法律结论正确性的判断</b>。</p>
+
+  <h2>4.2 Function Calling 本地工具调用</h2>
+  <p>仅有 RAG 时，模型只能在“给定片段”里作答；一旦自动检索没有命中，或用户问的是“民法典对某个概念是怎么规定的”这类没有写明条号的问题，回答质量会明显下降。为此，系统在 2026-12-19 增加了 <b>Function Calling 本地工具调用</b>：模型可以像使用检索器一样，自己决定查哪部法条、哪个知识或哪个案例，再把工具结果纳入回答。</p>
+  <div class="grid-2">
+    <div class="card">
+      <h3>工具清单（OpenAI / DeepSeek 兼容格式）</h3>
+      <table style="margin:4px 0 0;font-size:8.4pt">
+        <tbody>
+          <tr><td class="k">get_civil_code_article</td><td>按条号（1–1260）读取《民法典》原文与官方来源字段</td></tr>
+          <tr><td class="k">search_civil_code</td><td>按关键词在 1260 条中查找相关条文，返回最多 5 条原文</td></tr>
+          <tr><td class="k">search_knowledge_base</td><td>本地 18 篇普法文章 BM25 检索，返回最多 3 条片段</td></tr>
+          <tr><td class="k">search_case_examples</td><td>本地 36 个案例摘要 BM25 检索，返回最多 3 个案例</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card soft">
+      <h3>自主性与边界</h3>
+      <ul style="margin-bottom:0">
+        <li>是否调用工具完全由模型决定（<span class="kv">tool_choice: auto</span>），不是脚本硬编码的固定流程；系统提示词引导“自动检索不足时优先查工具”。</li>
+        <li>最多 <b>2 轮工具调用</b>（第 3 轮请求不再附工具，强制给最终回答），工具执行总数最多 <b>6 次</b>。</li>
+        <li>每轮最多采纳 4 个工具调用；工具异常（未知工具、JSON 非法、条号越界）转为工具结果告诉模型，不让整次问答直接失败。</li>
+        <li>供应商不支持 <span class="kv">tools</span> 返回 HTTP 400 且尚未执行工具时，自动去掉工具重试一次，保证基础问答可用。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="diagram" style="margin-top:9px">
+    <svg viewBox="0 0 760 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Function Calling 工具调用循环">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 9 5 L 0 9 z" fill="#4f816b"/>
+        </marker>
+      </defs>
+      <style>
+        .fb { fill:#fff; stroke:#9cc5b2; stroke-width:1.2; rx:8; }
+        .fh { fill:#e9f5ef; stroke:#7db39a; stroke-width:1.2; rx:8; }
+        .ft { font-family:"Microsoft YaHei",sans-serif; font-size:11px; fill:#1f2d27; }
+        .fts { font-family:"Microsoft YaHei",sans-serif; font-size:9.5px; fill:#5f7168; }
+        .ftb { font-family:"Microsoft YaHei",sans-serif; font-size:11px; font-weight:700; fill:#14523a; }
+        .fa { stroke:#4f816b; stroke-width:1.3; fill:none; marker-end:url(#a3); }
+      </style>
+      <rect x="10" y="26" width="124" height="56" class="fh"/>
+      <text x="72" y="49" text-anchor="middle" class="ftb">模型规划</text>
+      <text x="72" y="65" text-anchor="middle" class="fts">决定是否调用工具</text>
+
+      <rect x="168" y="26" width="130" height="56" class="fb"/>
+      <text x="233" y="49" text-anchor="middle" class="ftb">返回 tool_calls</text>
+      <text x="233" y="65" text-anchor="middle" class="fts">流式增量累积参数</text>
+
+      <rect x="332" y="26" width="164" height="56" class="fh"/>
+      <text x="414" y="46" text-anchor="middle" class="ftb">本地执行工具</text>
+      <text x="414" y="61" text-anchor="middle" class="fts">只读检索法条/知识/案例</text>
+      <text x="414" y="75" text-anchor="middle" class="fts">记录摘要与耗时（毫秒级）</text>
+
+      <rect x="530" y="26" width="220" height="56" class="fb"/>
+      <text x="640" y="46" text-anchor="middle" class="ftb">回填消息并继续</text>
+      <text x="640" y="61" text-anchor="middle" class="fts">assistant(tool_calls) + tool 结果</text>
+      <text x="640" y="75" text-anchor="middle" class="fts">SSE 发 tool 事件，前端实时展示</text>
+
+      <path d="M 134 54 L 166 54" class="fa"/>
+      <path d="M 298 54 L 330 54" class="fa"/>
+      <path d="M 496 54 L 528 54" class="fa"/>
+      <path d="M 640 82 L 640 112 L 226 112 L 226 142" class="fa"/>
+      <text x="360" y="106" class="fts">下一轮模型：继续调用（≤2 轮）或生成最终回答</text>
+      <rect x="122" y="144" width="666" height="34" class="fh"/>
+      <text x="455" y="165" text-anchor="middle" class="ftb">最终回答流式输出 delta → done：附 toolCalls、合并后的来源与 llm-tool 模式</text>
+    </svg>
+    <div class="diagram-cap">图 4-2　Function Calling 两轮工具循环与非流式/流式共用协议</div>
+  </div>
+  <p>实现细节：<b>流式工具调用</b>需要从 <span class="kv">choices[0].delta.tool_calls</span> 的增量片段按 <span class="kv">index</span> 合并函数名与 JSON 参数，待模型返回工具请求后再执行——这保证工具执行过程不会阻塞首字流，同时在最终回答开始前完成检索。<b>来源合并</b>时，工具返回的法条/知识点/案例会与自动检索结果去重合并，并标记 <span class="kv">viaTool: true</span>；引用收敛时只保留回答实际提及的来源（支持 <span class="kv">[L3]</span>、完整法条名或“第五百八十五条”简称），避免把未被引用的工具结果一股脑塞进引用列表。</p>
+
+  <h2>4.3 合同风险审查与语义补充</h2>
+  <p>合同审查采用“<b>规则引擎为主，大模型语义补充为辅</b>”的双层结构。规则引擎完全在浏览器本地运行，按押金与费用、租金条款、维修责任、解除与违约、居住权益、争议解决、费用承担、合同变更、违约责任、责任分配、解除条件、续租条款等规则扫描文本，输出风险等级、命中原文、条款定位、修改建议与法律依据；不把合同发送到任何外部服务。</p>
+  <p>可选的大模型语义补充由用户显式点击并二次确认后触发：前端截取合同前 8000 字发往 <span class="kv">POST /api/contract/analyze</span>，服务端从规则引擎已命中的风险摘要出发，要求模型只输出 JSON 数组（最多 6 项，字段含 level/title/clause/risk/suggestion/law）。模型返回的结果经字段清洗后以 <span class="kv">source: llm-semantic</span> 单独保存在记录的 <span class="kv">llmFindings</span> 字段，并在界面与导出报告中明确标注“模型生成，需人工核对”；<b>不计入规则命中数、风险评分与分布统计</b>，从机制上避免“模型说的话冒充已核验结论”。</p>
+
+  <h2>4.4 提示词设计与 AI 安全可控</h2>
+  <ul>
+    <li><b>角色与边界写入系统提示：</b>“法小佑”面向中国大学生；仅依据给定片段；不得补造法条、案例、数据或链接；法条必须逐字引用并标 [L#]；片段不足先追问；无来源直答必须声明未核验；最后附“仅用于普法学习参考，不替代专业律师意见”。</li>
+    <li><b>工具约束：</b>工具结果是本地法条库、知识文章或公开案例的实际返回；引用时写明名称；不得编造工具未返回的内容。</li>
+    <li><b>可控性措施：</b>模型调用失败、超时、流中断均清空已显示半截内容回退本地并说明原因；无来源时 citations 强制为 []；公网模型接口四层额度限流并在超限时回退本地检索，不编造“额度成功”。</li>
+    <li><b>已知不足：</b>尚未做专门的内容安全分类器或提示词注入过滤层；Prompt 约束属于软约束，不能替代人工法律审核；限流计数为进程内存，重启会清零。</li>
+  </ul>
+
+  <h2>4.5 流式交互设计</h2>
+  <p>流式接口 <span class="kv">POST /api/agent/stream</span> 使用 SSE，事件顺序为：</p>
+  <pre class="code">meta  → {"type":"meta","sources":[...],"caseSources":[...],"statuteSources":[...],"evidence":{...},"streaming":true,"plannedMode":"llm-rag"|"llm-direct"|"local-*"}
+tool  → {"type":"tool","call":{"name":"search_civil_code","label":"检索民法典相关条文","args":{...},"ok":true,"summary":"命中 5 条...","durationMs":1}}   （仅模型调用工具时）
+delta → {"type":"delta","text":"..."}   （逐段转发模型真实返回的增量，不做定时伪造）
+done  → {"type":"done","result":{ answer, citations, toolCalls, generation:{mode,provider,model}, warning, timing, ... }}
+error → {"type":"error","message":"..."}   （前端清空半截回答并回退本地检索，warning 写明原因）</pre>
+  <p>前端 <span class="kv">useLegalAgent.js</span> 用会话令牌 (<span class="kv">sessionToken</span>) 防止切换会话后旧流“串写”进新对话；收到工具事件时更新右侧执行轨迹并推送消息的 <span class="kv">toolCalls</span>；结束时写入本机咨询记录（问题、回答、模式、引用、来源标题、检索/生成/总耗时）。普通 JSON 接口 <span class="kv">/api/agent</span> 保留兼容，与流式接口使用同一套检索、提示词、引用与回退规则。</p>
+</section>
+
+<!-- ================= 05 核心功能实现 ================= -->
+<section class="chapter">
+  <h1>05　核心功能实现</h1>
+
+  <h2>5.1 首页仪表盘与本机统计</h2>
+  <p>首页的 5 张统计卡、近 30 天咨询趋势、咨询分类占比与最近动态，全部从当前浏览器的本机记录实时计算（咨询、文书、合同、测评、学习进度等）。首次打开时为空状态属正常，完成一次咨询/文书/合同后会显示 1 条对应记录；页面明确标注“统计与最近动态来自当前浏览器保存的本机记录；校园点位地图为固定演示数据”。这样既不虚构数据，也让用户能直观看到“自己的操作被真实记录”。</p>
+  <figure>
+    <img src="assets/dashboard.png" alt="首页仪表盘：本机真实记录与趋势图" />
+    <figcaption>图 5-1　首页仪表盘（2026-12-20 实测截图：完成 1 次咨询与 1 次合同审查后的真实本机统计）</figcaption>
+  </figure>
+
+  <h2>5.2 普法知识库与案例库</h2>
+  <p>知识库按法律分类展示 18 篇普法文章，支持搜索筛选、分页、收藏与详情弹窗；收藏写入 <span class="kv">fayou.knowledgeFavorites.v1</span>，不预置硬编码收藏。案例库收录 36 个公开案例摘要，保留分类、处理结果、案情摘要、行动提示、来源机构、日期与原文定位链接；问答检索到的案例卡片可直接跳转案例库定位。案例内容区分判决、调解、警方劝阻与教学改编，提示“历史案例不当然适用于其他事实”。</p>
+
+  <h2>5.3 AI 普法 Agent 页面</h2>
+  <p>Agent 页面是 AI 能力的核心呈现：左侧对话区展示用户问题、流式回答、回答模式徽标、当前回答的警示与引用；右侧“RAG 执行轨迹”展示理解问题、提取要素、检索本地知识库、拼接 RAG 上下文、调用本地工具、生成并回传来源六个阶段，以及命中的法条原文、知识片段与案例摘要卡片。回答下方在有工具调用时显示“工具调用”列表，包含中文名称、命中摘要与耗时。</p>
+  <figure>
+    <img src="assets/agent-tools-full.png" alt="Agent 工具调用界面" />
+    <figcaption>图 5-2　AI 普法 Agent：模型自主调用 search_civil_code 两次（耗时 1 ms/次），模式为“LLM + 工具调用”，本次总耗时约 3,195 ms</figcaption>
+  </figure>
+  <p class="small muted">注：截图中回答正文仍保留模型输出的 Markdown 标记（如“##”“**”），当前前端按纯文本渲染，属于体验待优化项，不影响流式、工具调用与引用的正确展示；后续可在不改变内容的前提下增加安全 Markdown 渲染。</p>
+
+  <h2>5.4 法律文书生成与本机记录</h2>
+  <p>文书模块提供 5 类常用模板，按结构化表单拼接正文，支持生成后在编辑弹窗修改内容并保存。每条记录写入 <span class="kv">fayou.documents.v1</span>，保存表单快照、正文与递增版本号；刷新页面后仍可在“文书生成记录”查看、继续编辑、下载 HTML 或删除。示例记录明确标注“示例”，不可编辑、下载或删除；生成与导出的 HTML 均对用户输入做转义，避免脚本注入。</p>
+
+  <h2>5.5 合同 / 协议智能审查</h2>
+  <p>合同审查支持直接粘贴文本或上传 TXT/MD/CSV 文件，调用本地规则引擎扫描后，左右分栏展示风险清单、修改建议、法律依据与原文高亮。每次审查自动保存命中明细与评分汇总到 <span class="kv">fayou.contracts.v1</span>（不保存合同原文），刷新后可在“合同审查记录”查看、导出报告或删除；页面提供“语义补充分析”入口，仅在用户确认后发送合同文本，结果单独标注与保存。</p>
+  <figure>
+    <img src="assets/contract.png" alt="合同智能审查界面" />
+    <figcaption>图 5-3　合同智能审查：本地规则命中高风险条款并高亮定位，语义补充分析为可选项（截图含演示用租赁合同样本）</figcaption>
+  </figure>
+
+  <h2>5.6 学习、测评、日历与个人中心</h2>
+  <p>其余页面统一采用“真实本机存储 + 明确标注示例”的策略，所有保存动作必须真实写入 <span class="kv">localStorage</span>（存储不可用时如实提示仅当前会话有效），刷新后保留：</p>
+  <table>
+    <thead><tr><th style="width:24%">模块</th><th style="width:28%">存储键（fayou 前缀）</th><th>核心行为</th></tr></thead>
+    <tbody>
+      <tr><td class="k">知识库收藏</td><td><span class="kv">fayou.knowledgeFavorites.v1</span></td><td>仅保存已收藏文章 id；已移除旧版硬编码预置收藏</td></tr>
+      <tr><td class="k">普法小课堂</td><td><span class="kv">fayou.lessonProgress.v1</span></td><td>按案例 id 记录“已学”；课堂与案例库共用同一批 36 个案件</td></tr>
+      <tr><td class="k">普法测评</td><td><span class="kv">fayou.quizAttempts.v1</span></td><td>单选/多选/判断，计时、自动评分、错题解析；最多保存 50 次成绩档案与错题选项并导出 TXT</td></tr>
+      <tr><td class="k">法律日历</td><td><span class="kv">fayou.calendarReminders.v1</span></td><td>年度法治节点按真实日期展示；订阅/取消偏好（上限 80）仅本机保存，不发送推送</td></tr>
+      <tr><td class="k">个人中心</td><td><span class="kv">fayou.profile.v1</span></td><td>演示资料、通知偏好与头像（PNG/JPEG/WebP dataURL ≤700KB）；明确标注未接入账号登录与身份验证</td></tr>
+      <tr><td class="k">法律风险预警</td><td><span class="kv">fayou.riskSubscribe.v1</span></td><td>固定示例预警与资讯；订阅开关仅保存本机偏好</td></tr>
+    </tbody>
+  </table>
+  <figure class="narrow">
+    <img src="assets/consult-records.png" alt="法律咨询记录页" />
+    <figcaption>图 5-4　咨询记录页：自动保存每轮问答，展示“LLM + 本地工具调用”回答方式、耗时与示例/本机记录区分</figcaption>
+  </figure>
+
+  <h2>5.7 离线版、PWA 与移动端</h2>
+  <p>构建脚本 <span class="kv">build:offline</span> 使用 <span class="kv">vite-plugin-singlefile</span> 将界面、脚本、样式与知识/法条数据内联为根目录下的单文件 HTML（约 4.08 MB），打开后即可离线使用本地检索、法条原文、案例、课堂、测评与文书等不依赖服务端的功能；离线模式不会发起任何网络请求。项目公开目录包含 PWA 清单与 Service Worker，可为常规模块化部署提供安装与离线缓存。移动端采用 390px 视口做回归测试，页面核心流程无横向溢出；侧栏在窄屏下可折叠。</p>
+</section>
+
+<!-- ================= 06 工程质量 ================= -->
+<section class="chapter">
+  <h1>06　工程实现与质量保障</h1>
+
+  <h2>6.1 代码组织与组件化</h2>
+  <p>前端共 20 个 Vue 单文件组件（14 个业务页面 + 布局/通用组件）与 21 个 JS 模块；业务逻辑按职责拆分：检索（<span class="kv">rag.js</span>、<span class="kv">caseRetrieval.js</span>、<span class="kv">statuteRetrieval.js</span>、<span class="kv">legalPipeline.js</span>）与存储（文书、合同、咨询、学习、测评、日历、资料 7 个 store）解耦，页面只调用各自 store 与组合式函数。Agent 状态集中在 <span class="kv">useLegalAgent.js</span>，检索接口集中在 <span class="kv">scripts/legal-api.mjs</span>，工具定义与执行器集中在 <span class="kv">scripts/agent-tools.mjs</span>，便于单测与替换。</p>
+
+  <h2>6.2 自动化测试与数据校验</h2>
+  <table>
+    <thead><tr><th style="width:34%">测试文件 / 脚本</th><th style="width:9%">项数</th><th>覆盖内容</th></tr></thead>
+    <tbody>
+      <tr><td class="k">scripts/legal-api.test.mjs</td><td>29</td><td>无密钥本地摘录/拒答/追问、模拟模型成功/失败回退、案例关联与来源字段、法条精确命中与 [L1]、llm-direct、通用问题误命中修复、SSE 流式分片/回退/路由、Function Calling 四工具执行/非流式/流式增量/400 重试/轮次上限、合同语义解析/限额/失败、用量回传、四层限流</td></tr>
+      <tr><td class="k">scripts/document-store.test.mjs</td><td>5</td><td>文书保存、刷新读取、版本递增、删除、异常存储隔离</td></tr>
+      <tr><td class="k">scripts/contract-store.test.mjs</td><td>6</td><td>合同记录保存命中明细/汇总、不存原文、模型语义补充分字段、导出转义、示例隔离</td></tr>
+      <tr><td class="k">scripts/consultation-store.test.mjs</td><td>4</td><td>咨询记录保存字段、模式映射、上限与示例隔离</td></tr>
+      <tr><td class="k">scripts/local-stores.test.mjs</td><td>5</td><td>学习/测评/日历/资料/风险订阅存储、键前缀与损坏数据容错</td></tr>
+      <tr><td class="k">scripts/check-casebook.mjs / check-statutes.mjs</td><td>随 test 执行</td><td>案例与课堂结构、来源映射、去重；民法典 1260 条连续性、关键条文字段与来源元数据</td></tr>
+    </tbody>
+  </table>
+  <p class="table-note">合计 49 项 Node 测试全部通过（2026-12-20 最近一次运行）。接口测试全部使用本地模拟模型，不消耗真实额度；真实模型验证另行独立记录。</p>
+
+  <h2>6.3 浏览器端到端与离线冒烟</h2>
+  <ul>
+    <li><span class="kv">test:documents</span>：启动 5174 开发服务后，用项目内 Chromium 验证“文书生成 → 编辑 → 保存 → 刷新保留 → 继续编辑 → 版本递增 → 删除”、浏览器上下文隔离、390px 无横向溢出、问答关联案例跳转等流程。</li>
+    <li><span class="kv">test:offline</span>：构建离线单文件后用 Chromium 打开，检查离线问答的法条原文与案例来源、咨询记录保存、合同审查保存、文书保存、首页本机统计，以及无页面错误、无失败请求；最近一次通过，离线文件约 4.08 MB。</li>
+    <li>截图核验：技术文档使用的截图均来自当前版本页面（2026-12-20 截取），包括带真实工具调用的 Agent 页面与真实记录后的首页/记录页。</li>
+  </ul>
+
+  <h2>6.4 数据核验与可信度约束</h2>
+  <ul>
+    <li>案例库 36 个案件统一由 <span class="kv">casebook.js</span> 维护，与课堂共用，避免重复计案例；来源映射到 24 篇公开材料；脚本检查结构、唯一性、来源链接与日期字段。</li>
+    <li>民法典 1260 条来自最高人民法院官网页面；第二十条已与中国人大网文章逐字比对一致；其余条文注明“以官方发布文本为准”，避免夸大核验范围。</li>
+    <li>文档与页面中的效果数字均附条件：检索回归集 18+3+1 题为自建开发集；真实问答对比为 24 题自建开发集、单次运行、自动指标；不把开发集命中率写成产品准确率。</li>
+  </ul>
+
+  <h2>6.5 安全与隐私工程</h2>
+  <ul>
+    <li><b>密钥隔离：</b>仓库只包含空白 <span class="kv">.env.example</span>；本机与托管实例的 <span class="kv">.env.local</span> 被 <span class="kv">.gitignore</span> 忽略，未出现在提交、日志、文档或截图中；公网实测 <span class="kv">/.env.local</span> 返回 403。</li>
+    <li><b>公开仓库清理：</b>推送后核对远程文件树，仅含源码、文档与空白模板，不含构建物、依赖、测试浏览器、截图或运行时目录。</li>
+    <li><b>输入与输出：</b>用户输入截断（问题 ≤4000 字、历史 ≤8×1800 字、合同语义补充 ≤8000 字）；导出的 HTML 报告统一转义；模型输出的引用经过收敛与来源校验，不直接当作可信来源。</li>
+    <li><b>额度与滥用：</b>公网模型接口四层限制（每 IP 每分钟 4 次、每 IP 每日 12 次、全局每日 120 次、实例总额度 240 次），超限返回 HTTP 429，前端回退本地检索并提示原因。</li>
+  </ul>
+
+  <h2>6.6 已知工程欠账（如实列出）</h2>
+  <div class="callout">
+    与大型工程项目相比，本项目仍是轻量级参赛作品：代码为纯 JavaScript，<b>尚未接入 TypeScript、ESLint、Prettier 与 CI 流水线</b>；没有独立组件测试框架与覆盖率统计；部分页面仍包含旧版演示文案；模型输出的 Markdown 标记当前按纯文本渲染；测试浏览器与接口测试依赖本机 Windows 环境，未做 Linux/macOS 跨平台验证；未能建立线上质量监控。这些在文档中不作掩盖，已列入第 8.5 节未测项与第 10 章路线图。
+  </div>
+</section>
+
+<!-- ================= 07 部署与运行 ================= -->
+<section class="chapter">
+  <h1>07　部署与运行</h1>
+
+  <h2>7.1 本机 Windows 运行</h2>
+  <p>项目使用项目内便携 Node/npm 与隔离的环境变量，缓存、临时目录、测试浏览器与日志都集中在项目目录的 <span class="kv">.runtime/</span> 下，不修改系统全局配置。实测环境：Windows 11、Node.js 22.14.0、npm 10.9.2。</p>
+  <pre class="code"># 在项目根目录 PowerShell 中
+.\run.cmd run runtime:check          # 检查 Node/npm/缓存/临时目录是否都在项目内
+.\run.cmd ci                          # 已安装依赖时跳过
+.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort
+# 浏览器打开 http://127.0.0.1:5174/
+# 健康检查：http://127.0.0.1:5174/api/health</pre>
+  <p>需要真实大模型时，在本机复制 <span class="kv">.env.example</span> 为 <span class="kv">.env.local</span>，配置 <span class="kv">LLM_PROVIDER / LLM_API_KEY / LLM_MODEL / LLM_BASE_URL</span> 后重启服务；未配置时系统自动使用本地检索与规则提示，不影响演示。配置文件加载顺序为环境变量 → <span class="kv">.env.local</span> → <span class="kv">.env</span>。</p>
+
+  <h2>7.2 多种演示形态</h2>
+  <table>
+    <thead><tr><th style="width:20%">形态</th><th style="width:28%">入口 / 文件</th><th>能力与边界</th></tr></thead>
+    <tbody>
+      <tr><td class="k">本机开发</td><td><span class="kv">run.cmd run dev</span>（默认 5173；可用端口 5174）</td><td>完整前端 + Node 接口 + 模型调用 + 工具调用</td></tr>
+      <tr><td class="k">局域网手机</td><td>双击“启动手机局域网版.bat”</td><td>同一 Wi-Fi 下手机访问；含接口与模型能力，关闭终端即停止</td></tr>
+      <tr><td class="k">离线单文件</td><td><span class="kv">法佑青年-离线版.html</span>（约 4.08 MB）</td><td>断网可用：本地检索、民法典原文、案例、课堂、测评、文书、合同规则；不调用大模型</td></tr>
+      <tr><td class="k">公网演示</td><td><span class="kv">https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG</span></td><td>需带分享码打开；服务端配置模型密钥与四层限流；访问者记录仍只保存在各自浏览器</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">安全说明：分享码仅用于控制链接访问，不等同于账号体系；公网演示的额度设置位于托管实例的 <span class="kv">.env.local</span>，不入库、不下发前端；实测直接访问 <span class="kv">/.env.local</span> 返回 403。若额度用尽或托管不可用，可退回本机服务（需自备密钥）或离线单文件。</p>
+
+  <h2>7.3 配置项与限流</h2>
+  <table>
+    <thead><tr><th style="width:34%">环境变量</th><th style="width:22%">本机默认</th><th>公网托管实例</th></tr></thead>
+    <tbody>
+      <tr><td class="k">LLM_PROVIDER / LLM_MODEL / LLM_BASE_URL</td><td>未设置时按 Key 探测；预设包含 deepseek、qwen、zhipu、siliconflow</td><td>deepseek / deepseek-chat / api.deepseek.com/v1</td></tr>
+      <tr><td class="k">LLM_API_KEY / DEEPSEEK_API_KEY</td><td>仅本机 <span class="kv">.env.local</span></td><td>托管实例服务端配置（不入库）</td></tr>
+      <tr><td class="k">LLM_TEMPERATURE / LLM_MAX_TOKENS</td><td>0.2 / 1200</td><td>0.2 / 900</td></tr>
+      <tr><td class="k">API_RATE_LIMIT_PER_MINUTE</td><td>12</td><td>4 次 / 分钟 / IP</td></tr>
+      <tr><td class="k">API_RATE_LIMIT_PER_IP_DAILY</td><td>0（不限）</td><td>12 次 / 天 / IP</td></tr>
+      <tr><td class="k">API_DAILY_LIMIT</td><td>600</td><td>120 次 / 天（全局）</td></tr>
+      <tr><td class="k">API_TOTAL_LIMIT</td><td>0（不限）</td><td>240 次（实例总额度）</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <b>成本提醒：</b>限流按“用户请求”计数，但引入 Function Calling 后，一次问答可能触发 1–3 次上游模型请求（最多 2 轮工具调用 + 最终回答），因此公网实际模型消耗会比限流次数更快。该限制与优化方向已记录在项目进度中，调整额度需要修改托管实例配置并重新发布。
+  </div>
+</section>
+
+<!-- ================= 08 测试与评测结果 ================= -->
+<section class="chapter">
+  <h1>08　测试与评测结果</h1>
+
+  <h2>8.1 自动化回归结果</h2>
+  <p>最近一次完整运行（2026-12-20）结果：<span class="kv">run.cmd test</span> 49/49 通过；<span class="kv">run.cmd run build</span>、<span class="kv">build:offline</span>、<span class="kv">test:offline</span> 全部通过，终端与浏览器无页面错误、无失败请求。前端路由全部懒加载，离线 HTML 构建成功约 4.08 MB；Vite 提示部分 chunk 超过 500 kB（ECharts 等），属于后续构建分包优化项。</p>
+
+  <h2>8.2 本地检索回归评测（eval:rag）</h2>
+  <p><b>数据性质：</b>18 条有依据问题（其中 7 条标注期望关联案例）+ 3 条无依据问题 + 1 条需追问问题，依据现有知识文章与案例手工标注；<b>是自建开发回归集，不是独立测试集，不代表线上效果</b>。对比“仅知识库、未启用查询扩展”的基线与“查询扩展 + 案例关联检索”的优化方案：</p>
+  <table>
+    <thead><tr><th>指标</th><th>基线</th><th>优化</th></tr></thead>
+    <tbody>
+      <tr><td class="k">知识 Hit@3</td><td>18/18（100%，MRR 1.0）</td><td>18/18（100%，MRR 0.972）</td></tr>
+      <tr><td class="k">知识 Hit@1</td><td>18/18（100%）</td><td>17/18（94.4%）</td></tr>
+      <tr><td class="k">案例 Hit@3 / MRR</td><td>未检索案例</td><td>7/7（100%，MRR 0.929）</td></tr>
+      <tr><td class="k">引用字段与来源结构一致性</td><td>未评估</td><td>18/18 一致</td></tr>
+      <tr><td class="k">无依据问题拒答</td><td>3/3</td><td>3/3</td></tr>
+      <tr><td class="k">需追问问题识别</td><td>未评估</td><td>1/1</td></tr>
+      <tr><td class="k">平均 / P95 耗时（纯检索）</td><td>2.82 ms / 5.22 ms</td><td>6.88 ms / 10.30 ms</td></tr>
+    </tbody>
+  </table>
+  <p class="table-note">说明：阈值提高（知识 12、案例 8）后过滤掉了更多弱相关片段；查询扩展使 1 条知识问题的目标文章从第 1 位降到第 2 位，这是后续需要扩充评测集再权衡的点。耗时受本机负载与 JIT 影响，多轮有波动。此回归集未包含法条精确查询，法条命中由单元测试、离线冒烟与真实问答分别覆盖。</p>
+
+  <h2>8.3 真实模型问答对比（eval:qa，24 题 × 3 方法）</h2>
+  <p><b>实验条件：</b>2026-12-19 上海时间；Node.js 22.14.0；模型 DeepSeek <span class="kv">deepseek-chat</span>；24 题 = 18 条知识问答（7 条标注期望案例）+ 3 条民法典条文查询（第 20、1065、1165 条）+ 3 条知识库无依据问题。对比三种方法：① 本地检索摘录（不调模型）；② 模型直答基线（不检索、不引用）；③ 当前 RAG 方案。所有指标为脚本自动校验，<b>不是人工法律正确性评审</b>，原始逐题结果保存在 <span class="kv">docs/eval/qa-eval-result.json</span>。</p>
+  <table>
+    <thead><tr><th>指标</th><th>本地检索摘录</th><th>模型直答（基线）</th><th>RAG（当前方案）</th></tr></thead>
+    <tbody>
+      <tr><td class="k">有效回答率</td><td>100%</td><td>100%</td><td>100%</td></tr>
+      <tr><td class="k">检索命中率（Top-5 含标注文章/法条）</td><td>100%（21/21）</td><td>不适用</td><td>100%（21/21）</td></tr>
+      <tr><td class="k">关联案例命中率（Top-3，7 题）</td><td>100%（7/7）</td><td>不适用</td><td>100%（7/7）</td></tr>
+      <tr><td class="k">引用可追溯率（有返回引用）</td><td>100%（21/21）</td><td>0%（0/21）</td><td>100%（21/21）</td></tr>
+      <tr><td class="k">法条原文逐字包含率（3 题）</td><td>100%（3/3）</td><td>66.7%（2/3）</td><td>100%（3/3）</td></tr>
+      <tr><td class="k">无依据问题保守/未核验提示率（3 题）</td><td>100%（3/3）</td><td>0%（0/3）</td><td>100%（3/3）</td></tr>
+      <tr><td class="k">平均耗时 / 中位耗时</td><td>7 ms / 6.5 ms</td><td>2,062.3 ms / 1,988 ms</td><td>2,329.8 ms / 2,371 ms</td></tr>
+      <tr><td class="k">总 Token / 平均每次调用 Token</td><td>0 / 0</td><td>9,097 / 379</td><td>30,022 / 1,251</td></tr>
+      <tr><td class="k">回答方式分布</td><td>local-extractive 21 / local-guidance 3</td><td>基线直答 24</td><td>llm-rag 21 / llm-direct 3</td></tr>
+    </tbody>
+  </table>
+  <p><b>结论与边界：</b>在同一批自建题目上，RAG 相对直接调用模型的收益是“可追溯 + 条文逐字 + 边界提示”：引用可追溯 100% vs 0%、法条逐字 100% vs 66.7%、无依据保守提示 100% vs 0%；代价是平均耗时增加约 13%、每次调用平均 Token 约为基线的 3.3 倍。关键词粗筛在三种方法上均为 100%，说明该指标过松，仅保留作回归记录，不用于证明质量。题集为开发和标注数据、规模 24 题、单次运行，模型输出存在随机性，不能外推为真实用户准确率或人工法律正确性；未统计实际货币成本（仅记录 Token）。</p>
+
+  <h2>8.4 工具调用与合同语义实测</h2>
+  <table>
+    <thead><tr><th style="width:24%">场景</th><th style="width:28%">实测结果</th><th>说明 / 局限</th></tr></thead>
+    <tbody>
+      <tr><td class="k">本地工具调用（本机，2026-12-20）</td><td>“民法典里关于违约金过高是怎么规定的？”→ 模式 llm-tool；调用 <span class="kv">search_civil_code</span> 2 次（“违约金”命中 5 条、“过分高于”命中 1 条）；流式 460 个 delta、830 字、约 4.2 s；引用收敛为回答实际提到的第 585、588 条</td><td>另一次同问题模型未调用工具而走 llm-direct（约 2.9 s），说明是否调用由模型自主决定，存在波动；提示词加强后实测更容易触发</td></tr>
+      <tr><td class="k">公网验证（2026-12-20）</td><td>同一链接流式 POST：依次 meta → 2 个 tool 事件 → 437 个 delta → done；mode llm-tool；citations 2 条；<span class="kv">/.env.local</span> 403，健康接口 configured true</td><td>消耗公网额度 1 次请求，上游实际 2 次调用；未做批量成功率统计</td></tr>
+      <tr><td class="k">供应商不支持 tools</td><td>模拟 400 后自动去工具重试成功，最终 llm-rag、toolCalls 空</td><td>已单测；未逐一实测 qwen/zhipu/siliconflow 的流式 tools 兼容性</td></tr>
+      <tr><td class="k">合同语义补充（2026-12-19 实测）</td><td>接口：短租赁合同 → 3 项语义风险、2.5 s、677 Token；浏览器：规则命中 7 项 + 模型补充 5 项（2.7 s），分别保存为 <span class="kv">risks</span> 与 <span class="kv">llmFindings</span></td><td>模型语义结果不计入规则风险数与评分，页面/报告标注“模型生成，需人工核对”</td></tr>
+      <tr><td class="k">响应式与离线</td><td>390px 视口多页面无横向溢出；离线单文件 4.08 MB，离线冒烟无页面错误/失败请求</td><td>未做真机浏览器矩阵（iOS Safari、微信内置浏览器等）测试</td></tr>
+    </tbody>
+  </table>
+
+  <h2>8.5 未测项与已知局限</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>效果与内容层面</h3>
+      <ul style="margin-bottom:0">
+        <li>没有独立盲测集、人工法律正确性评分与多次运行方差；24 题与 22 题均为团队自建开发集。</li>
+        <li>法条库仅覆盖《民法典》，仅第二十条完成官方交叉核验；不支持其他法律与语义找法条。</li>
+        <li>检索是词面匹配，非嵌入语义召回，也未做重排；低分片段可能漏召回。</li>
+        <li>模型回答可能带有 Markdown 或流式波动；未做批量工具调用成功率统计。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>工程与运行层面</h3>
+      <ul style="margin-bottom:0">
+        <li>无账号/数据库：本机记录未加密，清站点数据即丢失，无跨设备同步。</li>
+        <li>限流计数在内存中，服务重启后清零；无内容安全过滤与 Prompt 注入防护层。</li>
+        <li>未迁移 TypeScript，无 ESLint/Prettier/CI；构建产物存在 &gt;500 kB 的 chunk。</li>
+        <li>未做真机跨浏览器、iOS Safari、微信内置浏览器兼容验证；均为 Windows 环境测试。</li>
+        <li>公网额度按请求计，工具调用会放大上游消耗；公网演示依赖托管服务可用性。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 09 创新与价值 ================= -->
+<section class="chapter">
+  <h1>09　创新点、应用价值与可持续性</h1>
+
+  <h2>9.1 技术创新</h2>
+  <div class="grid-2">
+    <div class="card soft">
+      <h3>证据约束的分级回答机制</h3>
+      <p>把“回答方式”显式建模为 <span class="kv">llm-rag / llm-tool / llm-direct / local-*</span> 五种服务端状态，由真实检索与调用结果决定，而不是前端提示。无来源时要么先追问，要么明确声明未核验并清空引用；回答与证据状态、耗时、回退原因一起返回。</p>
+    </div>
+    <div class="card soft">
+      <h3>“可核验法条 + 词法检索 + 工具调用”的低成本组合</h3>
+      <p>不堆叠昂贵基础设施：将《民法典》1260 条做成精确匹配的本地事实库，BM25 负责知识/案例召回，Function Calling 负责让模型在自动检索不足时自主补充；三者以统一的可追溯来源与引用收敛衔接，在低预算下取得可解释的收益（见 8.3）。</p>
+    </div>
+    <div class="card soft">
+      <h3>流式与工具调用的工程折中</h3>
+      <p>在 SSE 消费中同时处理 <span class="kv">delta.content</span> 与 <span class="kv">delta.tool_calls</span>：工具增量按 index 累积、执行后再恢复最终回答流；对不支持 tools 的供应商做 400 自动降级；流式中断时清空半截文本回退本地，避免“半真半假”的回答留在界面。</p>
+    </div>
+    <div class="card soft">
+      <h3>隐私最小化的本地优先架构</h3>
+      <p>离线单文件 + PWA + 本机 localStorage；合同原文不落库；大模型只接收必要片段；密钥只留在服务端环境文件。对于校园普法和无账号评审场景，降低了部署、合规与数据泄露风险。</p>
+    </div>
+  </div>
+
+  <h2>9.2 应用与交互创新</h2>
+  <p>一是把“学法”和“用法”放在同一平台：学生可以从一个真实困惑（如押金不退、兼职欠薪）进入 Agent 咨询，获得条文与案例依据，再跳到案例库、课堂或法律文书模板；合同审查、测评与日历把风险预防和知识学习串联起来。二是“把边界写在界面上”：每个回答都有模式标签，每个统计只算真实记录，地图、预警与示例记录都明确标注演示，减少“看起来很智能、实际无法核对”的行业通病。三是交互上采用流式逐字、阶段轨迹与工具调用列表，把传统“黑盒回答”变成可观察的检索—调用—生成过程；右侧来源卡与法条原文卡片使核对成本最低。</p>
+
+  <h2>9.3 社会价值</h2>
+  <ul>
+    <li><b>降低校园法律服务门槛：</b>免费、无需注册、手机可用、离线可用，适合在新生入学教育、主题班会、法治宣传周与宿舍场景直接使用。</li>
+    <li><b>提升法治素养而非替代律师：</b>系统以“找到法条与案例、理解维权路径、知道风险与边界”为目标，反复提示不构成正式法律意见，鼓励用户核对官方文本与寻求专业帮助。</li>
+    <li><b>数据安全与公益属性：</b>记录留在用户自己浏览器，适合学生隐私敏感场景；开源仓库与本地知识来源可审计，便于各高校普法团队复用与二次维护。</li>
+  </ul>
+
+  <h2>9.4 商业潜力与现实判断（保持克制）</h2>
+  <p>当前项目没有验证任何商业模式，也未接入支付、机构管理或正式账号体系。可以谨慎讨论的方向是：面向高校学生工作部门、法学院普法团队与校园法律援助组织提供“可私有化部署的普法工具 + 内容维护服务”，通过本地检索优先与限流控制模型成本；或由学校统一承担少量模型费用，向校内学生免费开放。但必须承认：高校采购周期长、预算有限；通用大厂与政务法律 AI 亦在进入；本项目的核心壁垒目前是“校园场景理解 + 开源可审计 + 证据约束设计”，需要长期内容维护与真实用户验证才能成立。<b>因此本作品定位为公益属性优先的参赛原型与可复制实践，不夸大商业前景。</b></p>
+</section>
+
+<!-- ================= 10 总结与展望 ================= -->
+<section class="chapter">
+  <h1>10　总结与展望</h1>
+
+  <h2>10.1 总结</h2>
+  <p>“法佑青年 · 大学生普法 Agent”从大学生真实法律风险场景出发，完成了一个可以在本机、手机、离线文件与公网多形态运行的普法应用。技术上，项目把“证据约束”落到具体机制：1260 条民法典精确匹配、BM25 知识与案例检索、带阈值与疑问套话过滤的查询处理、[L#]/[S#]/[C#] 引用校验、支持自主调用四类本地工具的 Function Calling 循环、流式中断回退与四层限流；工程上，49 项自动化测试、浏览器端到端流程、离线冒烟与公开仓库的真实提交历史，共同支撑了“当前能力”的可验证性。</p>
+  <p>在真实模型对比实验中（24 题自建开发集、自动指标），当前 RAG 方案相对模型直答基线，把引用可追溯率从 0% 提升到 100%、法条原文逐字包含率从 66.7% 提升到 100%、无依据问题保守提示率从 0% 提升到 100%，同时耗时增加约 13%、Token 约为 3.3 倍。这组数据既说明“检索约束 + 法条库”的价值，也说明成本与效果需要诚实呈现。</p>
+
+  <h2>10.2 客观局限</h2>
+  <ul>
+    <li><b>知识边界：</b>目前只覆盖《民法典》与团队整理的 18 篇知识文章、36 个案例摘要，不覆盖其他法律部门；除第二十条外，条文未逐条与全国人大公报版对校；案例为摘要与教学练习，不保证适用于其他事实。</li>
+    <li><b>评测边界：</b>所有评测为自建开发集与自动指标，缺少独立盲测与人工法律准确性评分；工具调用成功率、长期稳定性未做批量统计。</li>
+    <li><b>工程边界：</b>纯 JS、无 ESLint/Prettier/TS/CI，无后端数据库与账号；本机记录未加密、不跨设备；限流在内存中；构建产物的分包与性能未系统优化。</li>
+    <li><b>体验边界：</b>回答正文尚未渲染 Markdown；未接入语音多模态；未做真机 iOS/微信内置浏览器验证；公网演示依赖托管稳定性且额度有限。</li>
+  </ul>
+
+  <h2>10.3 后续路线</h2>
+  <ol>
+    <li><b>质量与可信（优先）：</b>扩充独立评测集并引入人工法律准确性评分；对全部法条与官方发布文本逐条核验；对工具调用成功率、回答稳定性做批量统计与回归；增加内容安全过滤与提示词注入防护。</li>
+    <li><b>工程规范：</b>引入 ESLint + Prettier（低风险先行）与构建分包/ECharts 按需加载；评估核心模块 TypeScript 化；补充 CI 与覆盖率，持续保持测试通过。</li>
+    <li><b>体验与多模态：</b>使用浏览器 Web Speech API 增加语音输入与朗读（零密钥、合规提示）；在确认安全后再探索合同图片 OCR；实现安全 Markdown 渲染。</li>
+    <li><b>检索深化：</b>在有独立评测支撑的前提下评估嵌入向量检索与重排，而不是为技术名词盲目替换；继续优化阈值与查询扩展。</li>
+    <li><b>平台化（谨慎）：</b>如需支持高校多用户，再引入带权限与加密的存储方案；继续坚持隐私最小化与成本可控原则。</li>
+  </ol>
+
+  <div class="callout green" style="margin-top:13px">
+    <b>一句话结语：</b>普法 AI 的价值不在于“替用户下结论”，而在于把法律依据、推理边界和下一步行动讲清楚，并在能力不足时诚实地告诉用户“我还不能确定”。法佑青年会继续沿着“可核验、可回退、可维护”的方向迭代。
+  </div>
+</section>
+
+<!-- ================= 附录 ================= -->
+<section class="chapter appendix">
+  <h1>附录　接口、配置与资料来源</h1>
+
+  <h2>A.1 接口清单</h2>
+  <table>
+    <thead><tr><th style="width:22%">方法与路径</th><th style="width:20%">用途</th><th>请求 / 响应要点</th></tr></thead>
+    <tbody>
+      <tr><td class="k">GET /api/health</td><td>健康检查</td><td>返回 ok、configured、provider、model、articleCount 18、chunkCount 36、caseCount 36、statuteCount 1260、检索/生成模式说明；不暴露密钥</td></tr>
+      <tr><td class="k">POST /api/agent</td><td>普通问答</td><td>请求 {query, history}；返回 answer、citations、sources、caseSources、statuteSources、generation{mode,...}、toolCalls、usage、warning、timing</td></tr>
+      <tr><td class="k">POST /api/agent/stream</td><td>SSE 流式问答</td><td>Content-Type: text/event-stream；事件 meta / tool / delta / done / error；规则与普通接口一致</td></tr>
+      <tr><td class="k">POST /api/contract/analyze</td><td>合同语义补充</td><td>请求 {contractText}；服务端规则扫描 + 模型 JSON 语义补充；返回 findings、latencyMs、usage、warning；不替代规则结果</td></tr>
+    </tbody>
+  </table>
+
+  <h2>A.2 限流行为与错误语义</h2>
+  <ul>
+    <li>模型相关接口均经过 <span class="kv">checkRateLimit</span>：先判实例总额度，再判全局每日、单 IP 每日，最后判每分钟窗口；超限返回 HTTP 429 与中文提示，前端回退本地检索/法条匹配并显示原因。</li>
+    <li>缺少依据且未配置模型：返回 <span class="kv">local-guidance</span> 并列出需补充事实；配置模型后 <span class="kv">llm-direct</span> 必须附未核验提示且无引用；模型调用失败时回退本地并标注“LLM API 调用失败/流式调用失败”。</li>
+    <li>请求体上限约 1 MB（<span class="kv">readJsonBody</span>）；问题截断至 4000 字；合同语义文本截取前 8000 字；历史只取最近 8 条。</li>
+  </ul>
+
+  <h2>A.3 资料来源与合规声明</h2>
+  <ul>
+    <li><b>《中华人民共和国民法典》文本：</b>最高人民法院官网《中华人民共和国民法典》全文页面（页面来源：新华网，2020-06-01 发布；页面载明 2020-05-28 通过；第一千二百六十条规定自 2021-01-01 起施行）：<span class="kv">https://www.court.gov.cn/zixun/xiangqing/233181.html</span>。第二十条另经中国人大网《“典”亮我们的生活丨满八周岁的“小大人”有权做这些事吗》（2020-11-04）交叉核验；其余条文尚未逐条与全国人大公报 PDF 对校。</li>
+    <li><b>公开案例：</b>36 个案例摘要来自 24 篇公开报道、政务发布与警方提醒，来源字段与原文定位在案例库与问答来源卡片中列出；历史案例不当然适用于其他事实；未披露案号的不补写。</li>
+    <li><b>知识文章与课堂：</b>由团队结合公开资料整理，用于普法学习，不构成法律意见；课堂练习题与解析为教学编写。</li>
+    <li><b>外部模型：</b>DeepSeek Chat API（OpenAI 兼容 /chat/completions）；问题、最近对话与检索片段会发送给模型服务商，可能产生费用；请勿输入真实个人信息、案号或隐私材料。</li>
+  </ul>
+
+  <h2>A.4 交付物清单</h2>
+  <ul>
+    <li>公开代码仓库：<span class="kv">https://github.com/chiyu0212/fayou-youth</span>（Public，main 分支，含全部源码、测试、文档与评测原始结果）。</li>
+    <li>在线演示：<span class="kv">https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG</span>（需保留 sharecode 参数）。</li>
+    <li>技术文档：本 PDF（≤30 页）及 <span class="kv">docs/technical/</span> 下的 HTML 源与配图；原始评测数据见 <span class="kv">docs/eval/</span>。</li>
+    <li>离线版：<span class="kv">法佑青年-离线版.html</span>（由源码构建生成，随提交包提供）。</li>
+    <li>演示视频：按团队安排另行录制提交。</li>
+  </ul>
+
+  <p class="small muted" style="margin-top:16px;border-top:1px solid var(--line);padding-top:8px;">
+    本文档由项目团队基于真实源码、测试与实测结果编写。文档中所有法律内容与系统输出仅供普法学习参考，不构成正式法律意见；具体案件请咨询执业律师并以官方发布文本为准。
+  </p>
+</section>
+
+</body>
+</html>

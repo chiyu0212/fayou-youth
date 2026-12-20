@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路与评测已完成，并按评审标准新增 Agent Function Calling 本地工具调用；剩余技术文档 PDF、演示视频（暂缓）与可选工程规范（TypeScript/ESLint/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：技术文档 PDF（22 页，≤30 页）已生成，代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 均已完成；剩余演示视频（暂缓）与可选工程规范（TypeScript/ESLint/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -541,6 +541,27 @@
 **真实提交编号：** 见随后文档提交。
 
 **剩余问题 / 下一步：** 额度仍按请求计数但一次问答可能触发 2–3 次上游模型调用，公网实际消耗更快，如需调整须用户授权后修改 `.env.local` 再发布；技术文档 PDF、演示视频（暂缓）、其余工程规范待完成。
+
+### 2026-12-20｜技术文档 PDF（22 页）及文档配图
+**阶段：** 完成国赛必交的技术文档（≤30 页），按真实实现与实测数据撰写。
+
+**改动文件与实际行为：**
+- 新增 `docs/technical/法佑青年-技术文档.html`（A4 打印版式：绿色主题封面、目录、10 章 + 附录，3 幅内联 SVG 图、8 张表、4 张最新界面截图）。
+- 新增 `docs/technical/build-pdf.mjs`（使用项目内 Chromium 打印，带页脚页码）；`package.json` 新增 `docs:pdf` 脚本。
+- 新增 `docs/technical/assets/`：本机 5174 当前版本真实截图（dashboard、agent-tools-full、contract、consult-records），截取时通过真实 DeepSeek 触发一次工具调用（llm-tool，2 次 `search_civil_code`，约 3.2 s）与本地合同规则审查（7 项命中）。
+- 新增生成物 `docs/technical/法佑青年-大学生普法Agent-技术文档.pdf`（A4，22 页，2.28 MB，满足 ≤30 页）。
+- 更新 `README.md`（新增“技术文档”一节）、`CHANGELOG.md`。
+- 文档内容：01 概述与团队；02 需求分析；03 架构与选型（SVG 架构图）；04 AI 方案（证据约束 RAG、工具调用循环、合同语义补充、提示词与流式 SSE）；05 核心功能（截图与存储键表）；06 工程质量（49 项测试表、数据核验、安全、已知欠账）；07 部署与限流；08 评测结果（eval:rag、eval:qa 24×3、工具调用实测、未测项）；09 创新与价值（商业潜力保持克制）；10 总结与路线；附录接口/配置/来源/交付物。
+- 如实写明边界：旧版作品介绍 PDF 未复用；自建开发集非独立盲测；仅第二十条交叉核验；无 TS/ESLint/CI；Markdown 原文渲染；公网工具调用放大上游消耗等。
+
+**验证命令、结果和未测项：**
+- `run.cmd run docs:pdf`：成功生成 PDF；`pypdf` 检查 22 页、无低文字量页面（每页提取文字 ≥350 字符），文件 2.28 MB。
+- 视觉核验：Chromium 打开 PDF 检查封面/目录；HTML 单独截图检查 3 幅 SVG 图无文字溢出；配图均来自 2026-12-20 当前版本页面。
+- 未改业务源码；`run.cmd test` 49/49 仍通过（上一提交验证）。未打印样张实地校验纸张；页面级分页以文本抽取与查看器目视为准。
+
+**真实提交编号：** 见随后提交（`docs: 生成技术文档 PDF（22 页）与配图`）。
+
+**剩余问题 / 下一步：** 演示视频（暂缓，待用户录屏/配音）；可选工程规范（ESLint/Prettier、构建分包、TypeScript）；多模态与安全补强；`.runtime/verify` 与 `.runtime/tmp` 清理待用户确认；公网额度调整需授权后修改托管 `.env.local` 再发布。
 
 ### 后续更新格式
 

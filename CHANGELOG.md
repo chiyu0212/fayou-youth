@@ -51,3 +51,9 @@
 - 新增 `scripts/agent-tools.mjs`：四类本地工具（民法典条号原文、民法典关键词检索、知识文章检索、公开案例检索）。
 - `/api/agent` 与 `/api/agent/stream` 支持模型自主调用工具（最多 2 轮/6 次），新增 `llm-tool` 模式、`toolCalls` 返回字段与 SSE `tool` 事件；回答下方展示工具调用记录；供应商不支持 `tools` 时自动重试。
 - 测试 49/49 通过；真实 DeepSeek 验证工具调用、引用收敛与耗时约 4.2 秒。
+
+## 2026-12-20｜技术文档 PDF（22 页）与文档配图
+
+- 新增 `docs/technical/法佑青年-技术文档.html`、配图（当前版本真实页面截图）与 `build-pdf.mjs`；用项目内 Chromium 打印生成 `法佑青年-大学生普法Agent-技术文档.pdf`（A4，22 页，2.28 MB，≤30 页要求）。
+- 文档覆盖项目概述、需求、架构与选型、RAG / Function Calling / 合同语义、核心功能、49 项测试、24 题真实问答对比、部署与限流、创新与价值、局限与路线图；`package.json` 新增 `docs:pdf` 脚本。
+- 截图核验：本机 5174 真实问答触发 `llm-tool` 并截取 Agent 页面与记录页；未改业务源码。

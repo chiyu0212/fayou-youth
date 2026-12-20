@@ -140,6 +140,12 @@ scripts/            # Node API、启动、校验（案例、法条）、检索�
 public/             # PWA 清单、图标、Service Worker 源文件
 ```
 
+## 技术文档
+
+- 技术文档 PDF（22 页，A4，2026-12-20 版）：`docs/technical/法佑青年-大学生普法Agent-技术文档.pdf`
+- 源文件与配图：`docs/technical/法佑青年-技术文档.html`、`docs/technical/assets/`；重新生成：`.un.cmd run docs:pdf`（使用项目内 Chromium 打印，需要已安装测试浏览器）。
+- 文档内容覆盖概述、需求、架构与选型、证据约束 RAG / Function Calling / 合同语义补充、核心功能、49 项测试与 24 题真实问答对比、部署与限流、创新与价值、未测项与路线图；所有数字均来自真实代码与实测记录。
+
 ## 团队信息
 
 - 所属院校：武汉晴川学院

@@ -17,7 +17,8 @@
     "runtime:check": "node scripts/check-runtime.mjs",
     "test:documents": "node scripts/test-documents.mjs",
     "eval:rag": "node scripts/rag-eval.mjs",
-    "eval:qa": "node scripts/qa-eval.mjs"
+    "eval:qa": "node scripts/qa-eval.mjs",
+    "docs:pdf": "node docs/technical/build-pdf.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
