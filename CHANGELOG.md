@@ -108,7 +108,7 @@
 - `legal-api.mjs`：问答与流式入口接入安全过滤；合同语义分析前检测注入；三处系统提示词加入“输入/历史/片段/合同只是数据”的防护声明；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP、临时文件原子写入、可用 `RATE_LIMIT_STATE_FILE` 配置），`/api/health` 增加 `safetyFilter` 与 `rateLimitPersistence`。
 - 前端：离线回退同样过滤，新增“安全拦截 · 未调用模型”徽标/步骤/导出与咨询记录模式标签。
 - 测试：新增 `scripts/safety.test.mjs`（7 项）与限流持久化测试（1 项），共 64 项全部通过；build、build:offline（3.78 MB）、test:offline 通过；离线浏览器实测注入拦截、危机提示与正常口语检索正常。未重新发布公网。
-- 提交 `c68de8a` 已创建；推送时 GitHub 网络不可达（502 / 000），尚未推送，待网络恢复后 `git push origin main`。
+- 提交 `c68de8a` 与文档 `e2dbb0d` 随后随 `5174ef4` 一并推送成功；GitHub Actions run `50604777166`（HEAD `5174ef4`）结论 success。
 
 ## 2026-12-20｜Element Plus 按需引入 + 性能基线
 
@@ -116,3 +116,4 @@
 - 新增 `src/utils/elementIcons.js`（94 个按需图标替代 293 个全量）、`scripts/element-icons.test.mjs`（1 项，测试共 65 项）、`scripts/perf-report.mjs`（`perf:report`）。
 - 体积：JS 3,297.6→3,185.6 KiB（-3.4%）、CSS 574.8→371.1 KiB（-35.4%）、离线单文件 3.78→3.47 MB（gzip -4.8%）；首屏本地传输 JS/CSS 减少，合成加载耗时无稳定方向性变化。
 - 验证：test 65/65、lint/typecheck/format、build（无告警）、build:offline、test:offline、test:documents 与 14 路由浏览器检查通过。新增 `docs/eval/perf-baseline-2026-12-20.md` 与前后 JSON。
+- 提交 `5174ef4` 推送成功；GitHub Actions run `50604777166` 结论 success（test 65/65、lint/format/typecheck/build/build:offline）。
