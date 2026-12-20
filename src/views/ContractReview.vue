@@ -5,12 +5,7 @@ import PageHeader from '../components/PageHeader.vue'
 import { contractHistory as initialHistory, sampleContract } from '../data/mock'
 import { downloadHtml, escapeHtml } from '../utils/download'
 import { contractStore, formatContractReport } from '../utils/contractStore'
-import {
-  CONTRACT_RULE_VERSION,
-  calculateContractRisk,
-  contractRules,
-  scanContract
-} from '../utils/contractRules'
+import { CONTRACT_RULE_VERSION, calculateContractRisk, contractRules, scanContract } from '../utils/contractRules'
 
 const mode = ref('paste')
 const contractText = ref(sampleContract)
@@ -45,7 +40,9 @@ const riskAssessment = computed(() => calculateContractRisk(findings.value))
 const riskScore = computed(() => riskAssessment.value.score)
 const ruleCount = computed(() => contractRules.length)
 const ruleCategories = computed(() => [...new Set(contractRules.map((item) => item.category))])
-const uniqueLawCount = computed(() => new Set(findings.value.flatMap((item) => item.law.split('、')).map((item) => item.trim())).size)
+const uniqueLawCount = computed(
+  () => new Set(findings.value.flatMap((item) => item.law.split('、')).map((item) => item.trim())).size
+)
 const ruleVersion = CONTRACT_RULE_VERSION
 const riskTitle = computed(() => {
   if (!findings.value.length) return '未命中当前规则库中的风险条款'
@@ -99,6 +96,11 @@ const docMeta = computed(() => {
 
 function handleModeChange(value) {
   mode.value = value
+}
+
+function clearContract() {
+  contractText.value = ''
+  contractChanged()
 }
 
 function contractChanged() {
@@ -188,9 +190,11 @@ async function startReview() {
     userRecords.value = saved.records
     storagePersistent.value = saved.persisted
     hasResult.value = true
-    ElMessage.success(saved.persisted
-      ? `规则审查完成：扫描 ${result.ruleCount} 条规则，命中 ${result.findings.length} 项风险，已保存到本机记录`
-      : `规则审查完成：扫描 ${result.ruleCount} 条规则，命中 ${result.findings.length} 项风险（本机存储不可用，记录仅在本次页面保留）`)
+    ElMessage.success(
+      saved.persisted
+        ? `规则审查完成：扫描 ${result.ruleCount} 条规则，命中 ${result.findings.length} 项风险，已保存到本机记录`
+        : `规则审查完成：扫描 ${result.ruleCount} 条规则，命中 ${result.findings.length} 项风险（本机存储不可用，记录仅在本次页面保留）`
+    )
   } finally {
     reviewing.value = false
   }
@@ -275,22 +279,35 @@ async function runSemanticAnalysis() {
     if (!response.ok) throw new Error(payload?.error || `服务返回 HTTP ${response.status}`)
     const findings = Array.isArray(payload.findings) ? payload.findings : []
     semantic.value = {
-      status: 'done', findings, warning: payload.warning || '',
+      status: 'done',
+      findings,
+      warning: payload.warning || '',
       provider: payload.provider || apiInfo.value.provider,
       model: payload.model || apiInfo.value.model,
-      latencyMs: payload.latencyMs || 0, error: ''
+      latencyMs: payload.latencyMs || 0,
+      error: ''
     }
     if (currentRecord.value?.id) {
       const saved = contractStore.setLlmFindings(currentRecord.value.id, semantic.value)
       userRecords.value = saved.records
       if (saved.record) currentRecord.value = saved.record
     }
-    ElMessage.success(findings.length
-      ? `语义补充分析完成：模型提示 ${findings.length} 项风险，已单独保存（需人工核对）`
-      : (payload.warning || '语义补充分析完成：模型未返回新增风险条目'))
+    ElMessage.success(
+      findings.length
+        ? `语义补充分析完成：模型提示 ${findings.length} 项风险，已单独保存（需人工核对）`
+        : payload.warning || '语义补充分析完成：模型未返回新增风险条目'
+    )
   } catch (error) {
-    const message = error.name === 'AbortError' ? '请求超时' : (error.message || '请求失败')
-    semantic.value = { status: 'error', findings: [], warning: '', provider: '', model: '', latencyMs: 0, error: message }
+    const message = error.name === 'AbortError' ? '请求超时' : error.message || '请求失败'
+    semantic.value = {
+      status: 'error',
+      findings: [],
+      warning: '',
+      provider: '',
+      model: '',
+      latencyMs: 0,
+      error: message
+    }
     ElMessage.warning(`语义补充分析失败，已保留本地规则结果：${message}`)
   }
 }
@@ -306,7 +323,12 @@ onMounted(refreshApiInfo)
       @refresh="() => {}"
     >
       <template #extra>
-        <el-button plain size="small" class="header-soft-btn" @click="ElMessage.info(`当前为本地规则库 ${ruleVersion}，共 ${ruleCount} 条规则`)">
+        <el-button
+          plain
+          size="small"
+          class="header-soft-btn"
+          @click="ElMessage.info(`当前为本地规则库 ${ruleVersion}，共 ${ruleCount} 条规则`)"
+        >
           <el-icon><DataAnalysis /></el-icon>
           规则库 {{ ruleVersion }}
         </el-button>
@@ -315,36 +337,72 @@ onMounted(refreshApiInfo)
 
     <section class="contract-stats">
       <div class="contract-stat">
-        <div class="contract-stat__icon green"><el-icon><DocumentChecked /></el-icon></div>
-        <div><span>当前规则数</span><strong>{{ ruleCount }}<small>条</small></strong></div>
+        <div class="contract-stat__icon green">
+          <el-icon><DocumentChecked /></el-icon>
+        </div>
+        <div>
+          <span>当前规则数</span><strong>{{ ruleCount }}<small>条</small></strong>
+        </div>
         <i>原文逐条匹配</i>
       </div>
       <div class="contract-stat">
-        <div class="contract-stat__icon red"><el-icon><WarningFilled /></el-icon></div>
-        <div><span>本次命中风险</span><strong>{{ riskCounts.total }}<small>项</small></strong></div>
+        <div class="contract-stat__icon red">
+          <el-icon><WarningFilled /></el-icon>
+        </div>
+        <div>
+          <span>本次命中风险</span><strong>{{ riskCounts.total }}<small>项</small></strong>
+        </div>
         <i class="danger">高风险 {{ riskCounts.high }}</i>
       </div>
       <div class="contract-stat">
-        <div class="contract-stat__icon blue"><el-icon><CircleCheck /></el-icon></div>
-        <div><span>风险命中位置</span><strong>{{ findings.length }}<small>处</small></strong></div>
+        <div class="contract-stat__icon blue">
+          <el-icon><CircleCheck /></el-icon>
+        </div>
+        <div>
+          <span>风险命中位置</span><strong>{{ findings.length }}<small>处</small></strong>
+        </div>
         <i>可回链原文</i>
       </div>
       <div class="contract-stat">
-        <div class="contract-stat__icon orange"><el-icon><Timer /></el-icon></div>
-        <div><span>规则执行耗时</span><strong>{{ reviewDurationMs.toFixed(2) }}<small>ms</small></strong></div>
+        <div class="contract-stat__icon orange">
+          <el-icon><Timer /></el-icon>
+        </div>
+        <div>
+          <span>规则执行耗时</span><strong>{{ reviewDurationMs.toFixed(2) }}<small>ms</small></strong>
+        </div>
         <i>本机实测</i>
       </div>
     </section>
 
     <section class="review-steps">
-      <div class="review-step done"><span><el-icon><Check /></el-icon></span><div><strong>输入合同</strong><small>粘贴正文或读取 TXT / MD</small></div></div>
+      <div class="review-step done">
+        <span
+          ><el-icon><Check /></el-icon
+        ></span>
+        <div><strong>输入合同</strong><small>粘贴正文或读取 TXT / MD</small></div>
+      </div>
       <i class="step-line"></i>
-      <div class="review-step done"><span><el-icon><Check /></el-icon></span><div><strong>原文定位</strong><small>按标点和段落提取命中句</small></div></div>
+      <div class="review-step done">
+        <span
+          ><el-icon><Check /></el-icon
+        ></span>
+        <div><strong>原文定位</strong><small>按标点和段落提取命中句</small></div>
+      </div>
       <i class="step-line"></i>
-      <div class="review-step active"><span>3</span><div><strong>规则审查</strong><small>执行 {{ ruleCount }} 条本地规则</small></div></div>
+      <div class="review-step active">
+        <span>3</span>
+        <div>
+          <strong>规则审查</strong><small>执行 {{ ruleCount }} 条本地规则</small>
+        </div>
+      </div>
       <i class="step-line"></i>
-      <div class="review-step"><span>4</span><div><strong>报告生成</strong><small>输出可追溯的修改建议</small></div></div>
-      <div class="step-side"><el-icon><Lock /></el-icon> 合同内容仅在本机内存中扫描</div>
+      <div class="review-step">
+        <span>4</span>
+        <div><strong>报告生成</strong><small>输出可追溯的修改建议</small></div>
+      </div>
+      <div class="step-side">
+        <el-icon><Lock /></el-icon> 合同内容仅在本机内存中扫描
+      </div>
     </section>
 
     <div class="review-workbench">
@@ -357,7 +415,9 @@ onMounted(refreshApiInfo)
             </div>
             <p>粘贴合同正文，或上传需要审查的协议</p>
           </div>
-          <span class="safe-badge"><el-icon><Lock /></el-icon> 本地安全</span>
+          <span class="safe-badge"
+            ><el-icon><Lock /></el-icon> 本地安全</span
+          >
         </div>
         <div class="panel-body">
           <div class="input-tabs">
@@ -378,31 +438,54 @@ onMounted(refreshApiInfo)
                 <button type="button" @click="loadSample">载入并重新审查示例</button>
               </div>
             </div>
-            <textarea v-model="contractText" class="contract-textarea" placeholder="请粘贴合同或协议全文..." @input="contractChanged"></textarea>
+            <textarea
+              v-model="contractText"
+              class="contract-textarea"
+              placeholder="请粘贴合同或协议全文..."
+              @input="contractChanged"
+            ></textarea>
             <div class="textarea-footer">
-              <span><el-icon><InfoFilled /></el-icon> 建议粘贴完整条款，审查结果更准确</span>
-              <span><el-icon><Delete /></el-icon> <button type="button" @click="contractText = ''; contractChanged()">清空文本</button></span>
+              <span
+                ><el-icon><InfoFilled /></el-icon> 建议粘贴完整条款，审查结果更准确</span
+              >
+              <span
+                ><el-icon><Delete /></el-icon> <button type="button" @click="clearContract">清空文本</button></span
+              >
             </div>
           </div>
 
           <div v-else class="upload-area">
             <label class="upload-dropzone">
               <input type="file" accept=".txt,.md,.csv" @change="handleFileChange" />
-              <div class="upload-icon"><el-icon><UploadFilled /></el-icon></div>
+              <div class="upload-icon">
+                <el-icon><UploadFilled /></el-icon>
+              </div>
               <strong>{{ fileName || '拖拽合同文件到此处，或点击上传' }}</strong>
               <p>当前直接读取 TXT / MD；Word、PDF 请复制正文后粘贴</p>
               <span class="upload-btn">选择合同文件</span>
             </label>
             <div class="upload-tip">
-              <div><el-icon><CircleCheck /></el-icon><span>只读取文本，不上传文件</span></div>
-              <div><el-icon><CircleCheck /></el-icon><span>不会保存合同原件</span></div>
-              <div><el-icon><CircleCheck /></el-icon><span>读取后自动执行规则</span></div>
+              <div>
+                <el-icon><CircleCheck /></el-icon><span>只读取文本，不上传文件</span>
+              </div>
+              <div>
+                <el-icon><CircleCheck /></el-icon><span>不会保存合同原件</span>
+              </div>
+              <div>
+                <el-icon><CircleCheck /></el-icon><span>读取后自动执行规则</span>
+              </div>
             </div>
           </div>
 
           <div class="contract-file-meta">
-            <div class="file-meta-icon"><el-icon><Document /></el-icon></div>
-            <div><strong>{{ docMeta.name }}</strong><span>识别类型：{{ docMeta.contractType }} · {{ docMeta.characters.toLocaleString() }} 字</span></div>
+            <div class="file-meta-icon">
+              <el-icon><Document /></el-icon>
+            </div>
+            <div>
+              <strong>{{ docMeta.name }}</strong><span
+                >识别类型：{{ docMeta.contractType }} · {{ docMeta.characters.toLocaleString() }} 字</span
+              >
+            </div>
             <span class="tag green">{{ hasResult ? '已审查' : '待审查' }}</span>
           </div>
 
@@ -440,8 +523,12 @@ onMounted(refreshApiInfo)
         <div v-if="reviewing" class="review-loading">
           <div class="scan-document">
             <i class="scan-line"></i>
-            <div class="scan-line-lines"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-            <div class="scan-shield"><el-icon><Search /></el-icon></div>
+            <div class="scan-line-lines">
+              <span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="scan-shield">
+              <el-icon><Search /></el-icon>
+            </div>
           </div>
           <strong>正在逐条执行本地规则</strong>
           <p>扫描 {{ contractRules.length }} 条规则，提取命中原文并关联法律依据</p>
@@ -457,27 +544,48 @@ onMounted(refreshApiInfo)
         <div v-else-if="hasResult" class="result-content">
           <div class="risk-overview">
             <div class="score-ring" :style="{ '--score': `${riskScore * 3.6}deg` }">
-              <div><strong>{{ riskScore }}</strong><span>规则风险分</span></div>
+              <div>
+                <strong>{{ riskScore }}</strong><span>规则风险分</span>
+              </div>
             </div>
             <div class="score-copy">
               <span class="score-status"><i></i> {{ riskTitle }}</span>
               <h4>{{ riskHeadline }}</h4>
-              <p v-if="findings.length">共命中 {{ riskCounts.total }} 项规则风险，其中 {{ riskCounts.high }} 项高风险条款需要优先核对。</p>
+              <p v-if="findings.length">
+                共命中 {{ riskCounts.total }} 项规则风险，其中 {{ riskCounts.high }} 项高风险条款需要优先核对。
+              </p>
               <p v-else>当前文本未命中规则库中的已知风险模式；这不等于合同没有风险，仍建议人工复核。</p>
-              <div class="score-meta"><span>审查时间 {{ reviewTime }}</span><span>规则库 {{ ruleVersion }} · {{ reviewDurationMs.toFixed(2) }} ms</span></div>
+              <div class="score-meta">
+                <span>审查时间 {{ reviewTime }}</span
+                ><span>规则库 {{ ruleVersion }} · {{ reviewDurationMs.toFixed(2) }} ms</span>
+              </div>
             </div>
             <div class="risk-counts">
-              <div class="high"><strong>{{ riskCounts.high }}</strong><span>高风险</span></div>
-              <div class="medium"><strong>{{ riskCounts.medium }}</strong><span>中风险</span></div>
-              <div class="low"><strong>{{ riskCounts.low }}</strong><span>低风险</span></div>
+              <div class="high">
+                <strong>{{ riskCounts.high }}</strong><span>高风险</span>
+              </div>
+              <div class="medium">
+                <strong>{{ riskCounts.medium }}</strong><span>中风险</span>
+              </div>
+              <div class="low">
+                <strong>{{ riskCounts.low }}</strong><span>低风险</span>
+              </div>
             </div>
           </div>
 
           <div class="result-tabs">
-            <span class="active">风险条款 <b>{{ riskCounts.total }}</b></span>
-            <span>修改建议 <b>{{ riskCounts.total }}</b></span>
-            <span>法律依据 <b>{{ uniqueLawCount }}</b></span>
-            <button type="button" @click="openCurrentReport"><el-icon><FullScreen /></el-icon> 报告预览</button>
+            <span class="active"
+              >风险条款 <b>{{ riskCounts.total }}</b></span
+            >
+            <span
+              >修改建议 <b>{{ riskCounts.total }}</b></span
+            >
+            <span
+              >法律依据 <b>{{ uniqueLawCount }}</b></span
+            >
+            <button type="button" @click="openCurrentReport">
+              <el-icon><FullScreen /></el-icon> 报告预览
+            </button>
           </div>
 
           <div v-if="findings.length" class="risk-list">
@@ -499,11 +607,15 @@ onMounted(refreshApiInfo)
               <div class="risk-clause">“{{ risk.clause }}”</div>
               <div v-if="expandedRisk === risk.id" class="risk-detail">
                 <div class="risk-advice">
-                  <span><el-icon><EditPen /></el-icon> 修改建议</span>
+                  <span
+                    ><el-icon><EditPen /></el-icon> 修改建议</span
+                  >
                   <p>{{ risk.suggestion }}</p>
                 </div>
                 <div class="risk-law">
-                  <span><el-icon><ScaleToOriginal /></el-icon> 法律依据</span>
+                  <span
+                    ><el-icon><ScaleToOriginal /></el-icon> 法律依据</span
+                  >
                   <strong>{{ risk.law }} · 规则 {{ risk.ruleId }}</strong>
                 </div>
               </div>
@@ -511,16 +623,22 @@ onMounted(refreshApiInfo)
           </div>
 
           <div v-else class="review-placeholder" style="min-height: 180px">
-            <div class="placeholder-icon"><el-icon><CircleCheck /></el-icon></div>
+            <div class="placeholder-icon">
+              <el-icon><CircleCheck /></el-icon>
+            </div>
             <strong>未命中当前规则库</strong>
             <p>已执行 {{ ruleCount }} 条规则，但未发现匹配项。规则审查只覆盖已配置模式，不能替代人工法律审查。</p>
           </div>
 
           <div class="highlight-preview">
             <div class="highlight-preview__head">
-              <span><el-icon><View /></el-icon> 风险条款原文标记</span>
+              <span
+                ><el-icon><View /></el-icon> 风险条款原文标记</span
+              >
               <div><i class="high"></i>高风险 <i class="medium"></i>中风险 <i class="low"></i>低风险</div>
             </div>
+            <!-- highlightedContract 由合同原文与规则命中片段经 escapeHtml 转义后拼接，仅含受控的 mark 标签 -->
+            <!-- eslint-disable-next-line vue/no-v-html -->
             <div class="highlight-preview__body" v-html="highlightedContract"></div>
           </div>
 
@@ -528,7 +646,10 @@ onMounted(refreshApiInfo)
             <div class="semantic-head">
               <div>
                 <strong>大模型语义补充分析（可选）</strong>
-                <span v-if="apiInfo.configured">将把合同文本发送给 {{ apiInfo.provider }} / {{ apiInfo.model }}，模型提示的结果单独标注、需人工核对，不并入规则命中与评分。</span>
+                <span v-if="apiInfo.configured"
+                  >将把合同文本发送给 {{ apiInfo.provider }} /
+                  {{ apiInfo.model }}，模型提示的结果单独标注、需人工核对，不并入规则命中与评分。</span
+                >
                 <span v-else>未配置大模型 API 或无法连接服务端，当前仅执行本地规则审查。</span>
               </div>
               <el-button
@@ -542,17 +663,32 @@ onMounted(refreshApiInfo)
                 {{ semantic.status === 'loading' ? '正在请求模型分析...' : '语义补充分析' }}
               </el-button>
             </div>
-            <p v-if="semantic.status === 'error'" class="semantic-note error">语义分析失败：{{ semantic.error }}（本地规则审查结果不受影响）</p>
+            <p v-if="semantic.status === 'error'" class="semantic-note error">
+              语义分析失败：{{ semantic.error }}（本地规则审查结果不受影响）
+            </p>
             <template v-else-if="semantic.status === 'done'">
-              <p v-if="!semantic.findings.length" class="semantic-note">{{ semantic.warning || '模型未返回新增风险条目，仍以本地规则结果为准。' }}</p>
+              <p v-if="!semantic.findings.length" class="semantic-note">
+                {{ semantic.warning || '模型未返回新增风险条目，仍以本地规则结果为准。' }}
+              </p>
               <template v-else>
                 <p class="semantic-note">
-                  以下 {{ semantic.findings.length }} 项由模型（{{ semantic.provider }} / {{ semantic.model }}）补充生成，耗时约 {{ Math.round(semantic.latencyMs) }} ms；模型结果未经规则或律师核验，请逐条核对合同原文。
+                  以下 {{ semantic.findings.length }} 项由模型（{{ semantic.provider }} /
+                  {{ semantic.model }}）补充生成，耗时约
+                  {{ Math.round(semantic.latencyMs) }} ms；模型结果未经规则或律师核验，请逐条核对合同原文。
                 </p>
                 <div class="semantic-list">
-                  <article v-for="item in semantic.findings" :key="`llm-${item.id}`" class="semantic-item" :class="item.level">
+                  <article
+                    v-for="item in semantic.findings"
+                    :key="`llm-${item.id}`"
+                    class="semantic-item"
+                    :class="item.level"
+                  >
                     <div class="semantic-item__top">
-                      <span class="tag" :class="item.level === 'high' ? 'red' : item.level === 'medium' ? 'orange' : 'green'">{{ item.levelText }}</span>
+                      <span
+                        class="tag"
+                        :class="item.level === 'high' ? 'red' : item.level === 'medium' ? 'orange' : 'green'"
+                        >{{ item.levelText }}</span
+                      >
                       <span class="tag blue">LLM 语义补充</span>
                     </div>
                     <strong>{{ item.title }}</strong>
@@ -568,7 +704,9 @@ onMounted(refreshApiInfo)
         </div>
 
         <div v-else class="review-placeholder">
-          <div class="placeholder-icon"><el-icon><DocumentChecked /></el-icon></div>
+          <div class="placeholder-icon">
+            <el-icon><DocumentChecked /></el-icon>
+          </div>
           <strong>等待执行规则审查</strong>
           <p>粘贴合同正文或读取 TXT 文件后，点击“开始规则审查”。</p>
         </div>
@@ -582,14 +720,20 @@ onMounted(refreshApiInfo)
             <span class="panel-head__accent"></span>
             <h3>审查记录</h3>
           </div>
-          <p>本机浏览器保存的审查记录（{{ storagePersistent ? '刷新后仍可查看' : '当前仅本次页面可用' }}）；带“示例”标记的为演示数据</p>
+          <p>
+            本机浏览器保存的审查记录（{{
+              storagePersistent ? '刷新后仍可查看' : '当前仅本次页面可用'
+            }}）；带“示例”标记的为演示数据
+          </p>
         </div>
         <div class="history-summary">
           <span><i class="dot green"></i> 本机记录 {{ userRecords.length }}</span>
           <span><i class="dot orange"></i> 示例 {{ demoHistory.length }}</span>
           <span><i class="dot orange"></i> 规则引擎 {{ ruleVersion }}</span>
           <el-input placeholder="搜索合同名称" size="small" style="width: 190px" clearable>
-            <template #prefix><el-icon><Search /></el-icon></template>
+            <template #prefix
+              ><el-icon><Search /></el-icon
+            ></template>
           </el-input>
         </div>
       </div>
@@ -598,8 +742,13 @@ onMounted(refreshApiInfo)
           <el-table-column label="合同名称" min-width="240">
             <template #default="{ row }">
               <div class="contract-name-cell">
-                <span><el-icon><Document /></el-icon></span>
-                <div><strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong><small>{{ row.id }}</small></div>
+                <span
+                  ><el-icon><Document /></el-icon
+                ></span>
+                <div>
+                  <strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong
+                  ><small>{{ row.id }}</small>
+                </div>
               </div>
             </template>
           </el-table-column>
@@ -608,7 +757,10 @@ onMounted(refreshApiInfo)
             <template #default="{ row }">
               <div class="risk-number">
                 <strong>{{ row.risks }}</strong>
-                <span><i class="high"></i>{{ row.high }} <i class="medium"></i>{{ row.medium }} <i class="low"></i>{{ row.low }}</span>
+                <span
+                  ><i class="high"></i>{{ row.high }} <i class="medium"></i>{{ row.medium }} <i class="low"></i
+                  >{{ row.low }}</span
+                >
               </div>
             </template>
           </el-table-column>
@@ -621,7 +773,9 @@ onMounted(refreshApiInfo)
           </el-table-column>
           <el-table-column label="综合评分" width="100">
             <template #default="{ row }">
-              <div class="mini-score"><span :style="{ width: `${row.score}%` }"></span><em>{{ row.score }}</em></div>
+              <div class="mini-score">
+                <span :style="{ width: `${row.score}%` }"></span><em>{{ row.score }}</em>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="操作" width="110" align="right">
@@ -636,7 +790,9 @@ onMounted(refreshApiInfo)
     <el-dialog v-model="reportVisible" title="合同规则审查报告" width="760px">
       <div v-if="selectedReport" class="report-dialog">
         <div class="report-dialog__cover">
-          <div class="report-icon"><el-icon><DocumentChecked /></el-icon></div>
+          <div class="report-icon">
+            <el-icon><DocumentChecked /></el-icon>
+          </div>
           <div>
             <h3>{{ selectedReport.name }}</h3>
             <p>审查时间：{{ selectedReport.time }} · 规则引擎 {{ ruleVersion }}</p>
@@ -644,10 +800,18 @@ onMounted(refreshApiInfo)
           <span class="report-score">{{ selectedReport.score }}<small>分</small></span>
         </div>
         <div class="report-overview">
-          <div><span>风险总数</span><strong>{{ selectedReport.risks }}</strong></div>
-          <div class="high"><span>高风险</span><strong>{{ selectedReport.high }}</strong></div>
-          <div class="medium"><span>中风险</span><strong>{{ selectedReport.medium }}</strong></div>
-          <div class="low"><span>低风险</span><strong>{{ selectedReport.low }}</strong></div>
+          <div>
+            <span>风险总数</span><strong>{{ selectedReport.risks }}</strong>
+          </div>
+          <div class="high">
+            <span>高风险</span><strong>{{ selectedReport.high }}</strong>
+          </div>
+          <div class="medium">
+            <span>中风险</span><strong>{{ selectedReport.medium }}</strong>
+          </div>
+          <div class="low">
+            <span>低风险</span><strong>{{ selectedReport.low }}</strong>
+          </div>
         </div>
         <div v-if="selectedReport.findings?.length" class="report-section">
           <h4><span>01</span> 命中风险明细（{{ selectedReport.findings.length }} 项）</h4>
@@ -682,11 +846,16 @@ onMounted(refreshApiInfo)
             <p v-if="item.law">法律依据：{{ item.law }}</p>
           </div>
         </div>
-        <div class="report-disclaimer"><el-icon><InfoFilled /></el-icon> 本报告由本地规则引擎生成。风险分是规则权重计算结果，不是经司法验证的识别准确率；报告不替代专业律师意见。</div>
+        <div class="report-disclaimer">
+          <el-icon><InfoFilled /></el-icon>
+          本报告由本地规则引擎生成。风险分是规则权重计算结果，不是经司法验证的识别准确率；报告不替代专业律师意见。
+        </div>
       </div>
       <template #footer>
         <el-button size="small" @click="reportVisible = false">关闭</el-button>
-        <el-button size="small" type="primary" :disabled="selectedReport?.demo" @click="exportReport(selectedReport)">导出报告</el-button>
+        <el-button size="small" type="primary" :disabled="selectedReport?.demo" @click="exportReport(selectedReport)"
+          >导出报告</el-button
+        >
       </template>
     </el-dialog>
   </div>
@@ -731,10 +900,22 @@ onMounted(refreshApiInfo)
   border-radius: 9px;
 }
 
-.contract-stat__icon.green { color: var(--primary); background: var(--primary-soft); }
-.contract-stat__icon.red { color: var(--red); background: var(--red-soft); }
-.contract-stat__icon.blue { color: var(--blue); background: var(--blue-soft); }
-.contract-stat__icon.orange { color: var(--orange); background: var(--orange-soft); }
+.contract-stat__icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.contract-stat__icon.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.contract-stat__icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.contract-stat__icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
 
 .contract-stat > div:nth-child(2) {
   display: flex;
@@ -976,13 +1157,13 @@ onMounted(refreshApiInfo)
   align-items: center;
   justify-content: center;
   color: #7e8d85;
-  background:
-    radial-gradient(circle at 50% 20%, rgba(22,163,106,.05), transparent 45%),
-    #fbfdfc;
+  background: radial-gradient(circle at 50% 20%, rgba(22, 163, 106, 0.05), transparent 45%), #fbfdfc;
   border: 1px dashed #b8d9ca;
   border-radius: 9px;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .upload-dropzone:hover {
@@ -1246,9 +1427,18 @@ onMounted(refreshApiInfo)
   border-radius: 7px;
 }
 
-.risk-counts .high { color: #d94f46; background: #fff1ef; }
-.risk-counts .medium { color: #bd8208; background: #fff8e9; }
-.risk-counts .low { color: #119466; background: #edf9f3; }
+.risk-counts .high {
+  color: #d94f46;
+  background: #fff1ef;
+}
+.risk-counts .medium {
+  color: #bd8208;
+  background: #fff8e9;
+}
+.risk-counts .low {
+  color: #119466;
+  background: #edf9f3;
+}
 
 .risk-counts strong {
   font-size: 16px;
@@ -1316,7 +1506,9 @@ onMounted(refreshApiInfo)
   background: #fbfcfb;
   border: 1px solid #edf1ef;
   border-radius: 7px;
-  transition: border-color 0.18s ease, background 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
 }
 
 .risk-item:hover,
@@ -1338,9 +1530,15 @@ onMounted(refreshApiInfo)
   border-radius: 0 3px 3px 0;
 }
 
-.risk-item.high .risk-item__bar { background: var(--red); }
-.risk-item.medium .risk-item__bar { background: var(--orange); }
-.risk-item.low .risk-item__bar { background: var(--primary); }
+.risk-item.high .risk-item__bar {
+  background: var(--red);
+}
+.risk-item.medium .risk-item__bar {
+  background: var(--orange);
+}
+.risk-item.low .risk-item__bar {
+  background: var(--primary);
+}
 
 .risk-item__top {
   flex-wrap: wrap;
@@ -1364,9 +1562,15 @@ onMounted(refreshApiInfo)
   border-radius: 50%;
 }
 
-.risk-item.high .risk-level { color: var(--red); }
-.risk-item.medium .risk-level { color: #c0840d; }
-.risk-item.low .risk-level { color: var(--primary); }
+.risk-item.high .risk-level {
+  color: var(--red);
+}
+.risk-item.medium .risk-level {
+  color: #c0840d;
+}
+.risk-item.low .risk-level {
+  color: var(--primary);
+}
 
 .risk-category,
 .risk-index {
@@ -1491,9 +1695,15 @@ onMounted(refreshApiInfo)
   border-radius: 50%;
 }
 
-.highlight-preview__head i.high { background: var(--red); }
-.highlight-preview__head i.medium { background: var(--orange); }
-.highlight-preview__head i.low { background: var(--primary); }
+.highlight-preview__head i.high {
+  background: var(--red);
+}
+.highlight-preview__head i.medium {
+  background: var(--orange);
+}
+.highlight-preview__head i.low {
+  background: var(--primary);
+}
 
 .highlight-preview__body {
   max-height: 14rem;
@@ -1513,9 +1723,18 @@ onMounted(refreshApiInfo)
   border-radius: 2px;
 }
 
-.highlight-preview__body :deep(.risk-high) { background: #ffe2df; box-shadow: inset 0 -1px 0 #f7b9b3; }
-.highlight-preview__body :deep(.risk-medium) { background: #fff1cf; box-shadow: inset 0 -1px 0 #f3d589; }
-.highlight-preview__body :deep(.risk-low) { background: #e4f7ed; box-shadow: inset 0 -1px 0 #a9e0c5; }
+.highlight-preview__body :deep(.risk-high) {
+  background: #ffe2df;
+  box-shadow: inset 0 -1px 0 #f7b9b3;
+}
+.highlight-preview__body :deep(.risk-medium) {
+  background: #fff1cf;
+  box-shadow: inset 0 -1px 0 #f3d589;
+}
+.highlight-preview__body :deep(.risk-low) {
+  background: #e4f7ed;
+  box-shadow: inset 0 -1px 0 #a9e0c5;
+}
 
 .mark-index {
   display: inline-grid;
@@ -1576,9 +1795,13 @@ onMounted(refreshApiInfo)
 }
 
 .scan-line-lines span:nth-child(2),
-.scan-line-lines span:nth-child(5) { width: 80%; }
+.scan-line-lines span:nth-child(5) {
+  width: 80%;
+}
 
-.scan-line-lines span:nth-child(3) { width: 92%; }
+.scan-line-lines span:nth-child(3) {
+  width: 92%;
+}
 
 .scan-line {
   position: absolute;
@@ -1593,8 +1816,15 @@ onMounted(refreshApiInfo)
 }
 
 @keyframes scan {
-  0%, 100% { transform: translateY(0); opacity: 0.5; }
-  50% { transform: translateY(118px); opacity: 1; }
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(118px);
+    opacity: 1;
+  }
 }
 
 .scan-shield {
@@ -1645,8 +1875,12 @@ onMounted(refreshApiInfo)
 }
 
 @keyframes progress {
-  from { width: 0; }
-  to { width: 76%; }
+  from {
+    width: 0;
+  }
+  to {
+    width: 76%;
+  }
 }
 
 .scan-stages {
@@ -1657,8 +1891,12 @@ onMounted(refreshApiInfo)
   font-size: var(--text-caption);
 }
 
-.scan-stages .done { color: var(--primary); }
-.scan-stages .active { color: var(--orange); }
+.scan-stages .done {
+  color: var(--primary);
+}
+.scan-stages .active {
+  color: var(--orange);
+}
 
 .placeholder-icon {
   display: grid;
@@ -1692,8 +1930,12 @@ onMounted(refreshApiInfo)
   gap: 4px;
 }
 
-.history-summary .dot.green { color: var(--primary); }
-.history-summary .dot.orange { color: var(--orange); }
+.history-summary .dot.green {
+  color: var(--primary);
+}
+.history-summary .dot.orange {
+  color: var(--orange);
+}
 
 .history-head {
   align-items: center;
@@ -1763,9 +2005,15 @@ onMounted(refreshApiInfo)
   border-radius: 50%;
 }
 
-.risk-number i.high { background: var(--red); }
-.risk-number i.medium { background: var(--orange); }
-.risk-number i.low { background: var(--primary); }
+.risk-number i.high {
+  background: var(--red);
+}
+.risk-number i.medium {
+  background: var(--orange);
+}
+.risk-number i.low {
+  background: var(--primary);
+}
 
 .mini-score {
   display: flex;
@@ -1865,9 +2113,15 @@ onMounted(refreshApiInfo)
   font-size: 18px;
 }
 
-.report-overview .high strong { color: var(--red); }
-.report-overview .medium strong { color: var(--orange); }
-.report-overview .low strong { color: var(--primary); }
+.report-overview .high strong {
+  color: var(--red);
+}
+.report-overview .medium strong {
+  color: var(--orange);
+}
+.report-overview .low strong {
+  color: var(--primary);
+}
 
 .report-section {
   margin-top: 15px;
@@ -1976,30 +2230,75 @@ onMounted(refreshApiInfo)
   }
 }
 
-.text-area-toolbar, .text-area-toolbar > div, .review-options, .textarea-footer, .score-meta,
-.result-tabs, .highlight-preview__head, .history-summary, .report-dialog__cover, .risk-law, .upload-tip {
+.text-area-toolbar,
+.text-area-toolbar > div,
+.review-options,
+.textarea-footer,
+.score-meta,
+.result-tabs,
+.highlight-preview__head,
+.history-summary,
+.report-dialog__cover,
+.risk-law,
+.upload-tip {
   flex-wrap: wrap;
   row-gap: 6px;
 }
-.review-options :deep(.el-check-tag) { line-height: 1.5; }
-.risk-law strong, .risk-advice p, .highlight-preview__body { overflow-wrap: anywhere; }
-.risk-item.expanded .risk-clause { white-space: normal; overflow-wrap: anywhere; line-height: 1.65; }
+.review-options :deep(.el-check-tag) {
+  line-height: 1.5;
+}
+.risk-law strong,
+.risk-advice p,
+.highlight-preview__body {
+  overflow-wrap: anywhere;
+}
+.risk-item.expanded .risk-clause {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
 @media (max-width: 1200px) {
-  .review-steps { flex-wrap: wrap; }
-  .step-side { flex-basis: 100%; }
+  .review-steps {
+    flex-wrap: wrap;
+  }
+  .step-side {
+    flex-basis: 100%;
+  }
 }
 @media (max-width: 700px) {
-  .result-tabs { column-gap: 10px; }
-  .result-content { padding-inline: 12px; }
-  .report-overview { grid-template-columns: repeat(2, 1fr); }
-  .risk-counts div { flex: 1; }
-  .score-copy { flex-basis: 10rem; }
-  .input-tabs button { height: auto; min-height: 36px; }
-  .scan-progress { max-width: 100%; }
+  .result-tabs {
+    column-gap: 10px;
+  }
+  .result-content {
+    padding-inline: 12px;
+  }
+  .report-overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .risk-counts div {
+    flex: 1;
+  }
+  .score-copy {
+    flex-basis: 10rem;
+  }
+  .input-tabs button {
+    height: auto;
+    min-height: 36px;
+  }
+  .scan-progress {
+    max-width: 100%;
+  }
 }
 @media (max-width: 520px) {
-  .contract-stat { padding: 12px; gap: 6px; align-content: flex-start; }
-  .contract-stat > :last-child { width: 100%; margin-left: 0; }
+  .contract-stat {
+    padding: 12px;
+    gap: 6px;
+    align-content: flex-start;
+  }
+  .contract-stat > :last-child {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .semantic-panel {
@@ -2061,8 +2360,12 @@ onMounted(refreshApiInfo)
   border-radius: 8px;
 }
 
-.semantic-item.high { border-left-color: var(--red); }
-.semantic-item.low { border-left-color: var(--primary); }
+.semantic-item.high {
+  border-left-color: var(--red);
+}
+.semantic-item.low {
+  border-left-color: var(--primary);
+}
 
 .semantic-item__top {
   display: flex;

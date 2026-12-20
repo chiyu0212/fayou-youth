@@ -25,27 +25,36 @@ const types = computed(() => ['全部类型', ...new Set(records.value.map((item
 const statuses = ['全部状态', '已生成', '已下载', '草稿', '已归档']
 const statusTone = { 已生成: 'green', 已下载: 'blue', 草稿: 'orange', 已归档: 'purple' }
 
-const filtered = computed(() => records.value.filter((record) => {
-  const term = keyword.value.trim().toLowerCase()
-  const matchTerm = !term || [record.name, record.id, record.type].join(' ').toLowerCase().includes(term)
-  const matchType = typeFilter.value === '全部类型' || record.type === typeFilter.value
-  const matchStatus = statusFilter.value === '全部状态' || record.status === statusFilter.value
-  return matchTerm && matchType && matchStatus
-}))
+const filtered = computed(() =>
+  records.value.filter((record) => {
+    const term = keyword.value.trim().toLowerCase()
+    const matchTerm = !term || [record.name, record.id, record.type].join(' ').toLowerCase().includes(term)
+    const matchType = typeFilter.value === '全部类型' || record.type === typeFilter.value
+    const matchStatus = statusFilter.value === '全部状态' || record.status === statusFilter.value
+    return matchTerm && matchType && matchStatus
+  })
+)
 
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 
-watch([keyword, typeFilter, statusFilter], () => { page.value = 1 })
-watch(() => filtered.value.length, (count) => {
-  page.value = Math.min(page.value, Math.max(1, Math.ceil(count / pageSize)))
+watch([keyword, typeFilter, statusFilter], () => {
+  page.value = 1
 })
+watch(
+  () => filtered.value.length,
+  (count) => {
+    page.value = Math.min(page.value, Math.max(1, Math.ceil(count / pageSize)))
+  }
+)
 
 const typeStats = computed(() => {
   const counts = {}
   records.value.forEach((record) => {
     counts[record.type] = (counts[record.type] || 0) + 1
   })
-  return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 4)
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
 })
 
 const stats = computed(() => ({
@@ -92,7 +101,8 @@ function downloadRecord(record) {
   const result = documentStore.markStatus(record.id, '已下载')
   userRecords.value = result.records
   storagePersistent.value = result.persisted
-  if (selectedRecord.value?.id === record.id) selectedRecord.value = userRecords.value.find((item) => item.id === record.id) || record
+  if (selectedRecord.value?.id === record.id)
+    selectedRecord.value = userRecords.value.find((item) => item.id === record.id) || record
   ElMessage.success('已导出可打印的 HTML 文件')
 }
 
@@ -131,8 +141,13 @@ function refreshList() {
 }
 
 function exportList() {
-  const lines = records.value.map((item) => [item.id, item.demo ? '示例' : '本机', item.name, item.type, item.time, item.status].join(' | '))
-  downloadText(`法佑青年 · 文书清单\n导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n\n${lines.join('\n')}`, '法佑青年-文书清单.txt')
+  const lines = records.value.map((item) =>
+    [item.id, item.demo ? '示例' : '本机', item.name, item.type, item.time, item.status].join(' | ')
+  )
+  downloadText(
+    `法佑青年 · 文书清单\n导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n\n${lines.join('\n')}`,
+    '法佑青年-文书清单.txt'
+  )
   ElMessage.success('已导出当前文书清单')
 }
 </script>
@@ -141,7 +156,11 @@ function exportList() {
   <div class="doc-records-page">
     <PageHeader
       title="文书生成记录"
-      :subtitle="storagePersistent ? '查看保存于当前浏览器的文书，可预览、下载、继续编辑或删除；示例记录仅用于界面演示' : '当前浏览器本地存储不可用，记录仅在本次页面会话保留；示例记录仅用于界面演示'"
+      :subtitle="
+        storagePersistent
+          ? '查看保存于当前浏览器的文书，可预览、下载、继续编辑或删除；示例记录仅用于界面演示'
+          : '当前浏览器本地存储不可用，记录仅在本次页面会话保留；示例记录仅用于界面演示'
+      "
       @refresh="refreshList"
     >
       <template #extra>
@@ -156,22 +175,44 @@ function exportList() {
 
     <section class="doc-record-stats">
       <div class="doc-record-stat">
-        <div class="stat-top"><span>本机保存</span><i><el-icon><Document /></el-icon></i></div>
+        <div class="stat-top">
+          <span>本机保存</span
+          ><i
+            ><el-icon><Document /></el-icon
+          ></i>
+        </div>
         <strong>{{ stats.total }}</strong>
-        <div class="stat-foot"><span>{{ storagePersistent ? '仅存于当前浏览器' : '仅本次页面会话' }}</span><em>本机</em></div>
+        <div class="stat-foot">
+          <span>{{ storagePersistent ? '仅存于当前浏览器' : '仅本次页面会话' }}</span><em>本机</em>
+        </div>
       </div>
       <div class="doc-record-stat">
-        <div class="stat-top"><span>已下载使用</span><i class="blue"><el-icon><Download /></el-icon></i></div>
+        <div class="stat-top">
+          <span>已下载使用</span
+          ><i class="blue"
+            ><el-icon><Download /></el-icon
+          ></i>
+        </div>
         <strong>{{ stats.downloaded }}</strong>
         <div class="stat-foot"><span>导出为可打印 HTML</span><em>本机</em></div>
       </div>
       <div class="doc-record-stat">
-        <div class="stat-top"><span>草稿待完善</span><i class="orange"><el-icon><EditPen /></el-icon></i></div>
+        <div class="stat-top">
+          <span>草稿待完善</span
+          ><i class="orange"
+            ><el-icon><EditPen /></el-icon
+          ></i>
+        </div>
         <strong>{{ stats.drafts }}</strong>
         <div class="stat-foot"><span>保存为草稿后计入</span><em class="orange-text">待处理</em></div>
       </div>
       <div class="doc-record-stat">
-        <div class="stat-top"><span>示例记录</span><i class="purple"><el-icon><MagicStick /></el-icon></i></div>
+        <div class="stat-top">
+          <span>示例记录</span
+          ><i class="purple"
+            ><el-icon><MagicStick /></el-icon
+          ></i>
+        </div>
         <strong>{{ stats.demos }}</strong>
         <div class="stat-foot"><span>仅展示字段，无正文</span><em>示例</em></div>
       </div>
@@ -180,7 +221,9 @@ function exportList() {
     <div class="toolbar">
       <div class="toolbar__left">
         <el-input v-model="keyword" placeholder="搜索文书名称或编号" clearable style="width: 250px">
-          <template #prefix><el-icon><Search /></el-icon></template>
+          <template #prefix
+            ><el-icon><Search /></el-icon
+          ></template>
         </el-input>
         <el-select v-model="typeFilter" style="width: 150px">
           <el-option v-for="item in types" :key="item" :label="item" :value="item" />
@@ -190,15 +233,22 @@ function exportList() {
         </el-select>
       </div>
       <div class="toolbar__right">
-        <span class="result-count">共 <b>{{ filtered.length }}</b> 份文书</span>
-        <button type="button" class="reset-btn" @click="resetFilters"><el-icon><RefreshLeft /></el-icon> 重置</button>
+        <span class="result-count"
+          >共 <b>{{ filtered.length }}</b> 份文书</span
+        >
+        <button type="button" class="reset-btn" @click="resetFilters">
+          <el-icon><RefreshLeft /></el-icon> 重置
+        </button>
       </div>
     </div>
 
     <section class="panel data-card doc-table-card">
       <div class="table-title">
         <div>
-          <div class="panel-head__title"><span class="panel-head__accent"></span><h3>全部文书</h3></div>
+          <div class="panel-head__title">
+            <span class="panel-head__accent"></span>
+            <h3>全部文书</h3>
+          </div>
           <p>本机保存 {{ userRecords.length }} 份 · 当前筛选结果 {{ filtered.length }} 份</p>
         </div>
         <div class="table-title__filters">
@@ -211,15 +261,22 @@ function exportList() {
         <el-table-column label="文书名称" min-width="260">
           <template #default="{ row }">
             <div class="doc-name">
-              <span class="doc-file"><el-icon><Document /></el-icon></span>
-              <div><strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong><small>{{ row.id }} · {{ row.version }}</small></div>
+              <span class="doc-file"
+                ><el-icon><Document /></el-icon
+              ></span>
+              <div>
+                <strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong
+                ><small>{{ row.id }} · {{ row.version }}</small>
+              </div>
             </div>
           </template>
         </el-table-column>
         <el-table-column prop="type" label="文书类型" width="135" />
         <el-table-column prop="time" label="生成时间" width="165" />
         <el-table-column label="状态" width="95">
-          <template #default="{ row }"><span class="dot-tag" :class="statusTone[row.status] || row.statusTone">{{ row.status }}</span></template>
+          <template #default="{ row }"
+            ><span class="dot-tag" :class="statusTone[row.status] || row.statusTone">{{ row.status }}</span></template
+          >
         </el-table-column>
         <el-table-column label="文件格式" width="90">
           <template #default><span class="file-format">TXT</span></template>
@@ -236,7 +293,14 @@ function exportList() {
       </el-table>
       <div class="table-pagination">
         <span>本机保存 {{ stats.total }} 份 · 已下载 {{ stats.downloaded }} 份 · 草稿 {{ stats.drafts }} 份</span>
-        <el-pagination v-model:current-page="page" :page-size="pageSize" :total="filtered.length" layout="prev, pager, next" background small />
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="filtered.length"
+          layout="prev, pager, next"
+          background
+          small
+        />
       </div>
     </section>
 
@@ -244,7 +308,10 @@ function exportList() {
       <section class="panel type-ranking">
         <div class="panel-head">
           <div>
-            <div class="panel-head__title"><span class="panel-head__accent"></span><h3>常用文书类型</h3></div>
+            <div class="panel-head__title">
+              <span class="panel-head__accent"></span>
+              <h3>常用文书类型</h3>
+            </div>
             <p>根据当前列表中的文书类型统计</p>
           </div>
           <el-button text size="small" @click="router.push('/document')">查看更多模板</el-button>
@@ -253,7 +320,9 @@ function exportList() {
           <div v-for="([type, count], index) in typeStats" :key="type" class="type-rank-item">
             <span class="rank-index" :class="`rank-${index + 1}`">{{ index + 1 }}</span>
             <div class="rank-copy">
-              <div><strong>{{ type }}</strong><span>{{ count }} 份</span></div>
+              <div>
+                <strong>{{ type }}</strong><span>{{ count }} 份</span>
+              </div>
               <div class="rank-bar"><i :style="{ width: `${(count / (typeStats[0]?.[1] || 1)) * 100}%` }"></i></div>
             </div>
             <button type="button" @click="router.push('/document')">使用模板</button>
@@ -268,8 +337,13 @@ function exportList() {
         <div class="doc-tip__copy">
           <span class="tag green">文书小贴士</span>
           <h3>提交前，再核对一次事实与证据</h3>
-          <p>文书中的时间、金额、主体名称应与证据材料保持一致。签名和日期需要手写，附件建议按“证据名称 + 证明目的”进行编号。</p>
-          <button type="button" @click="router.push('/knowledge')">查看普法知识 <el-icon><Right /></el-icon></button>
+          <p>
+            文书中的时间、金额、主体名称应与证据材料保持一致。签名和日期需要手写，附件建议按“证据名称 +
+            证明目的”进行编号。
+          </p>
+          <button type="button" @click="router.push('/knowledge')">
+            查看普法知识 <el-icon><Right /></el-icon>
+          </button>
         </div>
       </section>
     </div>
@@ -277,8 +351,13 @@ function exportList() {
     <el-dialog v-model="previewVisible" title="文书预览" width="720px">
       <div v-if="selectedRecord" class="doc-preview-dialog">
         <div class="preview-head">
-          <div class="preview-brand"><span>法</span><div><strong>法佑青年 · 法律文书</strong><small>FAYOU YOUTH LEGAL DOCUMENT</small></div></div>
-          <span class="tag" :class="statusTone[selectedRecord.status] || 'green'">{{ selectedRecord.status }}<template v-if="selectedRecord.demo"> · 示例</template></span>
+          <div class="preview-brand">
+            <span>法</span>
+            <div><strong>法佑青年 · 法律文书</strong><small>FAYOU YOUTH LEGAL DOCUMENT</small></div>
+          </div>
+          <span class="tag" :class="statusTone[selectedRecord.status] || 'green'"
+            >{{ selectedRecord.status }}<template v-if="selectedRecord.demo"> · 示例</template></span
+          >
         </div>
         <div class="preview-meta">
           <span>{{ selectedRecord.id }}</span>
@@ -292,7 +371,9 @@ function exportList() {
       <template #footer>
         <el-button size="small" @click="previewVisible = false">关闭</el-button>
         <template v-if="selectedRecord && !selectedRecord.demo">
-          <el-button size="small" @click="downloadRecord(selectedRecord)"><el-icon><Download /></el-icon> 下载文书</el-button>
+          <el-button size="small" @click="downloadRecord(selectedRecord)"
+            ><el-icon><Download /></el-icon> 下载文书</el-button
+          >
           <el-button size="small" type="primary" @click="editRecord(selectedRecord)">继续编辑</el-button>
         </template>
       </template>
@@ -353,9 +434,18 @@ function exportList() {
   border-radius: 7px;
 }
 
-.stat-top i.blue { color: var(--blue); background: var(--blue-soft); }
-.stat-top i.orange { color: var(--orange); background: var(--orange-soft); }
-.stat-top i.purple { color: var(--purple); background: var(--purple-soft); }
+.stat-top i.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.stat-top i.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.stat-top i.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
 
 .doc-record-stat > strong {
   display: block;
@@ -447,8 +537,12 @@ function exportList() {
   border-radius: 50%;
 }
 
-.dot.green { background: var(--primary); }
-.dot.orange { background: var(--orange); }
+.dot.green {
+  background: var(--primary);
+}
+.dot.orange {
+  background: var(--orange);
+}
 
 .doc-name {
   display: flex;
@@ -546,9 +640,18 @@ function exportList() {
   border-radius: 5px;
 }
 
-.rank-index.rank-1 { color: #b57b07; background: #fff7e6; }
-.rank-index.rank-2 { color: #60758f; background: #f1f5fa; }
-.rank-index.rank-3 { color: #9a7253; background: #fbf3ed; }
+.rank-index.rank-1 {
+  color: #b57b07;
+  background: #fff7e6;
+}
+.rank-index.rank-2 {
+  color: #60758f;
+  background: #f1f5fa;
+}
+.rank-index.rank-3 {
+  color: #9a7253;
+  background: #fbf3ed;
+}
 
 .rank-copy {
   flex: 1;
@@ -631,7 +734,10 @@ function exportList() {
   content: '';
   background: #d8eae0;
   border-radius: 2px;
-  box-shadow: 0 8px 0 #e5f0ea, 0 16px 0 #e5f0ea, 0 24px 0 #e5f0ea;
+  box-shadow:
+    0 8px 0 #e5f0ea,
+    0 16px 0 #e5f0ea,
+    0 24px 0 #e5f0ea;
 }
 
 .doc-tip__art span {
@@ -643,8 +749,13 @@ function exportList() {
   border-radius: 50%;
 }
 
-.doc-tip__art span:first-of-type { top: -8px; }
-.doc-tip__art span:last-of-type { bottom: -11px; left: -12px; }
+.doc-tip__art span:first-of-type {
+  top: -8px;
+}
+.doc-tip__art span:last-of-type {
+  bottom: -11px;
+  left: -12px;
+}
 
 .doc-tip__copy {
   display: flex;
@@ -802,9 +913,19 @@ function exportList() {
   }
 }
 
-.stat-foot, .table-title__filters, .preview-meta, .preview-head { flex-wrap: wrap; gap: 6px; }
+.stat-foot,
+.table-title__filters,
+.preview-meta,
+.preview-head {
+  flex-wrap: wrap;
+  gap: 6px;
+}
 @media (max-width: 600px) {
-  .doc-tip__art { display: none; }
-  .doc-preview-dialog { padding: 14px; }
+  .doc-tip__art {
+    display: none;
+  }
+  .doc-preview-dialog {
+    padding: 14px;
+  }
 }
 </style>

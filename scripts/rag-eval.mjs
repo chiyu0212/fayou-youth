@@ -36,19 +36,14 @@ async function evaluate(expand, withCases) {
     const started = performance.now()
     let retrieval
     let caseSources = []
-    let evidence
-    let local
+    let local = null
     if (withCases) {
       const pipeline = runRetrieval(item.query, { topK: 5, caseTopK: 3 })
       retrieval = pipeline.knowledge
       caseSources = pipeline.caseSources
-      evidence = pipeline.evidence
       local = buildLocalPipelineAnswer(pipeline)
     } else {
       retrieval = retrieveKnowledge(item.query, knowledgeArticles, { topK: 5, expand })
-      caseSources = []
-      evidence = { status: 'unassessed' }
-      local = null
     }
     latencies.push(Math.max(0, performance.now() - started))
     knowledgeRanks.push(rankOf(retrieval.sources, (source) => source.articleId === item.expectedArticleId))
@@ -76,7 +71,12 @@ async function evaluate(expand, withCases) {
       const local = buildLocalPipelineAnswer(pipeline)
       const ok = pipeline.evidence.status === 'insufficient' && local.citations.length === 0
       if (ok) noAnswerRefused += 1
-      noAnswerDetails.push({ query, status: pipeline.evidence.status, sources: pipeline.knowledge.sources.length, cases: pipeline.caseSources.length })
+      noAnswerDetails.push({
+        query,
+        status: pipeline.evidence.status,
+        sources: pipeline.knowledge.sources.length,
+        cases: pipeline.caseSources.length
+      })
     } else {
       const retrieval = retrieveKnowledge(query, knowledgeArticles, { topK: 5, expand })
       const ok = retrieval.sources.length === 0
@@ -102,7 +102,13 @@ async function evaluate(expand, withCases) {
     knowledgeHitAt3: summarizeRanks(knowledgeRanks, 3),
     knowledgeHitAt1: summarizeRanks(knowledgeRanks, 1),
     caseHit: withCases ? { ...summarizeRanks(caseRanks, 3), labeled: caseLabeled } : null,
-    citationStructure: withCases ? { checked: cases.length, consistent: structureOk, inconsistent: citationChecks.filter((item) => !item.citationsMatch || !item.contentIncluded) } : null,
+    citationStructure: withCases
+      ? {
+          checked: cases.length,
+          consistent: structureOk,
+          inconsistent: citationChecks.filter((item) => !item.citationsMatch || !item.contentIncluded)
+        }
+      : null,
     refusal: { total: noAnswerQueries.length, refused: noAnswerRefused, details: noAnswerDetails },
     followUp: withCases ? { total: followUpQueries.length, handled: followUpHandled, details: followUpDetails } : null,
     latencyMs: {
@@ -114,12 +120,22 @@ async function evaluate(expand, withCases) {
 
 const baseline = await evaluate(false, false)
 const optimized = await evaluate(true, true)
-console.log(JSON.stringify({
-  note: '本地开发回归集结果，仅反映当前自建标注与本地 BM25 流程；不代表在线大模型效果，也不构成独立测试集准确率。',
-  dataset: { supportedQueries: cases.length, noAnswerQueries: noAnswerQueries.length, followUpQueries: followUpQueries.length },
-  baseline,
-  optimized
-}, null, 2))
+console.log(
+  JSON.stringify(
+    {
+      note: '本地开发回归集结果，仅反映当前自建标注与本地 BM25 流程；不代表在线大模型效果，也不构成独立测试集准确率。',
+      dataset: {
+        supportedQueries: cases.length,
+        noAnswerQueries: noAnswerQueries.length,
+        followUpQueries: followUpQueries.length
+      },
+      baseline,
+      optimized
+    },
+    null,
+    2
+  )
+)
 
 if (optimized.citationStructure.consistent !== cases.length) {
   console.error('引用结构一致性检查未通过')

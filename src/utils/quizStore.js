@@ -6,9 +6,10 @@ function cleanText(value, maxLength) {
 }
 
 function sanitizeWrong(item) {
-  const cleanList = (list, max) => Array.isArray(list)
-    ? [...new Set(list.map((value) => cleanText(String(value), 4)).filter(Boolean))].slice(0, max)
-    : []
+  const cleanList = (list, max) =>
+    Array.isArray(list)
+      ? [...new Set(list.map((value) => cleanText(String(value), 4)).filter(Boolean))].slice(0, max)
+      : []
   return {
     questionId: Number(item?.questionId) || 0,
     selected: cleanList(item?.selected, 8),

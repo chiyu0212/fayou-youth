@@ -1,8 +1,18 @@
 import { CIVIL_CODE_SOURCE, civilCodeArticles } from '../data/civilCode.js'
 
 const CN_DIGITS = {
-  零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4,
-  五: 5, 六: 6, 七: 7, 八: 8, 九: 9
+  零: 0,
+  〇: 0,
+  一: 1,
+  二: 2,
+  两: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9
 }
 const CN_UNITS = { 十: 10, 百: 100, 千: 1000 }
 const ARTICLE_NUMBER_PATTERN = /第\s*(\d{1,4}|[零〇一二两三四五六七八九十百千]+)\s*条/g

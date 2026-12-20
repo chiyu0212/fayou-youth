@@ -16,6 +16,12 @@ const storagePersistent = ref(contractStore.isPersistent())
 const keyword = ref('')
 const levelFilter = ref('全部风险等级')
 const page = ref(1)
+
+function resetFilters() {
+  keyword.value = ''
+  levelFilter.value = '全部风险等级'
+  page.value = 1
+}
 const pageSize = 8
 const reportVisible = ref(false)
 const selectedRecord = ref(null)
@@ -34,7 +40,9 @@ const filtered = computed(() => {
   })
 })
 
-watch([keyword, levelFilter], () => { page.value = 1 })
+watch([keyword, levelFilter], () => {
+  page.value = 1
+})
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize, page.value * pageSize))
 
 const stats = computed(() => {
@@ -48,7 +56,10 @@ const stats = computed(() => {
     exported: real.filter((item) => item.status === '已导出').length,
     withHigh: real.filter((item) => item.high > 0).length,
     demos: demoRecords.length,
-    risks, high, medium, low,
+    risks,
+    high,
+    medium,
+    low,
     averageRisks: real.length ? (risks / real.length).toFixed(1) : '0.0'
   }
 })
@@ -56,9 +67,24 @@ const stats = computed(() => {
 const riskDistribution = computed(() => {
   const total = Math.max(1, stats.value.risks)
   return [
-    { label: '高风险', value: Number(((stats.value.high / total) * 100).toFixed(1)), count: stats.value.high, tone: 'red' },
-    { label: '中风险', value: Number(((stats.value.medium / total) * 100).toFixed(1)), count: stats.value.medium, tone: 'orange' },
-    { label: '低风险', value: Number(((stats.value.low / total) * 100).toFixed(1)), count: stats.value.low, tone: 'blue' }
+    {
+      label: '高风险',
+      value: Number(((stats.value.high / total) * 100).toFixed(1)),
+      count: stats.value.high,
+      tone: 'red'
+    },
+    {
+      label: '中风险',
+      value: Number(((stats.value.medium / total) * 100).toFixed(1)),
+      count: stats.value.medium,
+      tone: 'orange'
+    },
+    {
+      label: '低风险',
+      value: Number(((stats.value.low / total) * 100).toFixed(1)),
+      count: stats.value.low,
+      tone: 'blue'
+    }
   ]
 })
 
@@ -66,7 +92,9 @@ const conclusionText = computed(() => {
   const record = selectedRecord.value
   if (!record) return ''
   if (record.demo) return '示例记录仅用于展示列表与报告字段结构，未保存当次命中条款与原文定位，不代表真实审查结论。'
-  const llmNote = record.llmFindings?.length ? `另有 ${record.llmFindings.length} 项大模型语义补充提示（单独标注、需人工核对，未计入评分）。` : ''
+  const llmNote = record.llmFindings?.length
+    ? `另有 ${record.llmFindings.length} 项大模型语义补充提示（单独标注、需人工核对，未计入评分）。`
+    : ''
   if (!record.risks) return `本次本地规则扫描未命中已配置的风险条款，仍建议人工复核合同全文。${llmNote}`
   return `本次本地规则扫描命中 ${record.risks} 项风险（高 ${record.high} / 中 ${record.medium} / 低 ${record.low}），启发式评分 ${record.score} 分。建议按命中明细逐条核对原文并修改后再签署；评分是规则权重计算结果，不代表经司法验证的准确率。${llmNote}`
 })
@@ -123,15 +151,17 @@ async function deleteRecord(record) {
 }
 
 function exportAll() {
-  const lines = filtered.value.map((record) => [
-    record.id,
-    record.demo ? '示例' : '本机',
-    record.name,
-    record.time,
-    `风险 ${record.risks} 项`,
-    `评分 ${record.score}`,
-    record.status
-  ].join(' | '))
+  const lines = filtered.value.map((record) =>
+    [
+      record.id,
+      record.demo ? '示例' : '本机',
+      record.name,
+      record.time,
+      `风险 ${record.risks} 项`,
+      `评分 ${record.score}`,
+      record.status
+    ].join(' | ')
+  )
   const content = `法佑青年 · 合同审查记录清单\n导出时间：${new Date().toLocaleString('zh-CN', { hour12: false })}\n本机记录 ${stats.value.total} 份 · 示例 ${stats.value.demos} 份\n\n${lines.join('\n')}`
   downloadText(content, '法佑青年-合同审查记录清单.txt')
   ElMessage.success('当前筛选结果已导出为清单')
@@ -142,7 +172,11 @@ function exportAll() {
   <div class="contract-records-page">
     <PageHeader
       title="合同审查记录"
-      :subtitle="storagePersistent ? '查看保存在当前浏览器的合同审查记录，可预览命中明细、导出或删除；带“示例”标记的是演示数据' : '当前浏览器本地存储不可用，记录仅在本次页面会话保留；带“示例”标记的是演示数据'"
+      :subtitle="
+        storagePersistent
+          ? '查看保存在当前浏览器的合同审查记录，可预览命中明细、导出或删除；带“示例”标记的是演示数据'
+          : '当前浏览器本地存储不可用，记录仅在本次页面会话保留；带“示例”标记的是演示数据'
+      "
       @refresh="refreshRecords"
     >
       <template #extra>
@@ -157,42 +191,80 @@ function exportAll() {
 
     <section class="contract-record-stats">
       <div class="contract-record-stat">
-        <div class="stat-icon green"><el-icon><DocumentChecked /></el-icon></div>
-        <div><span>本机审查记录</span><strong>{{ stats.total }}<small>份</small></strong><em>{{ storagePersistent ? '仅存当前浏览器' : '仅本次会话' }}</em></div>
+        <div class="stat-icon green">
+          <el-icon><DocumentChecked /></el-icon>
+        </div>
+        <div>
+          <span>本机审查记录</span><strong>{{ stats.total }}<small>份</small></strong
+          ><em>{{ storagePersistent ? '仅存当前浏览器' : '仅本次会话' }}</em>
+        </div>
       </div>
       <div class="contract-record-stat">
-        <div class="stat-icon red"><el-icon><WarningFilled /></el-icon></div>
-        <div><span>本机命中风险</span><strong>{{ stats.risks }}<small>项</small></strong><em class="red-text">高风险 {{ stats.high }} 项</em></div>
+        <div class="stat-icon red">
+          <el-icon><WarningFilled /></el-icon>
+        </div>
+        <div>
+          <span>本机命中风险</span><strong>{{ stats.risks }}<small>项</small></strong
+          ><em class="red-text">高风险 {{ stats.high }} 项</em>
+        </div>
       </div>
       <div class="contract-record-stat">
-        <div class="stat-icon orange"><el-icon><DataAnalysis /></el-icon></div>
-        <div><span>平均每份风险</span><strong>{{ stats.averageRisks }}<small>项</small></strong><em>按本机记录计算</em></div>
+        <div class="stat-icon orange">
+          <el-icon><DataAnalysis /></el-icon>
+        </div>
+        <div>
+          <span>平均每份风险</span><strong>{{ stats.averageRisks }}<small>项</small></strong
+          ><em>按本机记录计算</em>
+        </div>
       </div>
       <div class="contract-record-stat">
-        <div class="stat-icon blue"><el-icon><CircleCheck /></el-icon></div>
-        <div><span>本地合同规则数</span><strong>{{ contractRules.length }}<small>条</small></strong><em>已导出 {{ stats.exported }} 份</em></div>
+        <div class="stat-icon blue">
+          <el-icon><CircleCheck /></el-icon>
+        </div>
+        <div>
+          <span>本地合同规则数</span><strong>{{ contractRules.length }}<small>条</small></strong
+          ><em>已导出 {{ stats.exported }} 份</em>
+        </div>
       </div>
     </section>
 
     <section class="risk-overview-strip">
-      <div class="risk-overview-icon"><el-icon><Umbrella /></el-icon></div>
+      <div class="risk-overview-icon">
+        <el-icon><Umbrella /></el-icon>
+      </div>
       <div class="risk-overview-copy">
         <strong>合同安全概览</strong>
-        <span v-if="stats.total">本机共保存 {{ stats.total }} 份审查记录，其中 {{ stats.withHigh }} 份包含高风险条款；统计范围仅限本机记录。</span>
+        <span v-if="stats.total"
+          >本机共保存 {{ stats.total }} 份审查记录，其中
+          {{ stats.withHigh }} 份包含高风险条款；统计范围仅限本机记录。</span
+        >
         <span v-else>当前浏览器还没有保存审查记录；在“合同 / 协议规则审查”页执行一次审查后，这里会显示本机统计。</span>
       </div>
       <div class="risk-overview-bars">
-        <div><span>高风险</span><i><b :style="{ width: barWidth(stats.high / Math.max(1, stats.total) * 100) }"></b></i><em>{{ stats.high }}</em></div>
-        <div><span>中风险</span><i><b :style="{ width: barWidth(stats.medium / Math.max(1, stats.total) * 100) }"></b></i><em>{{ stats.medium }}</em></div>
-        <div><span>低风险</span><i><b :style="{ width: barWidth(stats.low / Math.max(1, stats.total) * 100) }"></b></i><em>{{ stats.low }}</em></div>
+        <div>
+          <span>高风险</span><i><b :style="{ width: barWidth((stats.high / Math.max(1, stats.total)) * 100) }"></b></i
+          ><em>{{ stats.high }}</em>
+        </div>
+        <div>
+          <span>中风险</span><i><b :style="{ width: barWidth((stats.medium / Math.max(1, stats.total)) * 100) }"></b></i
+          ><em>{{ stats.medium }}</em>
+        </div>
+        <div>
+          <span>低风险</span><i><b :style="{ width: barWidth((stats.low / Math.max(1, stats.total)) * 100) }"></b></i
+          ><em>{{ stats.low }}</em>
+        </div>
       </div>
-      <button type="button" @click="router.push('/contract')">继续审查 <el-icon><Right /></el-icon></button>
+      <button type="button" @click="router.push('/contract')">
+        继续审查 <el-icon><Right /></el-icon>
+      </button>
     </section>
 
     <div class="toolbar">
       <div class="toolbar__left">
         <el-input v-model="keyword" placeholder="搜索合同名称或编号" clearable style="width: 250px">
-          <template #prefix><el-icon><Search /></el-icon></template>
+          <template #prefix
+            ><el-icon><Search /></el-icon
+          ></template>
         </el-input>
         <el-select v-model="levelFilter" style="width: 145px">
           <el-option label="全部风险等级" value="全部风险等级" />
@@ -202,15 +274,22 @@ function exportAll() {
         </el-select>
       </div>
       <div class="toolbar__right">
-        <span class="result-count">当前筛选 <b>{{ filtered.length }}</b> 份（本机 {{ stats.total }} · 示例 {{ stats.demos }}）</span>
-        <button type="button" class="reset-btn" @click="keyword = ''; levelFilter = '全部风险等级'; page = 1"><el-icon><RefreshLeft /></el-icon> 重置</button>
+        <span class="result-count"
+          >当前筛选 <b>{{ filtered.length }}</b> 份（本机 {{ stats.total }} · 示例 {{ stats.demos }}）</span
+        >
+        <button type="button" class="reset-btn" @click="resetFilters">
+          <el-icon><RefreshLeft /></el-icon> 重置
+        </button>
       </div>
     </div>
 
     <section class="panel data-card contract-table-card">
       <div class="table-title">
         <div>
-          <div class="panel-head__title"><span class="panel-head__accent"></span><h3>审查记录列表</h3></div>
+          <div class="panel-head__title">
+            <span class="panel-head__accent"></span>
+            <h3>审查记录列表</h3>
+          </div>
           <p>本机记录保留命中明细；示例记录仅用于展示字段结构</p>
         </div>
         <div class="legend">
@@ -224,8 +303,13 @@ function exportAll() {
         <el-table-column label="合同名称" min-width="255">
           <template #default="{ row }">
             <div class="contract-name">
-              <span class="contract-icon" :class="row.high > 0 ? 'red' : 'green'"><el-icon><Document /></el-icon></span>
-              <div><strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong><small>{{ row.id }} · {{ row.ruleVersion || '示例数据' }}</small></div>
+              <span class="contract-icon" :class="row.high > 0 ? 'red' : 'green'"
+                ><el-icon><Document /></el-icon
+              ></span>
+              <div>
+                <strong>{{ row.name }} <span v-if="row.demo" class="tag orange demo-tag">示例</span></strong
+                ><small>{{ row.id }} · {{ row.ruleVersion || '示例数据' }}</small>
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -234,7 +318,10 @@ function exportAll() {
           <template #default="{ row }">
             <div class="risk-breakdown">
               <strong>{{ row.risks }}</strong>
-              <span><i class="high"></i>{{ row.high }} <i class="medium"></i>{{ row.medium }} <i class="low"></i>{{ row.low }}</span>
+              <span
+                ><i class="high"></i>{{ row.high }} <i class="medium"></i>{{ row.medium }} <i class="low"></i
+                >{{ row.low }}</span
+              >
             </div>
           </template>
         </el-table-column>
@@ -267,7 +354,14 @@ function exportAll() {
       </el-table>
       <div class="table-pagination">
         <span>本机记录保存在当前浏览器 localStorage；合同审查使用本地规则，不调用大模型</span>
-        <el-pagination v-model:current-page="page" :page-size="pageSize" :total="filtered.length" layout="prev, pager, next" background small />
+        <el-pagination
+          v-model:current-page="page"
+          :page-size="pageSize"
+          :total="filtered.length"
+          layout="prev, pager, next"
+          background
+          small
+        />
       </div>
     </section>
 
@@ -275,16 +369,23 @@ function exportAll() {
       <section class="panel risk-distribution">
         <div class="panel-head">
           <div>
-            <div class="panel-head__title"><span class="panel-head__accent"></span><h3>风险类型分布</h3></div>
+            <div class="panel-head__title">
+              <span class="panel-head__accent"></span>
+              <h3>风险类型分布</h3>
+            </div>
             <p>仅统计本机保存的审查记录中的命中风险；示例记录不计入</p>
           </div>
           <span class="sample-note">本机样本 {{ stats.total }} 份</span>
         </div>
         <div class="distribution-list">
           <div v-for="item in riskDistribution" :key="item.label" class="distribution-row">
-            <span class="distribution-index" :class="item.tone"><el-icon><Warning /></el-icon></span>
+            <span class="distribution-index" :class="item.tone"
+              ><el-icon><Warning /></el-icon
+            ></span>
             <div class="distribution-copy">
-              <div><strong>{{ item.label }}</strong><span>{{ item.count }} 项 · {{ item.value }}%</span></div>
+              <div>
+                <strong>{{ item.label }}</strong><span>{{ item.count }} 项 · {{ item.value }}%</span>
+              </div>
               <div class="distribution-bar"><i :class="item.tone" :style="{ width: barWidth(item.value) }"></i></div>
             </div>
           </div>
@@ -293,33 +394,57 @@ function exportAll() {
 
       <section class="panel review-tip-panel">
         <div class="review-tip-head">
-          <div class="review-tip-icon"><el-icon><Opportunity /></el-icon></div>
+          <div class="review-tip-icon">
+            <el-icon><Opportunity /></el-icon>
+          </div>
           <span class="tag orange">本周审查提示</span>
         </div>
         <h3>签字前，务必确认“押金”和“维修”</h3>
         <p>押金不是房东的保证金，扣除必须与明确损失对应并保留凭证。房屋主体和自然损耗维修责任通常应由出租方承担。</p>
-        <div class="tip-law"><el-icon><ScaleToOriginal /></el-icon><span>《民法典》第七百一十条 · 第七百一十二条</span></div>
-        <button type="button" @click="router.push('/contract')">重新审查一份合同 <el-icon><Right /></el-icon></button>
+        <div class="tip-law">
+          <el-icon><ScaleToOriginal /></el-icon><span>《民法典》第七百一十条 · 第七百一十二条</span>
+        </div>
+        <button type="button" @click="router.push('/contract')">
+          重新审查一份合同 <el-icon><Right /></el-icon>
+        </button>
       </section>
     </div>
 
     <el-dialog v-model="reportVisible" title="合同审查报告详情" width="740px">
       <div v-if="selectedRecord" class="record-report">
         <div class="record-report__cover">
-          <div class="report-icon"><el-icon><DocumentChecked /></el-icon></div>
-          <div><h3>{{ selectedRecord.name }}</h3><p>{{ selectedRecord.id }} · {{ selectedRecord.time }}</p></div>
+          <div class="report-icon">
+            <el-icon><DocumentChecked /></el-icon>
+          </div>
+          <div>
+            <h3>{{ selectedRecord.name }}</h3>
+            <p>{{ selectedRecord.id }} · {{ selectedRecord.time }}</p>
+          </div>
           <span class="report-score">{{ selectedRecord.score }}<small>分</small></span>
         </div>
         <div class="record-report__stats">
-          <div><span>风险总数</span><strong>{{ selectedRecord.risks }}</strong></div>
-          <div class="high"><span>高风险</span><strong>{{ selectedRecord.high }}</strong></div>
-          <div class="medium"><span>中风险</span><strong>{{ selectedRecord.medium }}</strong></div>
-          <div class="low"><span>低风险</span><strong>{{ selectedRecord.low }}</strong></div>
+          <div>
+            <span>风险总数</span><strong>{{ selectedRecord.risks }}</strong>
+          </div>
+          <div class="high">
+            <span>高风险</span><strong>{{ selectedRecord.high }}</strong>
+          </div>
+          <div class="medium">
+            <span>中风险</span><strong>{{ selectedRecord.medium }}</strong>
+          </div>
+          <div class="low">
+            <span>低风险</span><strong>{{ selectedRecord.low }}</strong>
+          </div>
         </div>
         <div class="report-block">
           <h4><span>01</span> 命中风险明细</h4>
           <template v-if="selectedRecord.findings?.length">
-            <div v-for="item in selectedRecord.findings" :key="`${item.ruleId}-${item.id}`" class="report-risk-item" :class="item.level">
+            <div
+              v-for="item in selectedRecord.findings"
+              :key="`${item.ruleId}-${item.id}`"
+              class="report-risk-item"
+              :class="item.level"
+            >
               <span class="risk-tag">{{ item.levelText }}</span>
               <div>
                 <strong>{{ item.title }}</strong>
@@ -329,11 +454,18 @@ function exportAll() {
               </div>
             </div>
           </template>
-          <p v-else class="report-conclusion">该记录未保存逐条命中明细。请前往“合同 / 协议规则审查”页执行一次新的规则审查。</p>
+          <p v-else class="report-conclusion">
+            该记录未保存逐条命中明细。请前往“合同 / 协议规则审查”页执行一次新的规则审查。
+          </p>
         </div>
         <div v-if="selectedRecord.llmFindings?.length" class="report-block">
           <h4><span>02</span> 大模型语义补充（模型生成，需人工核对）</h4>
-          <div v-for="item in selectedRecord.llmFindings" :key="`llm-${item.id}`" class="report-risk-item" :class="item.level">
+          <div
+            v-for="item in selectedRecord.llmFindings"
+            :key="`llm-${item.id}`"
+            class="report-risk-item"
+            :class="item.level"
+          >
             <span class="risk-tag">模型提示</span>
             <div>
               <strong>{{ item.title }}</strong>
@@ -344,18 +476,26 @@ function exportAll() {
             </div>
           </div>
           <p v-if="selectedRecord.llmMeta?.model" class="report-conclusion">
-            模型来源：{{ selectedRecord.llmMeta.provider }} / {{ selectedRecord.llmMeta.model }} · {{ selectedRecord.llmMeta.time }}；以上内容由外部模型补充生成，未经规则或律师核验，且不计入规则风险统计。
+            模型来源：{{ selectedRecord.llmMeta.provider }} / {{ selectedRecord.llmMeta.model }} ·
+            {{ selectedRecord.llmMeta.time }}；以上内容由外部模型补充生成，未经规则或律师核验，且不计入规则风险统计。
           </p>
         </div>
         <div class="report-block">
-          <h4><span>{{ selectedRecord.llmFindings?.length ? '03' : '02' }}</span> 审查结论</h4>
+          <h4>
+            <span>{{ selectedRecord.llmFindings?.length ? '03' : '02' }}</span> 审查结论
+          </h4>
           <p class="report-conclusion">{{ conclusionText }}</p>
         </div>
-        <div class="report-note"><el-icon><InfoFilled /></el-icon> 审查结果由本地规则生成，风险分是规则权重计算值而非准确率；记录不保存合同原文，仅供普法参考，重大合同建议咨询专业律师。</div>
+        <div class="report-note">
+          <el-icon><InfoFilled /></el-icon>
+          审查结果由本地规则生成，风险分是规则权重计算值而非准确率；记录不保存合同原文，仅供普法参考，重大合同建议咨询专业律师。
+        </div>
       </div>
       <template #footer>
         <el-button size="small" @click="reportVisible = false">关闭</el-button>
-        <el-button size="small" type="primary" :disabled="selectedRecord?.demo" @click="exportReport(selectedRecord)"><el-icon><Download /></el-icon> 导出完整报告</el-button>
+        <el-button size="small" type="primary" :disabled="selectedRecord?.demo" @click="exportReport(selectedRecord)"
+          ><el-icon><Download /></el-icon> 导出完整报告</el-button
+        >
       </template>
     </el-dialog>
   </div>
@@ -407,10 +547,22 @@ function exportAll() {
   border-radius: 9px;
 }
 
-.stat-icon.green { color: var(--primary); background: var(--primary-soft); }
-.stat-icon.red { color: var(--red); background: var(--red-soft); }
-.stat-icon.orange { color: var(--orange); background: var(--orange-soft); }
-.stat-icon.blue { color: var(--blue); background: var(--blue-soft); }
+.stat-icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.stat-icon.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.stat-icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.stat-icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
 
 .contract-record-stat > div:nth-child(2) {
   display: flex;
@@ -513,8 +665,12 @@ function exportAll() {
   border-radius: 3px;
 }
 
-.risk-overview-bars div:nth-child(2) b { background: var(--orange); }
-.risk-overview-bars div:nth-child(3) b { background: var(--primary); }
+.risk-overview-bars div:nth-child(2) b {
+  background: var(--orange);
+}
+.risk-overview-bars div:nth-child(3) b {
+  background: var(--primary);
+}
 
 .risk-overview-bars em {
   color: #5e4d49;
@@ -590,11 +746,17 @@ function exportAll() {
 }
 
 .legend i.high,
-.risk-breakdown i.high { background: var(--red); }
+.risk-breakdown i.high {
+  background: var(--red);
+}
 .legend i.medium,
-.risk-breakdown i.medium { background: var(--orange); }
+.risk-breakdown i.medium {
+  background: var(--orange);
+}
 .legend i.low,
-.risk-breakdown i.low { background: var(--primary); }
+.risk-breakdown i.low {
+  background: var(--primary);
+}
 
 .contract-name {
   display: flex;
@@ -683,9 +845,15 @@ function exportAll() {
   font-style: normal;
 }
 
-.score-cell em.low { color: var(--red); }
-.score-cell em.mid { color: var(--orange); }
-.score-cell em.good { color: var(--primary); }
+.score-cell em.low {
+  color: var(--red);
+}
+.score-cell em.mid {
+  color: var(--orange);
+}
+.score-cell em.good {
+  color: var(--primary);
+}
 
 .row-actions {
   display: flex;
@@ -742,11 +910,26 @@ function exportAll() {
   border-radius: 6px;
 }
 
-.distribution-index.red { color: var(--red); background: var(--red-soft); }
-.distribution-index.orange { color: var(--orange); background: var(--orange-soft); }
-.distribution-index.blue { color: var(--blue); background: var(--blue-soft); }
-.distribution-index.purple { color: var(--purple); background: var(--purple-soft); }
-.distribution-index.green { color: var(--primary); background: var(--primary-soft); }
+.distribution-index.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.distribution-index.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.distribution-index.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.distribution-index.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
+.distribution-index.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
 
 .distribution-copy {
   flex: 1;
@@ -782,11 +965,21 @@ function exportAll() {
   border-radius: 3px;
 }
 
-.distribution-bar i.red { background: linear-gradient(90deg, #f5afa9, var(--red)); }
-.distribution-bar i.orange { background: linear-gradient(90deg, #f3d08b, var(--orange)); }
-.distribution-bar i.blue { background: linear-gradient(90deg, #9dbcf1, var(--blue)); }
-.distribution-bar i.purple { background: linear-gradient(90deg, #bdb4f0, var(--purple)); }
-.distribution-bar i.green { background: linear-gradient(90deg, #93d9ba, var(--primary)); }
+.distribution-bar i.red {
+  background: linear-gradient(90deg, #f5afa9, var(--red));
+}
+.distribution-bar i.orange {
+  background: linear-gradient(90deg, #f3d08b, var(--orange));
+}
+.distribution-bar i.blue {
+  background: linear-gradient(90deg, #9dbcf1, var(--blue));
+}
+.distribution-bar i.purple {
+  background: linear-gradient(90deg, #bdb4f0, var(--purple));
+}
+.distribution-bar i.green {
+  background: linear-gradient(90deg, #93d9ba, var(--primary));
+}
 
 .review-tip-panel {
   position: relative;
@@ -939,9 +1132,15 @@ function exportAll() {
   font-size: var(--text-metric);
 }
 
-.record-report__stats .high strong { color: var(--red); }
-.record-report__stats .medium strong { color: var(--orange); }
-.record-report__stats .low strong { color: var(--primary); }
+.record-report__stats .high strong {
+  color: var(--red);
+}
+.record-report__stats .medium strong {
+  color: var(--orange);
+}
+.record-report__stats .low strong {
+  color: var(--primary);
+}
 
 .report-block {
   margin-top: 14px;
@@ -1061,13 +1260,29 @@ function exportAll() {
   }
 }
 
-.risk-overview-strip, .legend, .record-report__cover, .report-risk-item { flex-wrap: wrap; row-gap: 8px; }
-.risk-overview-copy { flex-basis: 16rem; }
+.risk-overview-strip,
+.legend,
+.record-report__cover,
+.report-risk-item {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.risk-overview-copy {
+  flex-basis: 16rem;
+}
 @media (max-width: 700px) {
-  .record-report__stats { grid-template-columns: repeat(2, 1fr); }
+  .record-report__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 @media (max-width: 520px) {
-  .contract-record-stat { padding: 12px; gap: 6px; align-content: flex-start; }
-  .contract-record-stat > div:nth-child(2) { width: 100%; }
+  .contract-record-stat {
+    padding: 12px;
+    gap: 6px;
+    align-content: flex-start;
+  }
+  .contract-record-stat > div:nth-child(2) {
+    width: 100%;
+  }
 }
 </style>

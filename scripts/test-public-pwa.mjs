@@ -18,11 +18,17 @@ const swReady = await page.evaluate(async () => {
   const registration = await navigator.serviceWorker.ready
   return Boolean(registration.active)
 })
-console.log(JSON.stringify({
-  url,
-  title: await page.title(),
-  heading: await page.locator('h1').first().innerText(),
-  swReady,
-  errors
-}, null, 2))
+console.log(
+  JSON.stringify(
+    {
+      url,
+      title: await page.title(),
+      heading: await page.locator('h1').first().innerText(),
+      swReady,
+      errors
+    },
+    null,
+    2
+  )
+)
 await browser.close()

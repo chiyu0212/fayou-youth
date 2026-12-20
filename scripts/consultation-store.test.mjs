@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CONSULTATION_STORE_KEY, consultationModeLabel, createConsultationStore } from '../src/utils/consultationStore.js'
+import {
+  CONSULTATION_STORE_KEY,
+  consultationModeLabel,
+  createConsultationStore
+} from '../src/utils/consultationStore.js'
 
 function createMemoryStorage() {
   const data = new Map()
   return {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => { data.set(key, String(value)) },
-    removeItem: (key) => { data.delete(key) }
+    setItem: (key, value) => {
+      data.set(key, String(value))
+    },
+    removeItem: (key) => {
+      data.delete(key)
+    }
   }
 }
 
@@ -25,7 +33,9 @@ test('咨询记录保存后可重新读取问答、模式与来源', () => {
     status: '已回复',
     citations: ['《中华人民共和国民法典》第五百七十九条'],
     warning: '',
-    sources: [{ type: 'statute', title: '《中华人民共和国民法典》第五百七十九条', meta: '最高人民法院官网 · 2020-06-01' }],
+    sources: [
+      { type: 'statute', title: '《中华人民共和国民法典》第五百七十九条', meta: '最高人民法院官网 · 2020-06-01' }
+    ],
     durationMs: 2456,
     retrievalMs: 4,
     generationMs: 2400
@@ -68,7 +78,9 @@ test('记录删除后持久化移除，存储异常时退回内存并标记未�
 
   const brokenStorage = {
     getItem: () => null,
-    setItem: () => { throw new Error('quota exceeded') },
+    setItem: () => {
+      throw new Error('quota exceeded')
+    },
     removeItem: () => {}
   }
   const fallback = createConsultationStore(brokenStorage)

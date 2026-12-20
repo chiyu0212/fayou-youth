@@ -51,20 +51,35 @@ await page.locator('.composer-toolbar').getByRole('button', { name: /发送/ }).
 await page.waitForSelector('.statute-card', { timeout: 20000 })
 const offlineStatute = {
   cards: await page.locator('.statute-card').count(),
-  hasArticle20: (await page.locator('.statute-card').first().innerText()).includes('不满八周岁的未成年人为无民事行为能力人'),
+  hasArticle20: (await page.locator('.statute-card').first().innerText()).includes(
+    '不满八周岁的未成年人为无民事行为能力人'
+  ),
   emptyStateHidden: (await page.locator('.rag-empty').count()) === 0,
   firstCardVisible: await page.locator('.statute-card').first().isVisible()
 }
 await page.screenshot({ path: '.screenshots/offline-agent-statute.png', fullPage: false })
 
 // 离线问答同样把每轮问答写入本机咨询记录，记录页区分本机与示例。
-await page.waitForFunction(() => {
-  try { return JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]').length >= 2 } catch { return false }
-}, { timeout: 10000 })
+await page.waitForFunction(
+  () => {
+    try {
+      return JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]').length >= 2
+    } catch {
+      return false
+    }
+  },
+  { timeout: 10000 }
+)
 const offlineConsultStored = await page.evaluate(() => {
-  try { return JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]') } catch { return [] }
+  try {
+    return JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]')
+  } catch {
+    return []
+  }
 })
-await page.evaluate(() => { window.location.hash = '#/consult-records' })
+await page.evaluate(() => {
+  window.location.hash = '#/consult-records'
+})
 await page.waitForTimeout(900)
 const offlineConsultRecords = {
   stored: offlineConsultStored.length,
@@ -75,13 +90,22 @@ const offlineConsultRecords = {
 }
 await page.screenshot({ path: '.screenshots/offline-consult-records.png', fullPage: false })
 
-await page.evaluate(() => { window.location.hash = '#/document' })
+await page.evaluate(() => {
+  window.location.hash = '#/document'
+})
 await page.waitForTimeout(900)
 await page.getByRole('button', { name: /按模板生成文书/ }).click()
-await page.locator('.preview-actions').getByRole('button', { name: /^保存$|更新保存/ }).click()
+await page
+  .locator('.preview-actions')
+  .getByRole('button', { name: /^保存$|更新保存/ })
+  .click()
 await page.waitForTimeout(500)
 const offlineStorage = await page.evaluate(() => {
-  try { return JSON.parse(localStorage.getItem('fayou.documents.v1') || '[]').length } catch { return -1 }
+  try {
+    return JSON.parse(localStorage.getItem('fayou.documents.v1') || '[]').length
+  } catch {
+    return -1
+  }
 })
 const offlineDocument = {
   historyRows: await page.locator('.history-panel .el-table__row').count(),
@@ -90,7 +114,9 @@ const offlineDocument = {
 await page.screenshot({ path: '.screenshots/offline-document.png', fullPage: false })
 
 // 离线单文件内验证：合同规则审查后记录写入本机，记录页可查看命中明细。
-await page.evaluate(() => { window.location.hash = '#/contract' })
+await page.evaluate(() => {
+  window.location.hash = '#/contract'
+})
 await page.waitForTimeout(900)
 await page.getByRole('button', { name: /开始规则审查/ }).click()
 await page.waitForTimeout(700)
@@ -98,20 +124,30 @@ const offlineContractStored = await page.evaluate(() => {
   try {
     const list = JSON.parse(localStorage.getItem('fayou.contracts.v1') || '[]')
     return { count: list.length, findings: list[0]?.findings?.length || 0 }
-  } catch { return { count: -1, findings: 0 } }
+  } catch {
+    return { count: -1, findings: 0 }
+  }
 })
-await page.evaluate(() => { window.location.hash = '#/contract-records' })
+await page.evaluate(() => {
+  window.location.hash = '#/contract-records'
+})
 await page.waitForTimeout(900)
 const offlineContract = {
   stored: offlineContractStored.count,
   storedFindings: offlineContractStored.findings,
-  realRowExists: await page.locator('.contract-records-page .el-table__row').first().getByRole('button', { name: '导出' }).count(),
+  realRowExists: await page
+    .locator('.contract-records-page .el-table__row')
+    .first()
+    .getByRole('button', { name: '导出' })
+    .count(),
   demoTagRows: await page.locator('.contract-records-page .demo-tag').count()
 }
 await page.screenshot({ path: '.screenshots/offline-contract-records.png', fullPage: false })
 
 // 回到首页：统计卡与最近动态读取同一浏览器保存的本机记录
-await page.evaluate(() => { window.location.hash = '#/' })
+await page.evaluate(() => {
+  window.location.hash = '#/'
+})
 await page.waitForTimeout(1000)
 const offlineDashboard = {
   statCards: await page.locator('.stat-card').count(),
@@ -119,6 +155,41 @@ const offlineDashboard = {
   canvases: await page.locator('canvas').count()
 }
 
-console.log(JSON.stringify({ dashboard, agent, offlineAgent, offlineStatute, offlineConsultRecords, offlineDocument, offlineContract, offlineDashboard, errors, failedRequests }, null, 2))
+console.log(
+  JSON.stringify(
+    {
+      dashboard,
+      agent,
+      offlineAgent,
+      offlineStatute,
+      offlineConsultRecords,
+      offlineDocument,
+      offlineContract,
+      offlineDashboard,
+      errors,
+      failedRequests
+    },
+    null,
+    2
+  )
+)
 await browser.close()
-if (errors.length || failedRequests.length || !offlineAgent.caseCards || !offlineStatute.cards || !offlineStatute.emptyStateHidden || !offlineStatute.firstCardVisible || offlineConsultRecords.stored < 2 || !offlineConsultRecords.storedHasAnswer || !offlineConsultRecords.realRowActions.includes('删除') || !offlineConsultRecords.demoTagRows || offlineDocument.historyRows < 1 || offlineContract.stored < 1 || offlineContract.realRowExists < 1 || !offlineContract.demoTagRows || offlineDashboard.statCards !== 5 || offlineDashboard.activityItems < 1) process.exitCode = 1
+if (
+  errors.length ||
+  failedRequests.length ||
+  !offlineAgent.caseCards ||
+  !offlineStatute.cards ||
+  !offlineStatute.emptyStateHidden ||
+  !offlineStatute.firstCardVisible ||
+  offlineConsultRecords.stored < 2 ||
+  !offlineConsultRecords.storedHasAnswer ||
+  !offlineConsultRecords.realRowActions.includes('删除') ||
+  !offlineConsultRecords.demoTagRows ||
+  offlineDocument.historyRows < 1 ||
+  offlineContract.stored < 1 ||
+  offlineContract.realRowExists < 1 ||
+  !offlineContract.demoTagRows ||
+  offlineDashboard.statCards !== 5 ||
+  offlineDashboard.activityItems < 1
+)
+  process.exitCode = 1

@@ -67,7 +67,11 @@ export function createLearningStore(storage = getBrowserStorage()) {
     clear() {
       memory = []
       if (storage) {
-        try { storage.removeItem(LEARNING_STORE_KEY) } catch { /* 忽略存储异常 */ }
+        try {
+          storage.removeItem(LEARNING_STORE_KEY)
+        } catch {
+          /* 忽略存储异常 */
+        }
       }
     }
   }

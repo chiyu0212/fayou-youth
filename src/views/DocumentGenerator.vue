@@ -71,7 +71,8 @@ const form = ref({
   eventDate: '2026-09-28',
   amount: '1008',
   request: '要求对方在 3 日内支付剩余两周兼职工资，并补齐相应的考勤及工作记录。',
-  description: '本人于 2026 年 9 月 1 日至 9 月 28 日在青禾奶茶店兼职，双方口头约定时薪 18 元，每日工作约 6 小时。离职时店方以“试用期未通过”为由，拒绝支付 9 月 15 日至 9 月 28 日共计 1008 元工资。本人保存有微信排班记录、工作群聊天记录、工服照片及此前工资转账记录。'
+  description:
+    '本人于 2026 年 9 月 1 日至 9 月 28 日在青禾奶茶店兼职，双方口头约定时薪 18 元，每日工作约 6 小时。离职时店方以“试用期未通过”为由，拒绝支付 9 月 15 日至 9 月 28 日共计 1008 元工资。本人保存有微信排班记录、工作群聊天记录、工服照片及此前工资转账记录。'
 })
 
 const selectedTemplate = computed(() => templates.find((item) => item.value === form.value.template) || templates[0])
@@ -109,7 +110,11 @@ onMounted(() => {
   }
   editingId.value = record.id
   if (record.form) {
-    form.value = { ...form.value, ...record.form, template: record.template || record.form.template || form.value.template }
+    form.value = {
+      ...form.value,
+      ...record.form,
+      template: record.template || record.form.template || form.value.template
+    }
   } else if (record.template) {
     form.value.template = record.template
   }
@@ -278,23 +283,39 @@ async function deleteRecord(record) {
 
     <section class="document-stats">
       <div class="document-stat">
-        <span class="document-stat__icon green"><el-icon><DocumentAdd /></el-icon></span>
-        <div><strong>{{ history.length }}</strong><span>本机记录</span></div>
+        <span class="document-stat__icon green"
+          ><el-icon><DocumentAdd /></el-icon
+        ></span>
+        <div>
+          <strong>{{ history.length }}</strong><span>本机记录</span>
+        </div>
         <i>{{ storagePersistent ? '已持久化' : '仅本会话' }}</i>
       </div>
       <div class="document-stat">
-        <span class="document-stat__icon blue"><el-icon><MagicStick /></el-icon></span>
-        <div><strong>{{ history.filter(item => item.content).length }}</strong><span>含正文</span></div>
+        <span class="document-stat__icon blue"
+          ><el-icon><MagicStick /></el-icon
+        ></span>
+        <div>
+          <strong>{{ history.filter((item) => item.content).length }}</strong><span>含正文</span>
+        </div>
         <i>可导出</i>
       </div>
       <div class="document-stat">
-        <span class="document-stat__icon orange"><el-icon><Timer /></el-icon></span>
-        <div><strong>{{ history.filter(item => item.status === '已下载').length }}</strong><span>已下载</span></div>
+        <span class="document-stat__icon orange"
+          ><el-icon><Timer /></el-icon
+        ></span>
+        <div>
+          <strong>{{ history.filter((item) => item.status === '已下载').length }}</strong><span>已下载</span>
+        </div>
         <i>HTML</i>
       </div>
       <div class="document-stat">
-        <span class="document-stat__icon purple"><el-icon><DocumentChecked /></el-icon></span>
-        <div><strong>{{ templates.length }}</strong><span>可用文书模板</span></div>
+        <span class="document-stat__icon purple"
+          ><el-icon><DocumentChecked /></el-icon
+        ></span>
+        <div>
+          <strong>{{ templates.length }}</strong><span>可用文书模板</span>
+        </div>
         <i>本地</i>
       </div>
     </section>
@@ -317,13 +338,20 @@ async function deleteRecord(record) {
             <el-select v-model="form.template" size="default" style="width: 100%">
               <el-option v-for="item in templates" :key="item.value" :label="item.title" :value="item.value">
                 <div class="template-option">
-                  <span class="template-option__icon" :class="item.color"><el-icon><component :is="item.icon" /></el-icon></span>
-                  <span><strong>{{ item.title }}</strong><small>{{ item.short }}</small></span>
+                  <span class="template-option__icon" :class="item.color"
+                    ><el-icon><component :is="item.icon" /></el-icon
+                  ></span>
+                  <span
+                    ><strong>{{ item.title }}</strong
+                    ><small>{{ item.short }}</small></span
+                  >
                 </div>
               </el-option>
             </el-select>
             <div class="selected-template-tip">
-              <span class="template-tip__icon" :class="selectedTemplate.color"><el-icon><component :is="selectedTemplate.icon" /></el-icon></span>
+              <span class="template-tip__icon" :class="selectedTemplate.color"
+                ><el-icon><component :is="selectedTemplate.icon" /></el-icon
+              ></span>
               <div>
                 <strong>{{ selectedTemplate.title }}</strong>
                 <small>适用场景：{{ selectedTemplate.short }} · 受理主体：{{ selectedTemplate.department }}</small>
@@ -354,7 +382,13 @@ async function deleteRecord(record) {
             <div class="form-section-title"><span>02</span> 事件信息</div>
             <div class="form-row">
               <el-form-item label="事件发生日期">
-                <el-date-picker v-model="form.eventDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" style="width: 100%" />
+                <el-date-picker
+                  v-model="form.eventDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  placeholder="选择日期"
+                  style="width: 100%"
+                />
               </el-form-item>
               <el-form-item label="涉及金额（元）">
                 <el-input v-model="form.amount" placeholder="如无金额可留空">
@@ -363,7 +397,12 @@ async function deleteRecord(record) {
               </el-form-item>
             </div>
             <el-form-item label="诉求 / 希望达到的结果">
-              <el-input v-model="form.request" type="textarea" :rows="2" placeholder="请简要说明希望对方承担的责任或采取的行动" />
+              <el-input
+                v-model="form.request"
+                type="textarea"
+                :rows="2"
+                placeholder="请简要说明希望对方承担的责任或采取的行动"
+              />
             </el-form-item>
             <el-form-item label="事件详细描述" required>
               <el-input
@@ -399,10 +438,18 @@ async function deleteRecord(record) {
             <p>修改表单后，请重新生成预览</p>
           </div>
           <div class="preview-actions">
-            <button type="button" @click="openEditDocument"><el-icon><EditPen /></el-icon> 编辑正文</button>
-            <button type="button" @click="showPreview"><el-icon><FullScreen /></el-icon> 预览</button>
-            <button type="button" @click="exportDocument(documentTitle, documentText)"><el-icon><Download /></el-icon> 导出 HTML</button>
-            <button type="button" class="primary" @click="saveToRecords"><el-icon><FolderAdd /></el-icon> {{ editingId ? '更新保存' : '保存' }}</button>
+            <button type="button" @click="openEditDocument">
+              <el-icon><EditPen /></el-icon> 编辑正文
+            </button>
+            <button type="button" @click="showPreview">
+              <el-icon><FullScreen /></el-icon> 预览
+            </button>
+            <button type="button" @click="exportDocument(documentTitle, documentText)">
+              <el-icon><Download /></el-icon> 导出 HTML
+            </button>
+            <button type="button" class="primary" @click="saveToRecords">
+              <el-icon><FolderAdd /></el-icon> {{ editingId ? '更新保存' : '保存' }}
+            </button>
           </div>
         </div>
         <div class="preview-canvas">
@@ -451,7 +498,9 @@ async function deleteRecord(record) {
             {{ item }}
           </button>
           <el-input v-model="historyKeyword" placeholder="搜索文书名称" size="small" style="width: 180px" clearable>
-            <template #prefix><el-icon><Search /></el-icon></template>
+            <template #prefix
+              ><el-icon><Search /></el-icon
+            ></template>
           </el-input>
         </div>
       </div>
@@ -460,15 +509,21 @@ async function deleteRecord(record) {
           <el-table-column label="文书名称" min-width="215">
             <template #default="{ row }">
               <div class="document-name-cell">
-                <span class="document-file-icon"><el-icon><Document /></el-icon></span>
-                <div><strong>{{ row.name }}</strong><small>{{ row.id }} · {{ row.version }}</small></div>
+                <span class="document-file-icon"
+                  ><el-icon><Document /></el-icon
+                ></span>
+                <div>
+                  <strong>{{ row.name }}</strong><small>{{ row.id }} · {{ row.version }}</small>
+                </div>
               </div>
             </template>
           </el-table-column>
           <el-table-column prop="type" label="文书类型" width="120" />
           <el-table-column prop="time" label="创建时间" width="165" />
           <el-table-column label="状态" width="90">
-            <template #default="{ row }"><span class="dot-tag" :class="row.statusTone">{{ row.status }}</span></template>
+            <template #default="{ row }"
+              ><span class="dot-tag" :class="row.statusTone">{{ row.status }}</span></template
+            >
           </el-table-column>
           <el-table-column label="操作" width="190" align="right">
             <template #default="{ row }">
@@ -485,7 +540,14 @@ async function deleteRecord(record) {
 
     <el-dialog v-model="editVisible" title="编辑文书正文" width="760px" class="document-dialog">
       <p class="edit-document-tip">可直接修改下方正文。请核对当事人姓名、时间、金额和事实表述，确认无误后保存。</p>
-      <el-input v-model="editContent" type="textarea" :rows="16" maxlength="20000" show-word-limit class="edit-document-input" />
+      <el-input
+        v-model="editContent"
+        type="textarea"
+        :rows="16"
+        maxlength="20000"
+        show-word-limit
+        class="edit-document-input"
+      />
       <template #footer>
         <el-button size="small" @click="editVisible = false">取消</el-button>
         <el-button size="small" type="primary" @click="confirmEditDocument">应用修改</el-button>
@@ -503,7 +565,9 @@ async function deleteRecord(record) {
       </div>
       <template #footer>
         <el-button size="small" @click="previewVisible = false">关闭</el-button>
-        <el-button size="small" type="primary" @click="exportDocument(previewTitle, previewContent)"><el-icon><Download /></el-icon> 导出 HTML</el-button>
+        <el-button size="small" type="primary" @click="exportDocument(previewTitle, previewContent)"
+          ><el-icon><Download /></el-icon> 导出 HTML</el-button
+        >
       </template>
     </el-dialog>
   </div>
@@ -555,10 +619,22 @@ async function deleteRecord(record) {
   border-radius: 9px;
 }
 
-.document-stat__icon.green { color: var(--primary); background: var(--primary-soft); }
-.document-stat__icon.blue { color: var(--blue); background: var(--blue-soft); }
-.document-stat__icon.orange { color: var(--orange); background: var(--orange-soft); }
-.document-stat__icon.purple { color: var(--purple); background: var(--purple-soft); }
+.document-stat__icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.document-stat__icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.document-stat__icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.document-stat__icon.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
 
 .document-stat > div {
   display: flex;
@@ -640,11 +716,26 @@ async function deleteRecord(record) {
   border-radius: 5px;
 }
 
-.template-option__icon.green { color: var(--primary); background: var(--primary-soft); }
-.template-option__icon.blue { color: var(--blue); background: var(--blue-soft); }
-.template-option__icon.orange { color: var(--orange); background: var(--orange-soft); }
-.template-option__icon.purple { color: var(--purple); background: var(--purple-soft); }
-.template-option__icon.cyan { color: var(--cyan); background: var(--cyan-soft); }
+.template-option__icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.template-option__icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.template-option__icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.template-option__icon.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
+.template-option__icon.cyan {
+  color: var(--cyan);
+  background: var(--cyan-soft);
+}
 
 .template-option > span:last-child {
   display: flex;
@@ -830,9 +921,8 @@ async function deleteRecord(record) {
   padding: 18px 16px;
   overflow-y: auto;
   background:
-    linear-gradient(90deg, rgba(238,244,240,.5) 1px, transparent 1px),
-    linear-gradient(rgba(238,244,240,.5) 1px, transparent 1px),
-    #f0f4f1;
+    linear-gradient(90deg, rgba(238, 244, 240, 0.5) 1px, transparent 1px),
+    linear-gradient(rgba(238, 244, 240, 0.5) 1px, transparent 1px), #f0f4f1;
   background-size: 16px 16px;
   border: 1px solid #e6ede8;
   border-radius: 10px;
@@ -1126,22 +1216,53 @@ async function deleteRecord(record) {
   }
 }
 
-.preview-actions, .paper-header, .paper-meta, .paper-footer, .history-filters, .dialog-document__head {
+.preview-actions,
+.paper-header,
+.paper-meta,
+.paper-footer,
+.history-filters,
+.dialog-document__head {
   flex-wrap: wrap;
   row-gap: 6px;
 }
-.paper-body, .dialog-document__body { overflow-wrap: anywhere; }
-.selected-template-tip small { white-space: normal; line-height: 1.5; }
+.paper-body,
+.dialog-document__body {
+  overflow-wrap: anywhere;
+}
+.selected-template-tip small {
+  white-space: normal;
+  line-height: 1.5;
+}
 @media (max-width: 700px) {
-  .preview-canvas { margin: 12px 8px; padding: 8px; }
-  .paper-preview { padding: 16px 12px; }
-  .paper-watermark { font-size: 3rem; }
-  .paper-header em { margin-left: 0; }
-  .selected-template-tip { flex-wrap: wrap; }
-  .dialog-document { padding: 14px; }
+  .preview-canvas {
+    margin: 12px 8px;
+    padding: 8px;
+  }
+  .paper-preview {
+    padding: 16px 12px;
+  }
+  .paper-watermark {
+    font-size: 3rem;
+  }
+  .paper-header em {
+    margin-left: 0;
+  }
+  .selected-template-tip {
+    flex-wrap: wrap;
+  }
+  .dialog-document {
+    padding: 14px;
+  }
 }
 @media (max-width: 520px) {
-  .document-stat { padding: 12px; gap: 6px; align-content: flex-start; }
-  .document-stat > :last-child { width: 100%; margin-left: 0; }
+  .document-stat {
+    padding: 12px;
+    gap: 6px;
+    align-content: flex-start;
+  }
+  .document-stat > :last-child {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 </style>

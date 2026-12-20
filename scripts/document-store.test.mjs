@@ -6,8 +6,12 @@ function createMemoryStorage() {
   const data = new Map()
   return {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
-    setItem: (key, value) => { data.set(key, String(value)) },
-    removeItem: (key) => { data.delete(key) }
+    setItem: (key, value) => {
+      data.set(key, String(value))
+    },
+    removeItem: (key) => {
+      data.delete(key)
+    }
   }
 }
 
@@ -15,8 +19,14 @@ test('文书保存后可重新读取并保留正文与版本字段', () => {
   const storage = createMemoryStorage()
   const store = createDocumentStore(storage)
   const saved = store.save({
-    id: 'WS-1', name: '租房纠纷协商函', type: '租赁协商', content: '正文内容',
-    time: '2026-12-19 10:00:00', version: 'V1.0', template: 'rent', form: { template: 'rent', name: '测试同学' }
+    id: 'WS-1',
+    name: '租房纠纷协商函',
+    type: '租赁协商',
+    content: '正文内容',
+    time: '2026-12-19 10:00:00',
+    version: 'V1.0',
+    template: 'rent',
+    form: { template: 'rent', name: '测试同学' }
   })
   assert.equal(saved.persisted, true)
   const reopened = createDocumentStore(storage).get('WS-1')
@@ -49,7 +59,9 @@ test('下载状态更新会写回存储；存储异常时退回内存且明确�
 
   const brokenStorage = {
     getItem: () => null,
-    setItem: () => { throw new Error('quota exceeded') },
+    setItem: () => {
+      throw new Error('quota exceeded')
+    },
     removeItem: () => {}
   }
   const fallback = createDocumentStore(brokenStorage)

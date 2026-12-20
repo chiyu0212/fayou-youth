@@ -14,17 +14,67 @@ const QUERY_EXPANSIONS = [
 ]
 
 const STOP_WORDS = new Set([
-  '的', '了', '和', '与', '及', '在', '是', '我', '你', '他', '她', '它', '们', '有', '没有', '不', '吗', '呢', '啊',
-  '怎么', '怎么办', '如何', '什么', '哪些', '是否', '可以', '需要', '应该', '如果', '因为', '所以', '但是', '以及', '一个',
-  '请问', '老师', '同学', '现在', '这个', '那个', '这种', '进行', '通过', '相关', '问题', '情况', '可能', '能否', '就是'
+  '的',
+  '了',
+  '和',
+  '与',
+  '及',
+  '在',
+  '是',
+  '我',
+  '你',
+  '他',
+  '她',
+  '它',
+  '们',
+  '有',
+  '没有',
+  '不',
+  '吗',
+  '呢',
+  '啊',
+  '怎么',
+  '怎么办',
+  '如何',
+  '什么',
+  '哪些',
+  '是否',
+  '可以',
+  '需要',
+  '应该',
+  '如果',
+  '因为',
+  '所以',
+  '但是',
+  '以及',
+  '一个',
+  '请问',
+  '老师',
+  '同学',
+  '现在',
+  '这个',
+  '那个',
+  '这种',
+  '进行',
+  '通过',
+  '相关',
+  '问题',
+  '情况',
+  '可能',
+  '能否',
+  '就是'
 ])
 
 function normalizeText(value) {
-  return String(value || '').toLowerCase().replace(/[\u3000\s]+/g, ' ').trim()
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[\u3000\s]+/g, ' ')
+    .trim()
 }
 
 // 去掉疑问脚手架，避免“有什么/怎么办”等套话与文章里的“有什么区别”误匹配。
-const QUESTION_SCAFFOLD_PATTERN = /有什么|是什么|有什么用|有什么区别|有哪些|怎么办|怎么样|为什么|怎么|如何|是否|能不能|可不可以|请问|想问一下|麻烦问一下/g
+const QUESTION_SCAFFOLD_PATTERN =
+  /有什么|是什么|有什么用|有什么区别|有哪些|怎么办|怎么样|为什么|怎么|如何|是否|能不能|可不可以|请问|想问一下|麻烦问一下/g
 
 function stripQuestionScaffolds(text) {
   return text.replace(QUESTION_SCAFFOLD_PATTERN, ' ').replace(/\s+/g, ' ').trim()
@@ -99,7 +149,10 @@ export function buildKnowledgeChunks(articles) {
   for (const article of articles) {
     const rawChunks = []
     if (article.summary) rawChunks.push(article.summary.trim())
-    const paragraphs = String(article.content || '').split(/\n+/).map((item) => item.trim()).filter(Boolean)
+    const paragraphs = String(article.content || '')
+      .split(/\n+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
     let current = ''
 
     for (const paragraph of paragraphs) {
@@ -136,14 +189,7 @@ export function buildKnowledgeChunks(articles) {
 function buildIndex(chunks) {
   const documents = chunks.map((chunk) => ({
     chunk,
-    tokens: tokenize([
-      chunk.title,
-      chunk.title,
-      chunk.category,
-      chunk.tags.join(' '),
-      chunk.law,
-      chunk.text
-    ].join(' '))
+    tokens: tokenize([chunk.title, chunk.title, chunk.category, chunk.tags.join(' '), chunk.law, chunk.text].join(' '))
   }))
   const documentFrequency = new Map()
   let totalLength = 0
@@ -213,17 +259,17 @@ export function retrieveKnowledge(query, articles, options = {}) {
   }
 
   const selected = diverseResults.map((document, indexPosition) => ({
-      id: document.chunk.id,
-      articleId: document.chunk.articleId,
-      title: document.chunk.title,
-      category: document.chunk.category,
-      law: document.chunk.law,
-      tags: document.chunk.tags,
-      excerpt: document.chunk.excerpt,
-      content: document.chunk.text,
-      score: Number(document.score.toFixed(1)),
-      rank: indexPosition + 1
-    }))
+    id: document.chunk.id,
+    articleId: document.chunk.articleId,
+    title: document.chunk.title,
+    category: document.chunk.category,
+    law: document.chunk.law,
+    tags: document.chunk.tags,
+    excerpt: document.chunk.excerpt,
+    content: document.chunk.text,
+    score: Number(document.score.toFixed(1)),
+    rank: indexPosition + 1
+  }))
 
   const elapsedMs = Math.max(0, performance.now() - startedAt)
   return {
@@ -240,7 +286,8 @@ export function retrieveKnowledge(query, articles, options = {}) {
 export function buildLocalRetrievalAnswer(retrieval) {
   if (!retrieval.sources.length) {
     return {
-      answer: '【离线检索模式】当前未配置大模型 API，且没有从知识库中检索到足够相关的片段。请补充事件时间、当事人、金额、证据和希望达到的结果，再重新检索。',
+      answer:
+        '【离线检索模式】当前未配置大模型 API，且没有从知识库中检索到足够相关的片段。请补充事件时间、当事人、金额、证据和希望达到的结果，再重新检索。',
       citations: []
     }
   }

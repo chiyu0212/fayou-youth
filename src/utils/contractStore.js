@@ -31,21 +31,18 @@ function sanitizeFinding(item) {
 function sanitizeRecord(record) {
   const now = new Date().toLocaleString('zh-CN', { hour12: false })
   const status = Object.hasOwn(CONTRACT_STATUS_TONE, record?.status) ? record.status : '已完成'
-  const findings = Array.isArray(record?.findings)
-    ? record.findings.slice(0, MAX_FINDINGS).map(sanitizeFinding)
-    : []
-  const llmFindings = Array.isArray(record?.llmFindings)
-    ? record.llmFindings.slice(0, 8).map(sanitizeFinding)
-    : []
-  const llmMeta = record?.llmMeta && typeof record.llmMeta === 'object'
-    ? {
-        provider: cleanText(record.llmMeta.provider, 40),
-        model: cleanText(record.llmMeta.model, 80),
-        time: cleanText(record.llmMeta.time, 32),
-        latencyMs: Math.round(Number(record.llmMeta.latencyMs) || 0),
-        warning: cleanText(record.llmMeta.warning, 200)
-      }
-    : null
+  const findings = Array.isArray(record?.findings) ? record.findings.slice(0, MAX_FINDINGS).map(sanitizeFinding) : []
+  const llmFindings = Array.isArray(record?.llmFindings) ? record.llmFindings.slice(0, 8).map(sanitizeFinding) : []
+  const llmMeta =
+    record?.llmMeta && typeof record.llmMeta === 'object'
+      ? {
+          provider: cleanText(record.llmMeta.provider, 40),
+          model: cleanText(record.llmMeta.model, 80),
+          time: cleanText(record.llmMeta.time, 32),
+          latencyMs: Math.round(Number(record.llmMeta.latencyMs) || 0),
+          warning: cleanText(record.llmMeta.warning, 200)
+        }
+      : null
   const laws = Array.isArray(record?.laws)
     ? [...new Set(record.laws.map((item) => cleanText(item, 200)).filter(Boolean))].slice(0, 60)
     : []
@@ -217,8 +214,14 @@ export function formatContractReport(record) {
         ''
       )
     }
-    if (record.llmMeta?.model) lines.push(`模型来源：${record.llmMeta.provider || ''} / ${record.llmMeta.model}${record.llmMeta.time ? `（${record.llmMeta.time}）` : ''}`, '')
+    if (record.llmMeta?.model)
+      lines.push(
+        `模型来源：${record.llmMeta.provider || ''} / ${record.llmMeta.model}${record.llmMeta.time ? `（${record.llmMeta.time}）` : ''}`,
+        ''
+      )
   }
-  lines.push('重要提示：本报告由本地规则引擎生成，风险评分是规则权重计算结果，不是经司法验证的识别准确率。模型语义补充由外部大模型生成，未经规则或律师核验。记录未保存合同原文；本报告仅用于风险提示与普法参考，不替代专业律师意见。')
+  lines.push(
+    '重要提示：本报告由本地规则引擎生成，风险评分是规则权重计算结果，不是经司法验证的识别准确率。模型语义补充由外部大模型生成，未经规则或律师核验。记录未保存合同原文；本报告仅用于风险提示与普法参考，不替代专业律师意见。'
+  )
   return lines.join('\n')
 }

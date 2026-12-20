@@ -79,7 +79,9 @@ server.on('error', (error) => {
 
 server.on('listening', () => {
   const lanAddresses = getLanAddresses()
-  const preferredAddress = lanAddresses.find((address) => !address.startsWith('192.168.92.') && !address.startsWith('192.168.196.')) || lanAddresses[0]
+  const preferredAddress =
+    lanAddresses.find((address) => !address.startsWith('192.168.92.') && !address.startsWith('192.168.196.')) ||
+    lanAddresses[0]
   const lanUrl = preferredAddress ? `http://${preferredAddress}:${port}/` : ''
   console.log('')
   console.log('  法佑青年 · 手机访问服务已启动')

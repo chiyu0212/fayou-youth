@@ -28,7 +28,8 @@ export const AGENT_TOOLS = [
     type: 'function',
     function: {
       name: 'search_civil_code',
-      description: '用关键词在本地《民法典》1260 条中查找相关条文原文（本地关键词匹配，非语义检索），适用于用户未给出明确条号、需要自行找法条的情况，如“违约金过高”“定金不退”。',
+      description:
+        '用关键词在本地《民法典》1260 条中查找相关条文原文（本地关键词匹配，非语义检索），适用于用户未给出明确条号、需要自行找法条的情况，如“违约金过高”“定金不退”。',
       parameters: {
         type: 'object',
         properties: {
@@ -160,27 +161,31 @@ function getCivilCodeArticle(args) {
 
 // 关键词检索：用与本地 BM25 相同的分词/查询扩展，按命中的二元、三元词计分；属于词面匹配，不是语义检索。
 function searchCivilCode(args) {
-  const keyword = String(args.keyword || '').trim().slice(0, 60)
+  const keyword = String(args.keyword || '')
+    .trim()
+    .slice(0, 60)
   if (!keyword) throw new Error('keyword 不能为空')
   const limit = Math.min(5, Math.max(1, Number.parseInt(args.limit, 10) || 3))
   const terms = [...new Set(tokenize(keyword, { expand: true }))]
   if (!terms.length) throw new Error('keyword 过短或没有可检索的词元')
-  const ranked = civilCodeArticles.map((article) => {
-    let score = 0
-    let matchedDistinct = 0
-    let trigramHit = false
-    for (const term of terms) {
-      if (!article.content.includes(term)) continue
-      matchedDistinct += 1
-      if (term.length >= 3) {
-        trigramHit = true
-        score += 2
-      } else {
-        score += 1
+  const ranked = civilCodeArticles
+    .map((article) => {
+      let score = 0
+      let matchedDistinct = 0
+      let trigramHit = false
+      for (const term of terms) {
+        if (!article.content.includes(term)) continue
+        matchedDistinct += 1
+        if (term.length >= 3) {
+          trigramHit = true
+          score += 2
+        } else {
+          score += 1
+        }
       }
-    }
-    return { article, score, matchedDistinct, trigramHit }
-  }).filter((entry) => entry.trigramHit || entry.matchedDistinct >= 2)
+      return { article, score, matchedDistinct, trigramHit }
+    })
+    .filter((entry) => entry.trigramHit || entry.matchedDistinct >= 2)
     .sort((left, right) => right.score - left.score || left.article.number - right.article.number)
   const top = ranked.slice(0, limit)
   const statutes = top.map((entry) => statuteSource(entry.article))
@@ -206,7 +211,9 @@ function searchCivilCode(args) {
 }
 
 function searchKnowledgeBase(args) {
-  const query = String(args.query || '').trim().slice(0, 200)
+  const query = String(args.query || '')
+    .trim()
+    .slice(0, 200)
   if (!query) throw new Error('query 不能为空')
   const retrieval = retrieveKnowledge(query, knowledgeArticles, { topK: 3 })
   const sources = retrieval.sources.map((item) => ({ ...item, rank: item.rank || 1 }))
@@ -224,7 +231,9 @@ function searchKnowledgeBase(args) {
 }
 
 function searchCaseExamples(args) {
-  const query = String(args.query || '').trim().slice(0, 200)
+  const query = String(args.query || '')
+    .trim()
+    .slice(0, 200)
   if (!query) throw new Error('query 不能为空')
   const retrieval = retrieveCases(query, legalCases, { topK: 3 })
   const cases = retrieval.cases

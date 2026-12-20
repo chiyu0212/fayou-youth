@@ -10,9 +10,17 @@ import { AGENT_TOOLS, TOOL_LIMITS, executeAgentTool, mergeToolSources } from './
 
 const PROVIDER_PRESETS = {
   deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', keyName: 'DEEPSEEK_API_KEY' },
-  qwen: { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', keyName: 'DASHSCOPE_API_KEY' },
+  qwen: {
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-plus',
+    keyName: 'DASHSCOPE_API_KEY'
+  },
   zhipu: { baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', keyName: 'ZHIPU_API_KEY' },
-  siliconflow: { baseUrl: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', keyName: 'SILICONFLOW_API_KEY' }
+  siliconflow: {
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    model: 'Qwen/Qwen2.5-7B-Instruct',
+    keyName: 'SILICONFLOW_API_KEY'
+  }
 }
 
 const knowledgeStats = getKnowledgeStats(knowledgeArticles)
@@ -81,15 +89,21 @@ function sanitizeHistory(history) {
 }
 
 function buildRagPrompt(query, pipeline, history) {
-  const statutes = (pipeline.statuteSources || []).map((item, index) => {
-    return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}，施行 ${item.source.effectiveDate}\n原文链接：${item.source.url}`
-  }).join('\n\n')
-  const context = pipeline.knowledge.sources.map((source, index) => {
-    return `[S${index + 1}] 标题：${source.title}\n分类：${source.category}\n法律依据：${source.law || '未标注'}\n片段：${source.content}`
-  }).join('\n\n')
-  const cases = pipeline.caseSources.map((item, index) => {
-    return `[C${index + 1}] 标题：${item.title}\n类型：${item.kind}\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}\n来源：${item.source.publisher}（${item.source.date}）\n原文定位：${item.locator}`
-  }).join('\n\n')
+  const statutes = (pipeline.statuteSources || [])
+    .map((item, index) => {
+      return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}，施行 ${item.source.effectiveDate}\n原文链接：${item.source.url}`
+    })
+    .join('\n\n')
+  const context = pipeline.knowledge.sources
+    .map((source, index) => {
+      return `[S${index + 1}] 标题：${source.title}\n分类：${source.category}\n法律依据：${source.law || '未标注'}\n片段：${source.content}`
+    })
+    .join('\n\n')
+  const cases = pipeline.caseSources
+    .map((item, index) => {
+      return `[C${index + 1}] 标题：${item.title}\n类型：${item.kind}\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}\n来源：${item.source.publisher}（${item.source.date}）\n原文定位：${item.locator}`
+    })
+    .join('\n\n')
 
   return [
     {
@@ -142,7 +156,8 @@ function normalizeAnswerCitation(answer, pipeline) {
   const matched = []
   for (const item of pipeline.statuteSources || []) {
     const shortRef = item.chineseNumber ? `第${item.chineseNumber}条` : ''
-    if (answer.includes(`[L${item.rank}]`) || answer.includes(item.label) || (shortRef && answer.includes(shortRef))) matched.push(statuteCitation(item))
+    if (answer.includes(`[L${item.rank}]`) || answer.includes(item.label) || (shortRef && answer.includes(shortRef)))
+      matched.push(statuteCitation(item))
   }
   for (const source of pipeline.knowledge.sources) {
     if (answer.includes(`[S${source.rank}]`) || answer.includes(source.title)) matched.push(source.title)
@@ -175,9 +190,10 @@ function normalizeModelToolCalls(rawCalls, roundIndex) {
       type: 'function',
       function: {
         name: String(call.function.name).slice(0, 60),
-        arguments: typeof call.function.arguments === 'string'
-          ? call.function.arguments
-          : JSON.stringify(call.function.arguments ?? {})
+        arguments:
+          typeof call.function.arguments === 'string'
+            ? call.function.arguments
+            : JSON.stringify(call.function.arguments ?? {})
       }
     }))
 }
@@ -252,7 +268,9 @@ async function requestCompletionWithToolFallback(messages, config, options, tool
 
 async function callLlm(query, pipeline, history, config, options = {}) {
   const startedAt = performance.now()
-  const messages = [...(options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history))]
+  const messages = [
+    ...(options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history))
+  ]
   const toolState = createToolState()
   let answer = ''
   let usage = null
@@ -301,7 +319,9 @@ async function callLlm(query, pipeline, history, config, options = {}) {
 
 async function callLlmStream(query, pipeline, history, config, options = {}) {
   const startedAt = performance.now()
-  const messages = [...(options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history))]
+  const messages = [
+    ...(options.ungrounded ? buildDirectPrompt(query, history) : buildRagPrompt(query, pipeline, history))
+  ]
   const toolState = createToolState()
   let answer = ''
 
@@ -329,7 +349,10 @@ async function callLlmStream(query, pipeline, history, config, options = {}) {
           buffer = buffer.slice(newlineIndex + 1)
           if (!line || !line.startsWith('data:')) continue
           const data = line.slice(5).trim()
-          if (data === '[DONE]') { finished = true; break }
+          if (data === '[DONE]') {
+            finished = true
+            break
+          }
           let parsed
           try {
             parsed = JSON.parse(data)
@@ -363,7 +386,11 @@ async function callLlmStream(query, pipeline, history, config, options = {}) {
 
     const rawCalls = [...toolAcc.entries()]
       .sort((left, right) => left[0] - right[0])
-      .map(([, item]) => ({ id: item.id, type: 'function', function: { name: item.name, arguments: item.arguments || '{}' } }))
+      .map(([, item]) => ({
+        id: item.id,
+        type: 'function',
+        function: { name: item.name, arguments: item.arguments || '{}' }
+      }))
     const toolCalls = allowTools ? normalizeModelToolCalls(rawCalls, round) : []
 
     if (!toolCalls.length) {
@@ -405,7 +432,9 @@ function buildGenerationWarning(mode, ungrounded) {
 // 检索、本地兜底与配置判断的共用准备步骤，供普通与流式接口复用。
 function prepareQuery(query, history, options = {}) {
   const startedAt = performance.now()
-  const cleanQuery = String(query || '').trim().slice(0, 4000)
+  const cleanQuery = String(query || '')
+    .trim()
+    .slice(0, 4000)
   if (!cleanQuery) throw new Error('咨询问题不能为空')
 
   const pipeline = runRetrieval(cleanQuery, { topK: options.topK || 5 })
@@ -439,9 +468,10 @@ function prepareQuery(query, history, options = {}) {
   // 未配置模型时保持本地模式：依据不足或问题过短只返回本地规则提示；配置模型后不拦截。
   const localOnlyResult = () => {
     if (pipeline.evidence.status !== 'supported') {
-      const warning = pipeline.evidence.status === 'insufficient'
-        ? '未配置大模型 API，且本地知识与案例检索未找到直接依据，已列出需要补充的信息。'
-        : '未配置大模型 API，且问题缺少具体事实要素，已先列出需补充的关键事实。'
+      const warning =
+        pipeline.evidence.status === 'insufficient'
+          ? '未配置大模型 API，且本地知识与案例检索未找到直接依据，已列出需要补充的信息。'
+          : '未配置大模型 API，且问题缺少具体事实要素，已先列出需补充的关键事实。'
       return localResult(warning, 'local-guidance')
     }
     return localResult('未配置大模型 API，当前仅展示本地检索摘录，未进行生成式回答。')
@@ -450,21 +480,42 @@ function prepareQuery(query, history, options = {}) {
   const ungrounded = pipeline.evidence.status === 'insufficient'
 
   return {
-    startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer,
-    shared, localResult, localOnlyResult, ungrounded
+    startedAt,
+    cleanQuery,
+    pipeline,
+    retrieval,
+    config,
+    safeHistory,
+    localAnswer,
+    shared,
+    localResult,
+    localOnlyResult,
+    ungrounded
   }
 }
 
 export async function answerLegalQuery(query, history = [], options = {}) {
   const ctx = prepareQuery(query, history, options)
-  const { startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer, shared, localResult, localOnlyResult, ungrounded } = ctx
+  const {
+    startedAt,
+    cleanQuery,
+    pipeline,
+    retrieval,
+    config,
+    safeHistory,
+    localAnswer,
+    shared,
+    localResult,
+    localOnlyResult,
+    ungrounded
+  } = ctx
 
   if (!config.configured) return localOnlyResult()
 
   try {
     const generated = await callLlm(cleanQuery, pipeline, safeHistory, config, { ungrounded, onTool: options.onTool })
     const usedTools = generated.toolCalls.length > 0
-    const mode = usedTools ? 'llm-tool' : (ungrounded ? 'llm-direct' : 'llm-rag')
+    const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
     return {
       answer: generated.answer,
       citations: mode === 'llm-direct' ? [] : generated.citations,
@@ -485,7 +536,10 @@ export async function answerLegalQuery(query, history = [], options = {}) {
     }
   } catch (error) {
     if (ungrounded) {
-      return localResult(`LLM API 调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`, 'local-guidance')
+      return localResult(
+        `LLM API 调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`,
+        'local-guidance'
+      )
     }
     const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
     return localResult(`LLM API 调用失败，已回退到${fallbackKind}：${error.message}`)
@@ -495,11 +549,27 @@ export async function answerLegalQuery(query, history = [], options = {}) {
 // 流式问答：先回调 meta（检索结果与预计模式），模型逐段回调 onDelta，最终返回与 answerLegalQuery 相同结构的结果。
 export async function streamLegalQuery(query, history = [], options = {}) {
   const ctx = prepareQuery(query, history, options)
-  const { startedAt, cleanQuery, pipeline, retrieval, config, safeHistory, localAnswer, shared, localResult, localOnlyResult, ungrounded } = ctx
+  const {
+    startedAt,
+    cleanQuery,
+    pipeline,
+    retrieval,
+    config,
+    safeHistory,
+    localAnswer,
+    shared,
+    localResult,
+    localOnlyResult,
+    ungrounded
+  } = ctx
 
   const plannedMode = !config.configured
-    ? (pipeline.evidence.status === 'supported' ? 'local-extractive' : 'local-guidance')
-    : (ungrounded ? 'llm-direct' : 'llm-rag')
+    ? pipeline.evidence.status === 'supported'
+      ? 'local-extractive'
+      : 'local-guidance'
+    : ungrounded
+      ? 'llm-direct'
+      : 'llm-rag'
 
   options.onMeta?.({
     ...shared,
@@ -511,9 +581,13 @@ export async function streamLegalQuery(query, history = [], options = {}) {
   if (!config.configured) return localOnlyResult()
 
   try {
-    const generated = await callLlmStream(cleanQuery, pipeline, safeHistory, config, { ungrounded, onDelta: options.onDelta, onTool: options.onTool })
+    const generated = await callLlmStream(cleanQuery, pipeline, safeHistory, config, {
+      ungrounded,
+      onDelta: options.onDelta,
+      onTool: options.onTool
+    })
     const usedTools = generated.toolCalls.length > 0
-    const mode = usedTools ? 'llm-tool' : (ungrounded ? 'llm-direct' : 'llm-rag')
+    const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
     return {
       answer: generated.answer,
       citations: mode === 'llm-direct' ? [] : generated.citations,
@@ -533,7 +607,10 @@ export async function streamLegalQuery(query, history = [], options = {}) {
     }
   } catch (error) {
     if (ungrounded) {
-      return localResult(`LLM API 流式调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`, 'local-guidance')
+      return localResult(
+        `LLM API 流式调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`,
+        'local-guidance'
+      )
     }
     const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
     return localResult(`LLM API 流式调用失败，已回退到${fallbackKind}：${error.message}`)
@@ -562,13 +639,23 @@ function normalizeSemanticFindings(items) {
   for (const item of list) {
     if (result.length >= 6) break
     if (!item || typeof item !== 'object') continue
-    const title = String(item.title || '').trim().slice(0, 40)
-    const clause = String(item.clause || '').trim().slice(0, 140)
-    const risk = String(item.risk || '').trim().slice(0, 160)
-    const suggestion = String(item.suggestion || '').trim().slice(0, 180)
+    const title = String(item.title || '')
+      .trim()
+      .slice(0, 40)
+    const clause = String(item.clause || '')
+      .trim()
+      .slice(0, 140)
+    const risk = String(item.risk || '')
+      .trim()
+      .slice(0, 160)
+    const suggestion = String(item.suggestion || '')
+      .trim()
+      .slice(0, 180)
     if (!title || (!clause && !risk)) continue
     const level = ['high', 'medium', 'low'].includes(item.level) ? item.level : 'medium'
-    const law = String(item.law || '').trim().slice(0, 120)
+    const law = String(item.law || '')
+      .trim()
+      .slice(0, 120)
     result.push({
       id: result.length + 1,
       source: 'llm-semantic',
@@ -589,19 +676,30 @@ function normalizeSemanticFindings(items) {
 // 规则引擎 + 大模型语义补充：模型只补充规则未覆盖的风险，结果单独标注来源，不替代规则命中与人工审查。
 export async function analyzeContractSemantics(contractText, ruleFindings = [], options = {}) {
   const startedAt = performance.now()
-  const text = String(contractText || '').trim().slice(0, options.maxChars || 8000)
+  const text = String(contractText || '')
+    .trim()
+    .slice(0, options.maxChars || 8000)
   if (!text) throw new Error('合同文本不能为空')
   const config = getLlmConfig()
   if (!config.configured) {
     return {
-      configured: false, provider: config.provider, model: config.model,
-      findings: [], latencyMs: 0, usage: null,
+      configured: false,
+      provider: config.provider,
+      model: config.model,
+      findings: [],
+      latencyMs: 0,
+      usage: null,
       warning: '未配置大模型 API，本次仅保留本地规则审查结果。'
     }
   }
-  const ruleSummary = (Array.isArray(ruleFindings) ? ruleFindings : []).slice(0, 20)
-    .map((item) => `- [${item.levelText || item.level}] ${item.title}${item.clause ? `：${String(item.clause).slice(0, 80)}` : ''}`)
-    .join('\n') || '（本地规则未命中）'
+  const ruleSummary =
+    (Array.isArray(ruleFindings) ? ruleFindings : [])
+      .slice(0, 20)
+      .map(
+        (item) =>
+          `- [${item.levelText || item.level}] ${item.title}${item.clause ? `：${String(item.clause).slice(0, 80)}` : ''}`
+      )
+      .join('\n') || '（本地规则未命中）'
 
   const response = await fetch(getChatCompletionsUrl(config.baseUrl), {
     method: 'POST',
@@ -727,10 +825,16 @@ function checkRateLimit(request) {
   }
 
   if (limits.totalLimit > 0 && totalUsed >= limits.totalLimit) {
-    return { allowed: false, message: '在线演示的大模型调用总额度已用完，已停止调用模型；请使用本地检索结果或离线版演示。' }
+    return {
+      allowed: false,
+      message: '在线演示的大模型调用总额度已用完，已停止调用模型；请使用本地检索结果或离线版演示。'
+    }
   }
   if (dailyUsed >= limits.dailyGlobal) {
-    return { allowed: false, message: `在线演示的大模型调用已达今日上限（${limits.dailyGlobal} 次），请明天再试或使用本地检索结果。` }
+    return {
+      allowed: false,
+      message: `在线演示的大模型调用已达今日上限（${limits.dailyGlobal} 次），请明天再试或使用本地检索结果。`
+    }
   }
 
   const ip = getClientIp(request)
@@ -738,7 +842,10 @@ function checkRateLimit(request) {
     const ipKey = `${today}|${ip}`
     const usedToday = ipDailyCounts.get(ipKey) || 0
     if (usedToday >= limits.perIpDaily) {
-      return { allowed: false, message: `今天的模型调用次数已达上限（${limits.perIpDaily} 次），请明天再试或使用本地检索结果。` }
+      return {
+        allowed: false,
+        message: `今天的模型调用次数已达上限（${limits.perIpDaily} 次），请明天再试或使用本地检索结果。`
+      }
     }
     ipDailyCounts.set(ipKey, usedToday + 1)
   }

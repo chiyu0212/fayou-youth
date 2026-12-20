@@ -13,7 +13,9 @@ const selectedType = ref('全部节点')
 const reminders = ref(calendarStore.list())
 const storagePersistent = ref(calendarStore.isPersistent())
 
-const monthTitle = computed(() => `${currentMonth.value.getFullYear()} 年 ${String(currentMonth.value.getMonth() + 1).padStart(2, '0')} 月`)
+const monthTitle = computed(
+  () => `${currentMonth.value.getFullYear()} 年 ${String(currentMonth.value.getMonth() + 1).padStart(2, '0')} 月`
+)
 
 function formatDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -31,9 +33,9 @@ function toggleReminder(event) {
   if (!event) return
   const result = calendarStore.toggle(eventKey(event))
   reminders.value = result.keys
-  ElMessage.success(isReminded(event)
-    ? `已订阅「${event.title}」（仅本机记录，不发送推送）`
-    : `已取消「${event.title}」的提醒`)
+  ElMessage.success(
+    isReminded(event) ? `已订阅「${event.title}」（仅本机记录，不发送推送）` : `已取消「${event.title}」的提醒`
+  )
 }
 
 function clearReminders() {
@@ -66,18 +68,22 @@ const calendarDays = computed(() => {
   })
 })
 
-const monthPrefix = computed(() => `${currentMonth.value.getFullYear()}-${String(currentMonth.value.getMonth() + 1).padStart(2, '0')}`)
+const monthPrefix = computed(
+  () => `${currentMonth.value.getFullYear()}-${String(currentMonth.value.getMonth() + 1).padStart(2, '0')}`
+)
 
 const monthAllEvents = computed(() => calendarEvents.filter((event) => event.date.startsWith(monthPrefix.value)))
 
-const monthEvents = computed(() => monthAllEvents.value
-  .filter((event) => selectedType.value === '全部节点' || event.type === selectedType.value)
-  .sort((a, b) => a.date.localeCompare(b.date)))
+const monthEvents = computed(() =>
+  monthAllEvents.value
+    .filter((event) => selectedType.value === '全部节点' || event.type === selectedType.value)
+    .sort((a, b) => a.date.localeCompare(b.date))
+)
 
 const todayString = computed(() => formatDate(today))
-const upcomingAll = computed(() => calendarEvents
-  .filter((event) => event.date >= todayString.value)
-  .sort((a, b) => a.date.localeCompare(b.date)))
+const upcomingAll = computed(() =>
+  calendarEvents.filter((event) => event.date >= todayString.value).sort((a, b) => a.date.localeCompare(b.date))
+)
 const upcomingEvents = computed(() => upcomingAll.value.slice(0, 3))
 const nextEvent = computed(() => upcomingAll.value[0] || null)
 
@@ -86,9 +92,14 @@ const reminderEvents = computed(() => calendarEvents.filter((event) => reminders
 const eventTypes = computed(() => [...new Set(calendarEvents.map((event) => event.type))])
 
 const todayWeekday = computed(() => `星期${'日一二三四五六'[today.getDay()]}`)
-const todayText = computed(() => `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`)
+const todayText = computed(
+  () =>
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+)
 
-const allUpcomingSubscribed = computed(() => upcomingAll.value.length > 0 && upcomingAll.value.every((event) => reminders.value.includes(eventKey(event))))
+const allUpcomingSubscribed = computed(
+  () => upcomingAll.value.length > 0 && upcomingAll.value.every((event) => reminders.value.includes(eventKey(event)))
+)
 
 function subscribeUpcoming() {
   const upcomingKeys = upcomingAll.value.map(eventKey)
@@ -111,7 +122,9 @@ function goToday() {
 }
 
 function showEventDetail(event) {
-  ElMessage.info(`${event.title} · ${event.date} ${event.time} · ${event.location}${isReminded(event) ? '（已订阅提醒）' : ''}`)
+  ElMessage.info(
+    `${event.title} · ${event.date} ${event.time} · ${event.location}${isReminded(event) ? '（已订阅提醒）' : ''}`
+  )
 }
 </script>
 
@@ -148,8 +161,12 @@ function showEventDetail(event) {
         </template>
       </div>
       <div class="calendar-banner__meta">
-        <div><span>今天</span><strong>{{ todayText }}</strong></div>
-        <div><span>已订阅提醒</span><strong>{{ reminderEvents.length }} 项</strong></div>
+        <div>
+          <span>今天</span><strong>{{ todayText }}</strong>
+        </div>
+        <div>
+          <span>已订阅提醒</span><strong>{{ reminderEvents.length }} 项</strong>
+        </div>
         <div><span>提醒说明</span><strong>仅本机记录，不推送</strong></div>
       </div>
       <button v-if="nextEvent" type="button" @click="toggleReminder(nextEvent)">
@@ -159,23 +176,39 @@ function showEventDetail(event) {
 
     <section class="calendar-stats">
       <div class="calendar-stat">
-        <span class="calendar-stat__icon red"><el-icon><Flag /></el-icon></span>
-        <div><strong>{{ calendarEvents.length }}</strong><span>年度法治节点</span></div>
+        <span class="calendar-stat__icon red"
+          ><el-icon><Flag /></el-icon
+        ></span>
+        <div>
+          <strong>{{ calendarEvents.length }}</strong><span>年度法治节点</span>
+        </div>
         <i>{{ today.getFullYear() }}</i>
       </div>
       <div class="calendar-stat">
-        <span class="calendar-stat__icon orange"><el-icon><Timer /></el-icon></span>
-        <div><strong>{{ monthAllEvents.length }}</strong><span>本月节点与活动</span></div>
+        <span class="calendar-stat__icon orange"
+          ><el-icon><Timer /></el-icon
+        ></span>
+        <div>
+          <strong>{{ monthAllEvents.length }}</strong><span>本月节点与活动</span>
+        </div>
         <i>{{ currentMonth.getMonth() + 1 }} 月</i>
       </div>
       <div class="calendar-stat">
-        <span class="calendar-stat__icon green"><el-icon><Calendar /></el-icon></span>
-        <div><strong>{{ upcomingAll.length }}</strong><span>今天起的节点</span></div>
+        <span class="calendar-stat__icon green"
+          ><el-icon><Calendar /></el-icon
+        ></span>
+        <div>
+          <strong>{{ upcomingAll.length }}</strong><span>今天起的节点</span>
+        </div>
         <i>可预览</i>
       </div>
       <div class="calendar-stat">
-        <span class="calendar-stat__icon blue"><el-icon><Bell /></el-icon></span>
-        <div><strong>{{ reminderEvents.length }}</strong><span>已订阅提醒</span></div>
+        <span class="calendar-stat__icon blue"
+          ><el-icon><Bell /></el-icon
+        ></span>
+        <div>
+          <strong>{{ reminderEvents.length }}</strong><span>已订阅提醒</span>
+        </div>
         <i>{{ storagePersistent ? '本机保存' : '仅本会话' }}</i>
       </div>
     </section>
@@ -184,13 +217,22 @@ function showEventDetail(event) {
       <section class="panel calendar-panel">
         <header class="calendar-header">
           <div class="calendar-header__title">
-            <div class="calendar-title-icon"><el-icon><Calendar /></el-icon></div>
-            <div><h3>{{ monthTitle }}</h3><p>法治节点 · 校园普法 · 法律时效</p></div>
+            <div class="calendar-title-icon">
+              <el-icon><Calendar /></el-icon>
+            </div>
+            <div>
+              <h3>{{ monthTitle }}</h3>
+              <p>法治节点 · 校园普法 · 法律时效</p>
+            </div>
           </div>
           <div class="calendar-nav">
-            <button type="button" @click="changeMonth(-1)"><el-icon><ArrowLeft /></el-icon></button>
+            <button type="button" @click="changeMonth(-1)">
+              <el-icon><ArrowLeft /></el-icon>
+            </button>
             <button type="button" class="today-btn" @click="goToday">今天</button>
-            <button type="button" @click="changeMonth(1)"><el-icon><ArrowRight /></el-icon></button>
+            <button type="button" @click="changeMonth(1)">
+              <el-icon><ArrowRight /></el-icon>
+            </button>
             <el-select v-model="selectedType" size="small" style="width: 112px">
               <el-option label="全部节点" value="全部节点" />
               <el-option v-for="type in eventTypes" :key="type" :label="type" :value="type" />
@@ -240,8 +282,12 @@ function showEventDetail(event) {
                 <h4>{{ event.title }}</h4>
                 <p>{{ event.description }}</p>
                 <div class="event-popover__meta">
-                  <span><el-icon><Location /></el-icon> {{ event.location }}</span>
-                  <button type="button" @click="toggleReminder(event)">{{ isReminded(event) ? '取消提醒' : '订阅提醒' }} <el-icon><Bell /></el-icon></button>
+                  <span
+                    ><el-icon><Location /></el-icon> {{ event.location }}</span
+                  >
+                  <button type="button" @click="toggleReminder(event)">
+                    {{ isReminded(event) ? '取消提醒' : '订阅提醒' }} <el-icon><Bell /></el-icon>
+                  </button>
                 </div>
               </div>
             </el-popover>
@@ -283,9 +329,13 @@ function showEventDetail(event) {
               <div class="month-event__copy">
                 <span class="tag" :class="event.level">{{ event.type }}</span>
                 <h4>{{ event.title }}</h4>
-                <p><el-icon><Clock /></el-icon> {{ event.time }} · {{ event.location }}</p>
+                <p>
+                  <el-icon><Clock /></el-icon> {{ event.time }} · {{ event.location }}
+                </p>
               </div>
-              <button type="button" @click="showEventDetail(event)"><el-icon><ArrowRight /></el-icon></button>
+              <button type="button" @click="showEventDetail(event)">
+                <el-icon><ArrowRight /></el-icon>
+              </button>
             </article>
             <div v-if="!monthEvents.length" class="mini-empty">本月暂无匹配节点</div>
           </div>
@@ -328,7 +378,9 @@ function showEventDetail(event) {
           </div>
           <p>订阅记录保存在当前浏览器，不会发送短信或系统推送；清除站点数据后会丢失</p>
         </div>
-        <el-button v-if="reminderEvents.length" text size="small" @click="clearReminders"><el-icon><Delete /></el-icon> 清空订阅</el-button>
+        <el-button v-if="reminderEvents.length" text size="small" @click="clearReminders"
+          ><el-icon><Delete /></el-icon> 清空订阅</el-button
+        >
       </div>
       <div v-if="reminderEvents.length" class="deadline-grid">
         <article v-for="event in reminderEvents" :key="eventKey(event)" class="deadline-card normal">
@@ -337,12 +389,19 @@ function showEventDetail(event) {
             <span>{{ event.date }} · {{ event.time }}</span>
           </div>
           <div class="deadline-body">
-            <div class="deadline-icon"><el-icon><Bell /></el-icon></div>
-            <div><h4>{{ event.title }}</h4><p>{{ event.location }} · {{ event.description }}</p></div>
+            <div class="deadline-icon">
+              <el-icon><Bell /></el-icon>
+            </div>
+            <div>
+              <h4>{{ event.title }}</h4>
+              <p>{{ event.location }} · {{ event.description }}</p>
+            </div>
           </div>
           <div class="deadline-footer">
             <span>{{ event.date }}</span>
-            <button type="button" @click="toggleReminder(event)">取消提醒 <el-icon><Right /></el-icon></button>
+            <button type="button" @click="toggleReminder(event)">
+              取消提醒 <el-icon><Right /></el-icon>
+            </button>
           </div>
         </article>
       </div>
@@ -382,7 +441,9 @@ function showEventDetail(event) {
   inset: 0;
   content: '';
   opacity: 0.07;
-  background-image: linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.3) 1px, transparent 1px);
   background-size: 30px 30px;
   mask-image: linear-gradient(90deg, transparent, #000);
 }
@@ -522,10 +583,22 @@ function showEventDetail(event) {
   border-radius: 8px;
 }
 
-.calendar-stat__icon.red { color: var(--red); background: var(--red-soft); }
-.calendar-stat__icon.orange { color: var(--orange); background: var(--orange-soft); }
-.calendar-stat__icon.green { color: var(--primary); background: var(--primary-soft); }
-.calendar-stat__icon.blue { color: var(--blue); background: var(--blue-soft); }
+.calendar-stat__icon.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.calendar-stat__icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.calendar-stat__icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.calendar-stat__icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
 
 .calendar-stat > div {
   display: flex;
@@ -673,7 +746,7 @@ function showEventDetail(event) {
   border-right: 0;
 }
 
-.calendar-cell:nth-last-child(-n+7) {
+.calendar-cell:nth-last-child(-n + 7) {
   border-bottom: 0;
 }
 
@@ -753,11 +826,26 @@ function showEventDetail(event) {
   white-space: nowrap;
 }
 
-.calendar-event.red { color: #c8504c; background: #fff1f0; }
-.calendar-event.orange { color: #b9810f; background: #fff8e9; }
-.calendar-event.blue { color: #316ede; background: #f0f5ff; }
-.calendar-event.green { color: #158b5e; background: #eef9f3; }
-.calendar-event.purple { color: #6655cf; background: #f5f2ff; }
+.calendar-event.red {
+  color: #c8504c;
+  background: #fff1f0;
+}
+.calendar-event.orange {
+  color: #b9810f;
+  background: #fff8e9;
+}
+.calendar-event.blue {
+  color: #316ede;
+  background: #f0f5ff;
+}
+.calendar-event.green {
+  color: #158b5e;
+  background: #eef9f3;
+}
+.calendar-event.purple {
+  color: #6655cf;
+  background: #f5f2ff;
+}
 
 .event-popover__head {
   display: flex;
@@ -837,10 +925,18 @@ function showEventDetail(event) {
   border-radius: 50%;
 }
 
-.calendar-legend i.red { background: var(--red); }
-.calendar-legend i.orange { background: var(--orange); }
-.calendar-legend i.blue { background: var(--blue); }
-.calendar-legend i.green { background: var(--primary); }
+.calendar-legend i.red {
+  background: var(--red);
+}
+.calendar-legend i.orange {
+  background: var(--orange);
+}
+.calendar-legend i.blue {
+  background: var(--blue);
+}
+.calendar-legend i.green {
+  background: var(--primary);
+}
 
 .calendar-subscribe {
   display: flex;
@@ -898,10 +994,22 @@ function showEventDetail(event) {
   border-radius: 5px;
 }
 
-.month-event__date.red { color: var(--red); background: var(--red-soft); }
-.month-event__date.orange { color: #b77e0c; background: var(--orange-soft); }
-.month-event__date.blue { color: var(--blue); background: var(--blue-soft); }
-.month-event__date.purple { color: var(--purple); background: var(--purple-soft); }
+.month-event__date.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.month-event__date.orange {
+  color: #b77e0c;
+  background: var(--orange-soft);
+}
+.month-event__date.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.month-event__date.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
 
 .month-event__date strong {
   font-size: var(--text-heading);
@@ -992,7 +1100,9 @@ function showEventDetail(event) {
 }
 
 @keyframes blink {
-  50% { opacity: 0.25; }
+  50% {
+    opacity: 0.25;
+  }
 }
 
 .upcoming-list {
@@ -1087,8 +1197,12 @@ function showEventDetail(event) {
   border-radius: 9px;
 }
 
-.deadline-card.urgent { border-top-color: var(--red); }
-.deadline-card.warning { border-top-color: var(--orange); }
+.deadline-card.urgent {
+  border-top-color: var(--red);
+}
+.deadline-card.warning {
+  border-top-color: var(--orange);
+}
 
 .deadline-head {
   display: flex;
@@ -1124,8 +1238,14 @@ function showEventDetail(event) {
   border-radius: 7px;
 }
 
-.deadline-card.urgent .deadline-icon { color: var(--red); background: var(--red-soft); }
-.deadline-card.warning .deadline-icon { color: var(--orange); background: var(--orange-soft); }
+.deadline-card.urgent .deadline-icon {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.deadline-card.warning .deadline-icon {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
 
 .deadline-body h4 {
   margin: 0;
@@ -1159,8 +1279,12 @@ function showEventDetail(event) {
   border-radius: 3px;
 }
 
-.deadline-card.urgent .deadline-progress span { background: linear-gradient(90deg, #f49a91, var(--red)); }
-.deadline-card.warning .deadline-progress span { background: linear-gradient(90deg, #f5ca7d, var(--orange)); }
+.deadline-card.urgent .deadline-progress span {
+  background: linear-gradient(90deg, #f49a91, var(--red));
+}
+.deadline-card.warning .deadline-progress span {
+  background: linear-gradient(90deg, #f5ca7d, var(--orange));
+}
 
 .deadline-footer {
   display: flex;
@@ -1182,8 +1306,12 @@ function showEventDetail(event) {
   cursor: pointer;
 }
 
-.deadline-card.urgent .deadline-footer button { color: var(--red); }
-.deadline-card.warning .deadline-footer button { color: #c0830d; }
+.deadline-card.urgent .deadline-footer button {
+  color: var(--red);
+}
+.deadline-card.warning .deadline-footer button {
+  color: #c0830d;
+}
 
 @media (max-width: 1150px) {
   .calendar-layout {
@@ -1224,23 +1352,77 @@ function showEventDetail(event) {
   }
 }
 
-.calendar-cell, .calendar-side, .month-events { min-width: 0; }
-.calendar-header, .calendar-nav, .calendar-footer, .calendar-legend, .event-popover__head, .event-popover__meta,
-.deadline-head, .deadline-footer, .upcoming-item { flex-wrap: wrap; row-gap: 8px; }
-.calendar-nav button { min-height: 32px; }
-.cell-day { width: 1.625rem; height: 1.625rem; }
-.calendar-banner__date, .month-event__date { flex-shrink: 0; }
-.month-event__date { min-height: 48px; }
+.calendar-cell,
+.calendar-side,
+.month-events {
+  min-width: 0;
+}
+.calendar-header,
+.calendar-nav,
+.calendar-footer,
+.calendar-legend,
+.event-popover__head,
+.event-popover__meta,
+.deadline-head,
+.deadline-footer,
+.upcoming-item {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.calendar-nav button {
+  min-height: 32px;
+}
+.cell-day {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.calendar-banner__date,
+.month-event__date {
+  flex-shrink: 0;
+}
+.month-event__date {
+  min-height: 48px;
+}
 @media (max-width: 600px) {
-  .calendar-banner { padding: 18px; gap: 12px; }
-  .calendar-banner__copy { flex: 1 0 100%; order: 1; }
-  .calendar-banner > button { margin-left: auto; }
-  .calendar-cell { padding: 4px 1px; min-height: 64px; }
-  .cell-head { justify-content: center; }
-  .calendar-event { justify-content: center; min-height: 14px; padding: 3px; }
-  .calendar-event i { width: 6px; height: 6px; flex-basis: 6px; }
-  .calendar-event span, .today-label, .more-events { display: none; }
-  .calendar-weekdays span { font-size: var(--text-caption); }
-  .month-event__copy h4, .month-event__copy p { white-space: normal; }
+  .calendar-banner {
+    padding: 18px;
+    gap: 12px;
+  }
+  .calendar-banner__copy {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  .calendar-banner > button {
+    margin-left: auto;
+  }
+  .calendar-cell {
+    padding: 4px 1px;
+    min-height: 64px;
+  }
+  .cell-head {
+    justify-content: center;
+  }
+  .calendar-event {
+    justify-content: center;
+    min-height: 14px;
+    padding: 3px;
+  }
+  .calendar-event i {
+    width: 6px;
+    height: 6px;
+    flex-basis: 6px;
+  }
+  .calendar-event span,
+  .today-label,
+  .more-events {
+    display: none;
+  }
+  .calendar-weekdays span {
+    font-size: var(--text-caption);
+  }
+  .month-event__copy h4,
+  .month-event__copy p {
+    white-space: normal;
+  }
 }
 </style>

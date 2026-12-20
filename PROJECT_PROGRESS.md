@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：技术文档 PDF（22 页，≤30 页）已生成，代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 均已完成；剩余演示视频（暂缓）与可选工程规范（TypeScript/ESLint/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；本轮已由用户指定完成 ESLint + Prettier + 构建分包/图表按需加载（2026-12-20），技术文档 PDF 用户反馈版式不满意暂不完善；剩余演示视频（暂缓）与可选规范（TypeScript/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -44,7 +44,7 @@
 
 | 顺序 | 任务 | 状态 | 下一步 / 通过标准 |
 | --- | --- | --- | --- |
-| 1 | 工程规范与 Git | 本地仓库已推送至 GitHub 公开仓库 `chiyu0212/fayou-youth`（main，最新 `90ea176`）；作者署名已改为真实姓名与 GitHub noreply 邮箱 | 后续改动正常提交并推送即可；ESLint/Prettier/CI 可选未做；`.runtime/verify` 旧副本待确认是否清理 |
+| 1 | 工程规范与 Git | 本地仓库已推送至 GitHub 公开仓库 `chiyu0212/fayou-youth`；本轮完成 ESLint 10 + Prettier 3 并清零告警、Vite manualChunks 分包与 ECharts 按需引入（离线 4.08→3.63 MB） | 后续改动先跑 `lint` / `format:check` / `test`；CI、TypeScript 迁移与 Element Plus 按需引入未做；`.runtime/verify` 旧副本待确认是否清理 |
 | 2 | 在线问答验证 | 本机 `llm-rag` / `llm-direct` 与非流式、流式（SSE）均已实测；回退由单测覆盖 | 2026-12-19 新增 `/api/agent/stream`：真实 DeepSeek 流式问答返回 meta + 311 个 delta + done，首字约 402 ms；中途失败清空半截内容回退本地并提示原因。后续可扩大脱敏题集评估回答质量、条文核验与引用支持度，额外调用需用户确认费用 |
 | 3 | 知识与案例关联 | 本轮已完成本地版本 | 已增加案例 BM25 检索、来源字段、`[C#]` 提示词与前端案例卡片；后续如更新法律内容仍须联网核验原文 |
 | 4 | 核心业务与存储 | 文书、合同审查记录与 Agent 咨询记录均完成本机持久化；问答支持 SSE 流式 | 文书：保存、刷新、继续编辑、版本、删除、跨浏览器上下文隔离已测；合同：审查后自动保存命中明细与汇总（不存合同原文），记录页查看/导出/删除与示例隔离已测；咨询：每轮问答保存问题/回答/模式/来源/耗时，记录页查看/导出/删除与示例禁用导出已测；测评成绩/错题、课堂已学进度、日历订阅、个人资料与首页统计/动态均已接入本机存储并实测；后续可做 Word/PDF 导出、存储加密、SQLite 等 |
@@ -562,6 +562,32 @@
 **真实提交编号：** 见随后提交（`docs: 生成技术文档 PDF（22 页）与配图`）。
 
 **剩余问题 / 下一步：** 演示视频（暂缓，待用户录屏/配音）；可选工程规范（ESLint/Prettier、构建分包、TypeScript）；多模态与安全补强；`.runtime/verify` 与 `.runtime/tmp` 清理待用户确认；公网额度调整需授权后修改托管 `.env.local` 再发布。
+
+### 2026-12-20｜ESLint + Prettier + 构建分包与 ECharts 按需注册
+**阶段：** 按用户指定，技术文档 PDF 暂不完善（用户反馈版式不满意，保留现状），转入并完成工程规范与构建优化。
+
+**依赖与配置：**
+- 安装 devDependencies：`eslint@10.17.0`、`@eslint/js`、`eslint-plugin-vue@10.13.0`、`globals`、`eslint-config-prettier`、`prettier@3.10.3`（全部在项目内 node_modules，锁文件已更新）。
+- 新增 `eslint.config.js`（flat config：推荐 JS + Vue 推荐规则 + Prettier 关闭格式冲突；忽略 dist/offline-build/.runtime/.screenshots/.workbuddy/docs 等）。
+- 新增 `.prettierrc.json`（无分号、单引号、printWidth 120、trailingComma none、LF）与 `.prettierignore`。
+- `package.json` 新增脚本：`lint`、`lint:fix`、`format`、`format:check`（此前已加 `docs:pdf`）。
+- 修复 ESLint 真实问题：`scripts/rag-eval.mjs` 删除无效赋值与未用变量；`PageHeader.vue` 移除未用 `props`；`useLegalAgent.js` 移除未用 `modeSummary`；`Classroom.vue` 移除全角空格导致的 irregular whitespace；`ContractReview.vue` 的 `v-html` 加说明与局部禁用（`highlightedContract` 已对各片段 `escapeHtml`，仅含受控 `mark` 标签）；`eslint.config.js` 关闭与 Prettier 冲突的 Vue 模板格式规则。
+- 全量 Prettier 格式化 `src/**/*.{js,vue,css}`、`scripts/**/*.mjs`、Vue/配置文件。过程中 Prettier 把两处多语句内联事件写成非法表达式、并一度清空 `DocumentGenerator.vue`（0 字节）：已从 git 恢复该文件并解决——`ContractReview.vue` 新增 `clearContract()`、`ContractRecords.vue` 新增 `resetFilters()` 作为具名事件；复检后所有文件格式通过。
+
+**构建分包（`vite.config.js` + `src/utils/echarts.js`）：**
+- `vite.config.js` 增加 `build.rollupOptions.output.manualChunks`：按 `node_modules` 拆出 `vendor-vue`、`vendor-element-plus`、`vendor-echarts`（echarts/zrender）、`vendor-qrcode`、`vendor`；`chunkSizeWarningLimit: 1000`（Element Plus 全量 vendor 块约 961 kB）。
+- 新增 `src/utils/echarts.js`：仅注册 LineChart、PieChart、BarChart、EffectScatterChart，GeoComponent、GridComponent、LegendComponent、TitleComponent、TooltipComponent 与 CanvasRenderer；`BaseChart.vue`、`Dashboard.vue`、`RiskWarning.vue` 改为引入该模块。
+- 构建实测（`run.cmd run build`）：`index-*.js` 1,252.29 kB → 51.17 kB（gzip 20.52 kB）；拆分 `vendor-element-plus` 961.02 kB（gzip 294.86）、`vendor-echarts` 568.64 kB（gzip 191.00，未按需前整包块约 1,036.95 kB）、`vendor-vue` 110.40 kB、`vendor` 131.42 kB；路由块 Agent 528.76 kB（含民法典数据）、Dashboard 596.82 kB（含 582 kB 地图 JSON）；`RiskWarning` 17.55 kB。离线版 4.08 MB → 3.63 MB（gzip 1,082.04 kB）。无构建警告。
+
+**验证命令、结果和未测项：**
+- `run.cmd run lint`：通过（0 error / 0 warning）；`run.cmd run format:check`：通过；`run.cmd test`：49/49 通过。
+- `run.cmd run build`、`run.cmd run build:offline`、`run.cmd run test:offline`：通过；离线冒烟 `errors: []`、`failedRequests: []`，离线仪表盘 3 个 canvas 正常，1 条本机咨询/合同/文书记录流程不变。
+- 浏览器检查（5174，项目内 Chromium）：仪表盘 3 个 canvas、风险预警 2 个 canvas 正常渲染无控制台/页面错误；合同页“清空文本”461 字 → 0；合同记录页“重置”可点击；`pageerror/console error` 为空。
+- 未测项：未做拆分后首屏加载耗时/Lighthouse 基线；Element Plus 仍全量引入（~961 kB），构建警告阈值因此放宽到 1000；未接 CI；`docs/technical` 中的技术文档 PDF 仍描述旧状态（无 ESLint/Prettier、旧构建体积），用户要求暂不完善，后续如复用需同步更新。
+
+**真实提交编号：** 见随后提交（`chore: 接入 ESLint/Prettier 并优化构建分包`）。
+
+**剩余问题 / 下一步：** 演示视频暂缓；可选：TypeScript/CI、Element Plus 按需引入、多模态语音、安全补强、`.runtime/verify` 清理待确认；公网演示未重新发布（本轮仅开发依赖/前端构建配置与格式化，运行逻辑未变，公网实例为旧构建，如需同步再发布）。
 
 ### 后续更新格式
 

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import * as echarts from 'echarts'
+import echarts from '../utils/echarts'
 import BaseChart from '../components/BaseChart.vue'
 import PageHeader from '../components/PageHeader.vue'
 import StatCard from '../components/StatCard.vue'
@@ -42,15 +42,50 @@ const statCards = computed(() => {
   const attempts = localStats.value.attempts
   const bestScore = attempts.length ? Math.max(...attempts.map((item) => item.score)) : null
   return [
-    { label: '本机法律咨询', value: localStats.value.consultations.length, unit: '次', icon: 'ChatDotRound', tone: 'blue', description: '保存在当前浏览器的 Agent 问答' },
-    { label: '本机文书生成', value: localStats.value.documents.length, unit: '份', icon: 'Document', tone: 'green', description: '当前浏览器的文书生成记录' },
-    { label: '本机合同审查', value: localStats.value.contracts.length, unit: '份', icon: 'DocumentChecked', tone: 'orange', description: '本地规则审查保存的记录' },
-    { label: '普法测评完成', value: attempts.length, unit: '次', icon: 'Aim', tone: 'red', description: bestScore === null ? '暂无测评记录' : `本机最高 ${bestScore} 分` },
-    { label: '普法知识库条目', value: knowledgeArticles.length, unit: '条', icon: 'Reading', tone: 'purple', description: `覆盖 ${Object.keys(knowledgeCategoryCounts).length} 个法律分类` }
+    {
+      label: '本机法律咨询',
+      value: localStats.value.consultations.length,
+      unit: '次',
+      icon: 'ChatDotRound',
+      tone: 'blue',
+      description: '保存在当前浏览器的 Agent 问答'
+    },
+    {
+      label: '本机文书生成',
+      value: localStats.value.documents.length,
+      unit: '份',
+      icon: 'Document',
+      tone: 'green',
+      description: '当前浏览器的文书生成记录'
+    },
+    {
+      label: '本机合同审查',
+      value: localStats.value.contracts.length,
+      unit: '份',
+      icon: 'DocumentChecked',
+      tone: 'orange',
+      description: '本地规则审查保存的记录'
+    },
+    {
+      label: '普法测评完成',
+      value: attempts.length,
+      unit: '次',
+      icon: 'Aim',
+      tone: 'red',
+      description: bestScore === null ? '暂无测评记录' : `本机最高 ${bestScore} 分`
+    },
+    {
+      label: '普法知识库条目',
+      value: knowledgeArticles.length,
+      unit: '条',
+      icon: 'Reading',
+      tone: 'purple',
+      description: `覆盖 ${Object.keys(knowledgeCategoryCounts).length} 个法律分类`
+    }
   ]
 })
 
-const lineDays = computed(() => ({ 今日: 1, 近7天: 7, 近30天: 30, 本学期: 120 }[timeRange.value] || 30))
+const lineDays = computed(() => ({ 今日: 1, 近7天: 7, 近30天: 30, 本学期: 120 })[timeRange.value] || 30)
 
 // 按本机咨询记录的真实保存日期统计，不做任何平滑或补造数据。
 const lineData = computed(() => {
@@ -66,7 +101,11 @@ const lineData = computed(() => {
   for (let i = days - 1; i >= 0; i -= 1) {
     const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i)
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-    dates.push(days <= 7 ? `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` : `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`)
+    dates.push(
+      days <= 7
+        ? `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+        : `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    )
     values.push(counts.get(key) || 0)
   }
   return { dates, values }
@@ -268,26 +307,46 @@ const recentActivities = computed(() => {
   const items = []
   for (const record of localStats.value.consultations) {
     items.push({
-      id: `zx-${record.id}`, type: '法律咨询', typeTone: 'blue', title: record.title,
-      time: record.time, status: record.modeLabel || consultationModeLabel(record.generationMode), sort: parseTime(record.time)
+      id: `zx-${record.id}`,
+      type: '法律咨询',
+      typeTone: 'blue',
+      title: record.title,
+      time: record.time,
+      status: record.modeLabel || consultationModeLabel(record.generationMode),
+      sort: parseTime(record.time)
     })
   }
   for (const record of localStats.value.documents) {
     items.push({
-      id: `ws-${record.id}`, type: '文书生成', typeTone: 'orange', title: record.name,
-      time: record.updatedAt || record.time, status: record.status, sort: parseTime(record.updatedAt || record.time)
+      id: `ws-${record.id}`,
+      type: '文书生成',
+      typeTone: 'orange',
+      title: record.name,
+      time: record.updatedAt || record.time,
+      status: record.status,
+      sort: parseTime(record.updatedAt || record.time)
     })
   }
   for (const record of localStats.value.contracts) {
     items.push({
-      id: `ht-${record.id}`, type: '合同审查', typeTone: 'green', title: record.name,
-      time: record.updatedAt || record.time, status: `命中 ${record.risks} 项`, sort: parseTime(record.updatedAt || record.time)
+      id: `ht-${record.id}`,
+      type: '合同审查',
+      typeTone: 'green',
+      title: record.name,
+      time: record.updatedAt || record.time,
+      status: `命中 ${record.risks} 项`,
+      sort: parseTime(record.updatedAt || record.time)
     })
   }
   for (const record of localStats.value.attempts) {
     items.push({
-      id: `qs-${record.id}`, type: '普法测评', typeTone: 'purple', title: `普法测评 ${record.score} 分`,
-      time: record.time, status: `答对 ${record.correctCount}/${record.total}`, sort: parseTime(record.time)
+      id: `qs-${record.id}`,
+      type: '普法测评',
+      typeTone: 'purple',
+      title: `普法测评 ${record.score} 分`,
+      time: record.time,
+      status: `答对 ${record.correctCount}/${record.total}`,
+      sort: parseTime(record.time)
     })
   }
   return items.sort((left, right) => right.sort - left.sort).slice(0, 6)
@@ -295,7 +354,8 @@ const recentActivities = computed(() => {
 
 const filteredDynamics = computed(() => {
   if (activityRange.value === '咨询动态') return recentActivities.value.filter((item) => item.type === '法律咨询')
-  if (activityRange.value === '文书与审查') return recentActivities.value.filter((item) => ['文书生成', '合同审查'].includes(item.type))
+  if (activityRange.value === '文书与审查')
+    return recentActivities.value.filter((item) => ['文书生成', '合同审查'].includes(item.type))
   if (activityRange.value === '测评动态') return recentActivities.value.filter((item) => item.type === '普法测评')
   return recentActivities.value
 })
@@ -342,7 +402,9 @@ function goToRisk() {
         </div>
       </div>
       <div class="welcome-banner__art" aria-hidden="true">
-        <div class="art-shield"><el-icon><School /></el-icon></div>
+        <div class="art-shield">
+          <el-icon><School /></el-icon>
+        </div>
         <div class="art-ring ring-one"></div>
         <div class="art-ring ring-two"></div>
         <div class="art-point point-one"><span></span>兼职维权</div>
@@ -352,11 +414,7 @@ function goToRisk() {
     </section>
 
     <div class="stat-grid">
-      <StatCard
-        v-for="item in statCards"
-        :key="item.label"
-        v-bind="item"
-      />
+      <StatCard v-for="item in statCards" :key="item.label" v-bind="item" />
     </div>
 
     <div class="section-grid two-col dashboard-charts">
@@ -435,7 +493,9 @@ function goToRisk() {
             <el-option label="测评动态" value="测评动态" />
           </el-select>
         </div>
-        <div v-if="!filteredDynamics.length" class="panel-empty">暂无本机动态；在 Agent 咨询、生成文书、审查合同或完成测评后会显示在这里。</div>
+        <div v-if="!filteredDynamics.length" class="panel-empty">
+          暂无本机动态；在 Agent 咨询、生成文书、审查合同或完成测评后会显示在这里。
+        </div>
         <div v-else class="activity-list">
           <div v-for="item in filteredDynamics" :key="item.id" class="activity-item">
             <span class="activity-item__mark" :class="item.typeTone"></span>
@@ -480,7 +540,9 @@ function goToRisk() {
   inset: 0;
   content: '';
   opacity: 0.15;
-  background-image: linear-gradient(rgba(255,255,255,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.13) 1px, transparent 1px);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: linear-gradient(90deg, transparent 10%, #000 100%);
 }
@@ -575,7 +637,7 @@ function goToRisk() {
   place-items: center;
   color: rgba(234, 255, 245, 0.92);
   font-size: 28px;
-  background: linear-gradient(145deg, rgba(255,255,255,.18), rgba(255,255,255,.04));
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
   border: 1px solid rgba(255, 255, 255, 0.17);
   border-radius: 23px 23px 30px 30px;
   box-shadow: 0 15px 30px rgba(1, 33, 21, 0.17);
@@ -624,9 +686,18 @@ function goToRisk() {
   border-radius: 50%;
 }
 
-.point-one { top: 23px; left: 16px; }
-.point-two { top: 68px; right: 2px; }
-.point-three { bottom: 15px; left: 34px; }
+.point-one {
+  top: 23px;
+  left: 16px;
+}
+.point-two {
+  top: 68px;
+  right: 2px;
+}
+.point-three {
+  bottom: 15px;
+  left: 34px;
+}
 
 .chart-summary {
   display: flex;
@@ -688,8 +759,12 @@ function goToRisk() {
   border-radius: 50%;
 }
 
-.map-legend i.normal { background: var(--primary); }
-.map-legend i.warn { background: var(--orange); }
+.map-legend i.normal {
+  background: var(--primary);
+}
+.map-legend i.warn {
+  background: var(--orange);
+}
 .map-legend em {
   padding: 3px 7px;
   color: var(--primary);
@@ -795,11 +870,26 @@ function goToRisk() {
   box-shadow: 0 0 0 3px rgba(22, 163, 106, 0.09);
 }
 
-.activity-item__mark.blue { background: var(--blue); box-shadow: 0 0 0 3px rgba(50,119,246,.09); }
-.activity-item__mark.red { background: var(--red); box-shadow: 0 0 0 3px rgba(239,83,80,.09); }
-.activity-item__mark.orange { background: var(--orange); box-shadow: 0 0 0 3px rgba(245,158,11,.09); }
-.activity-item__mark.purple { background: var(--purple); box-shadow: 0 0 0 3px rgba(124,108,231,.09); }
-.activity-item__mark.cyan { background: var(--cyan); box-shadow: 0 0 0 3px rgba(20,169,183,.09); }
+.activity-item__mark.blue {
+  background: var(--blue);
+  box-shadow: 0 0 0 3px rgba(50, 119, 246, 0.09);
+}
+.activity-item__mark.red {
+  background: var(--red);
+  box-shadow: 0 0 0 3px rgba(239, 83, 80, 0.09);
+}
+.activity-item__mark.orange {
+  background: var(--orange);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.09);
+}
+.activity-item__mark.purple {
+  background: var(--purple);
+  box-shadow: 0 0 0 3px rgba(124, 108, 231, 0.09);
+}
+.activity-item__mark.cyan {
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(20, 169, 183, 0.09);
+}
 
 .activity-item__body {
   flex: 1;
@@ -875,18 +965,42 @@ function goToRisk() {
   }
 }
 
-.welcome-banner__content { max-width: calc(100% - 320px); }
-.welcome-banner p { line-height: 1.7; }
-.welcome-banner__actions, .map-legend, .chart-summary, .activity-item__body > div { flex-wrap: wrap; row-gap: 6px; }
-.dashboard-charts { grid-template-columns: minmax(0, 1.6fr) minmax(405px, 1fr); }
+.welcome-banner__content {
+  max-width: calc(100% - 320px);
+}
+.welcome-banner p {
+  line-height: 1.7;
+}
+.welcome-banner__actions,
+.map-legend,
+.chart-summary,
+.activity-item__body > div {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.dashboard-charts {
+  grid-template-columns: minmax(0, 1.6fr) minmax(405px, 1fr);
+}
 @media (max-width: 1100px) {
-  .welcome-banner__art { display: none; }
-  .welcome-banner__content { max-width: none; }
-  .dashboard-charts { grid-template-columns: minmax(0, 1fr); }
+  .welcome-banner__art {
+    display: none;
+  }
+  .welcome-banner__content {
+    max-width: none;
+  }
+  .dashboard-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 700px) {
-  .map-float-card { position: static; margin: 0 12px 12px; }
-  .map-tip { position: static; margin: 12px; }
+  .map-float-card {
+    position: static;
+    margin: 0 12px 12px;
+  }
+  .map-tip {
+    position: static;
+    margin: 12px;
+  }
 }
 
 .panel-empty {

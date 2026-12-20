@@ -5,19 +5,21 @@ const MAX_CASE_COUNT = 3
 function buildCaseDocuments(cases) {
   return cases.map((item) => ({
     item,
-    tokens: tokenize([
-      item.title,
-      item.title,
-      item.category,
-      item.kind,
-      item.tags.join(' '),
-      item.story,
-      item.result,
-      item.insight,
-      item.lesson?.question || '',
-      item.lesson?.why || '',
-      item.lesson?.task || ''
-    ].join(' '))
+    tokens: tokenize(
+      [
+        item.title,
+        item.title,
+        item.category,
+        item.kind,
+        item.tags.join(' '),
+        item.story,
+        item.result,
+        item.insight,
+        item.lesson?.question || '',
+        item.lesson?.why || '',
+        item.lesson?.task || ''
+      ].join(' ')
+    )
   }))
 }
 

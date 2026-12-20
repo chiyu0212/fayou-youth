@@ -22,21 +22,28 @@ let timer = null
 const answeredCount = computed(() => quizQuestions.filter((question) => answers[question.id]?.length).length)
 const progress = computed(() => Math.round((answeredCount.value / quizQuestions.length) * 100))
 
-const score = computed(() => quizQuestions.reduce((total, question) => {
-  const selected = [...(answers[question.id] || [])].sort()
-  const correct = [...question.answer].sort()
-  return total + (JSON.stringify(selected) === JSON.stringify(correct) ? question.points : 0)
-}, 0))
+const score = computed(() =>
+  quizQuestions.reduce((total, question) => {
+    const selected = [...(answers[question.id] || [])].sort()
+    const correct = [...question.answer].sort()
+    return total + (JSON.stringify(selected) === JSON.stringify(correct) ? question.points : 0)
+  }, 0)
+)
 
-const correctCount = computed(() => quizQuestions.filter((question) => {
-  const selected = [...(answers[question.id] || [])].sort()
-  return JSON.stringify(selected) === JSON.stringify([...question.answer].sort())
-}).length)
+const correctCount = computed(
+  () =>
+    quizQuestions.filter((question) => {
+      const selected = [...(answers[question.id] || [])].sort()
+      return JSON.stringify(selected) === JSON.stringify([...question.answer].sort())
+    }).length
+)
 
-const wrongQuestions = computed(() => quizQuestions.filter((question) => {
-  const selected = [...(answers[question.id] || [])].sort()
-  return JSON.stringify(selected) !== JSON.stringify([...question.answer].sort())
-}))
+const wrongQuestions = computed(() =>
+  quizQuestions.filter((question) => {
+    const selected = [...(answers[question.id] || [])].sort()
+    return JSON.stringify(selected) !== JSON.stringify([...question.answer].sort())
+  })
+)
 
 const timeDisplay = computed(() => {
   const minutes = Math.floor(remainingSeconds.value / 60)
@@ -47,7 +54,7 @@ const timeDisplay = computed(() => {
 const typeLabel = { single: '单选题', multiple: '多选题', judge: '判断题' }
 const typeTone = { single: 'green', multiple: 'blue', judge: 'orange' }
 
-const bestScore = computed(() => attempts.value.length ? Math.max(...attempts.value.map((item) => item.score)) : null)
+const bestScore = computed(() => (attempts.value.length ? Math.max(...attempts.value.map((item) => item.score)) : null))
 const recentAttempts = computed(() => attempts.value.slice(0, 3))
 
 // 能力画像按本次作答的真实对错统计各知识点掌握率，不再使用固定百分比。
@@ -233,20 +240,36 @@ function scrollToQuestion(id) {
     <template v-if="!submitted">
       <section class="quiz-banner">
         <div class="quiz-banner__copy">
-          <div class="quiz-banner__label"><el-icon><EditPen /></el-icon> 大学生法律素养综合测评 · 本地练习</div>
+          <div class="quiz-banner__label">
+            <el-icon><EditPen /></el-icon> 大学生法律素养综合测评 · 本地练习
+          </div>
           <h2>大学生法律素养综合测评</h2>
           <p>覆盖兼职、租房、反诈、网络权益与校园安全，完成 8 道题即可获得你的专属法律能力报告。</p>
           <div class="quiz-banner__meta">
-            <span><el-icon><Document /></el-icon> 8 道题</span>
-            <span><el-icon><Aim /></el-icon> 满分 100</span>
-            <span><el-icon><Timer /></el-icon> 限时 15 分钟</span>
-            <span><el-icon><Trophy /></el-icon> 成绩存本机</span>
+            <span
+              ><el-icon><Document /></el-icon> 8 道题</span
+            >
+            <span
+              ><el-icon><Aim /></el-icon> 满分 100</span
+            >
+            <span
+              ><el-icon><Timer /></el-icon> 限时 15 分钟</span
+            >
+            <span
+              ><el-icon><Trophy /></el-icon> 成绩存本机</span
+            >
           </div>
         </div>
         <div class="quiz-banner__score">
-          <div class="quiz-medal"><el-icon><Trophy /></el-icon></div>
-          <div class="score-float"><span>历史最高</span><strong>{{ bestScore ?? '—' }}<small v-if="bestScore !== null">分</small></strong></div>
-          <div class="rank-float"><el-icon><TrendCharts /></el-icon> 已保存 {{ attempts.length }} 次测评</div>
+          <div class="quiz-medal">
+            <el-icon><Trophy /></el-icon>
+          </div>
+          <div class="score-float">
+            <span>历史最高</span><strong>{{ bestScore ?? '—' }}<small v-if="bestScore !== null">分</small></strong>
+          </div>
+          <div class="rank-float">
+            <el-icon><TrendCharts /></el-icon> 已保存 {{ attempts.length }} 次测评
+          </div>
         </div>
         <div class="quiz-banner__decor"><span>法</span><i></i><b></b></div>
       </section>
@@ -255,11 +278,16 @@ function scrollToQuestion(id) {
         <main class="quiz-main">
           <div class="quiz-paper-head">
             <div>
-              <div class="panel-head__title"><span class="panel-head__accent"></span><h3>测评题目</h3></div>
+              <div class="panel-head__title">
+                <span class="panel-head__accent"></span>
+                <h3>测评题目</h3>
+              </div>
               <p>请认真阅读题目，多选题需选出全部正确选项</p>
             </div>
             <div class="paper-head-actions">
-              <button type="button" @click="fillDemoAnswers"><el-icon><MagicStick /></el-icon> 体验示例答案</button>
+              <button type="button" @click="fillDemoAnswers">
+                <el-icon><MagicStick /></el-icon> 体验示例答案
+              </button>
               <span>已作答 {{ answeredCount }} / {{ quizQuestions.length }}</span>
             </div>
           </div>
@@ -278,7 +306,9 @@ function scrollToQuestion(id) {
                 <span class="tag">{{ question.category }}</span>
               </div>
               <span class="question-points">{{ question.points }} 分</span>
-              <span v-if="answers[question.id]?.length" class="answered-mark"><el-icon><CircleCheckFilled /></el-icon> 已作答</span>
+              <span v-if="answers[question.id]?.length" class="answered-mark"
+                ><el-icon><CircleCheckFilled /></el-icon> 已作答</span
+              >
             </div>
             <h3>{{ question.stem }}</h3>
             <div class="option-list">
@@ -292,13 +322,17 @@ function scrollToQuestion(id) {
               >
                 <span class="option-letter">{{ option.label }}</span>
                 <span>{{ option.text }}</span>
-                <i class="option-check"><el-icon><Check /></el-icon></i>
+                <i class="option-check"
+                  ><el-icon><Check /></el-icon
+                ></i>
               </button>
             </div>
           </article>
 
           <div class="quiz-submit-bar">
-            <div><el-icon><InfoFilled /></el-icon><span>提交后将展示得分、法律知识掌握情况与全部错题解析</span></div>
+            <div>
+              <el-icon><InfoFilled /></el-icon><span>提交后将展示得分、法律知识掌握情况与全部错题解析</span>
+            </div>
             <el-button type="primary" class="submit-quiz-btn" @click="submitQuiz">
               <el-icon><Position /></el-icon> 提交答卷
             </el-button>
@@ -308,17 +342,25 @@ function scrollToQuestion(id) {
         <aside class="quiz-side">
           <section class="panel answer-card">
             <div class="answer-card__top">
-              <div class="timer-icon"><el-icon><Timer /></el-icon></div>
-              <div><span>剩余答题时间</span><strong>{{ timeDisplay }}</strong></div>
+              <div class="timer-icon">
+                <el-icon><Timer /></el-icon>
+              </div>
+              <div>
+                <span>剩余答题时间</span><strong>{{ timeDisplay }}</strong>
+              </div>
               <span class="timer-status"><i></i> 进行中</span>
             </div>
             <div class="answer-progress">
-              <div><span>答题进度</span><strong>{{ progress }}%</strong></div>
+              <div>
+                <span>答题进度</span><strong>{{ progress }}%</strong>
+              </div>
               <div class="progress-bar"><span :style="{ width: `${progress}%` }"></span></div>
               <small>已完成 {{ answeredCount }} 题，共 {{ quizQuestions.length }} 题</small>
             </div>
             <div class="answer-sheet">
-              <div class="sheet-title"><span>答题卡</span><span><i class="done"></i>已答 <i class="todo"></i>未答</span></div>
+              <div class="sheet-title">
+                <span>答题卡</span><span><i class="done"></i>已答 <i class="todo"></i>未答</span>
+              </div>
               <div class="sheet-grid">
                 <button
                   v-for="question in quizQuestions"
@@ -332,34 +374,53 @@ function scrollToQuestion(id) {
               </div>
             </div>
             <el-button type="primary" class="side-submit-btn" @click="submitQuiz">提交答卷</el-button>
-            <div class="save-status"><el-icon><CircleCheck /></el-icon> 提交后成绩保存在当前浏览器</div>
+            <div class="save-status">
+              <el-icon><CircleCheck /></el-icon> 提交后成绩保存在当前浏览器
+            </div>
           </section>
 
           <section class="panel quiz-rule-card">
             <div class="panel-head">
               <div>
-                <div class="panel-head__title"><span class="panel-head__accent"></span><h3>测评说明</h3></div>
+                <div class="panel-head__title">
+                  <span class="panel-head__accent"></span>
+                  <h3>测评说明</h3>
+                </div>
                 <p>请在安静环境下独立完成</p>
               </div>
             </div>
             <div class="rule-list">
-              <div><span>01</span><p>单选与判断题仅有一个正确选项，多选题需全部选对才得分。</p></div>
-              <div><span>02</span><p>测评过程中可以随时回看并修改答案，提交后不可更改。</p></div>
-              <div><span>03</span><p>提交后会生成本次得分、错题解析并记入本机测评档案；成绩仅保存在当前浏览器。</p></div>
+              <div>
+                <span>01</span>
+                <p>单选与判断题仅有一个正确选项，多选题需全部选对才得分。</p>
+              </div>
+              <div>
+                <span>02</span>
+                <p>测评过程中可以随时回看并修改答案，提交后不可更改。</p>
+              </div>
+              <div>
+                <span>03</span>
+                <p>提交后会生成本次得分、错题解析并记入本机测评档案；成绩仅保存在当前浏览器。</p>
+              </div>
             </div>
           </section>
 
           <section class="panel ranking-card">
             <div class="panel-head">
               <div>
-                <div class="panel-head__title"><span class="panel-head__accent"></span><h3>我的最近测评</h3></div>
+                <div class="panel-head__title">
+                  <span class="panel-head__accent"></span>
+                  <h3>我的最近测评</h3>
+                </div>
                 <p>仅显示当前浏览器保存的记录，不构成公开排行榜</p>
               </div>
               <el-icon class="ranking-cup"><Trophy /></el-icon>
             </div>
             <div v-if="recentAttempts.length" class="ranking-list">
               <div v-for="(item, index) in recentAttempts" :key="item.id">
-                <span class="rank-no" :class="index === 0 ? 'gold' : index === 1 ? 'silver' : 'bronze'">{{ index + 1 }}</span>
+                <span class="rank-no" :class="index === 0 ? 'gold' : index === 1 ? 'silver' : 'bronze'">{{
+                  index + 1
+                }}</span>
                 <span class="rank-avatar me">{{ userProfile.realName[0] }}</span>
                 <strong>{{ item.time.slice(5) }}</strong>
                 <em>{{ item.score }} 分</em>
@@ -375,22 +436,53 @@ function scrollToQuestion(id) {
       <section class="result-banner">
         <div class="result-confetti"></div>
         <div class="result-score-ring">
-          <div><strong>{{ score }}</strong><span>总得分</span></div>
+          <div>
+            <strong>{{ score }}</strong><span>总得分</span>
+          </div>
         </div>
         <div class="result-copy">
-          <div class="result-label"><el-icon><CircleCheckFilled /></el-icon> 测评已完成 · {{ submittedAt }}</div>
-          <h2>{{ score >= 90 ? '法律素养优秀，继续保持！' : score >= 70 ? '基础扎实，再巩固一下会更好' : '已迈出学习第一步，继续加油' }}</h2>
-          <p>你本次答对 {{ correctCount }} / {{ quizQuestions.length }} 题，正确率 {{ Math.round((correctCount / quizQuestions.length) * 100) }}%。本次成绩已记入本机测评档案（共 {{ attempts.length }} 次）。</p>
+          <div class="result-label">
+            <el-icon><CircleCheckFilled /></el-icon> 测评已完成 · {{ submittedAt }}
+          </div>
+          <h2>
+            {{
+              score >= 90
+                ? '法律素养优秀，继续保持！'
+                : score >= 70
+                  ? '基础扎实，再巩固一下会更好'
+                  : '已迈出学习第一步，继续加油'
+            }}
+          </h2>
+          <p>
+            你本次答对 {{ correctCount }} / {{ quizQuestions.length }} 题，正确率
+            {{ Math.round((correctCount / quizQuestions.length) * 100) }}%。本次成绩已记入本机测评档案（共
+            {{ attempts.length }} 次）。
+          </p>
           <div class="result-actions">
-            <el-button type="primary" size="small" @click="resetQuiz"><el-icon><RefreshRight /></el-icon> 再测一次</el-button>
-            <el-button plain size="small" @click="downloadReport"><el-icon><Download /></el-icon> 导出成绩单</el-button>
+            <el-button type="primary" size="small" @click="resetQuiz"
+              ><el-icon><RefreshRight /></el-icon> 再测一次</el-button
+            >
+            <el-button plain size="small" @click="downloadReport"
+              ><el-icon><Download /></el-icon> 导出成绩单</el-button
+            >
           </div>
         </div>
         <div class="result-stats">
-          <div><span>答对题目</span><strong>{{ correctCount }}<small>题</small></strong></div>
-          <div><span>答错题目</span><strong class="red">{{ wrongQuestions.length }}<small>题</small></strong></div>
-          <div><span>用时</span><strong>{{ Math.floor(elapsedSeconds / 60) }}<small>分</small>{{ elapsedSeconds % 60 }}<small>秒</small></strong></div>
-          <div><span>历史最高</span><strong>{{ bestScore ?? '—' }}<small v-if="bestScore !== null">分</small></strong></div>
+          <div>
+            <span>答对题目</span><strong>{{ correctCount }}<small>题</small></strong>
+          </div>
+          <div>
+            <span>答错题目</span><strong class="red">{{ wrongQuestions.length }}<small>题</small></strong>
+          </div>
+          <div>
+            <span>用时</span
+            ><strong
+              >{{ Math.floor(elapsedSeconds / 60) }}<small>分</small>{{ elapsedSeconds % 60 }}<small>秒</small></strong
+            >
+          </div>
+          <div>
+            <span>历史最高</span><strong>{{ bestScore ?? '—' }}<small v-if="bestScore !== null">分</small></strong>
+          </div>
         </div>
       </section>
 
@@ -399,7 +491,10 @@ function scrollToQuestion(id) {
           <section class="panel wrong-analysis">
             <div class="panel-head">
               <div>
-                <div class="panel-head__title"><span class="panel-head__accent"></span><h3>错题解析</h3></div>
+                <div class="panel-head__title">
+                  <span class="panel-head__accent"></span>
+                  <h3>错题解析</h3>
+                </div>
                 <p>针对未掌握的知识点，结合法律依据逐题复盘</p>
               </div>
               <span class="wrong-count">{{ wrongQuestions.length }} 道错题</span>
@@ -414,7 +509,12 @@ function scrollToQuestion(id) {
                 </div>
                 <h4>{{ question.stem }}</h4>
                 <div class="review-options">
-                  <div v-for="option in question.options" :key="option.label" class="review-option" :class="optionClass(question, option.label)">
+                  <div
+                    v-for="option in question.options"
+                    :key="option.label"
+                    class="review-option"
+                    :class="optionClass(question, option.label)"
+                  >
                     <span class="option-letter">{{ option.label }}</span>
                     <span>{{ option.text }}</span>
                     <em v-if="question.answer.includes(option.label)">正确答案</em>
@@ -422,20 +522,28 @@ function scrollToQuestion(id) {
                   </div>
                 </div>
                 <div class="analysis-box">
-                  <span class="analysis-icon"><el-icon><Opportunity /></el-icon></span>
+                  <span class="analysis-icon"
+                    ><el-icon><Opportunity /></el-icon
+                  ></span>
                   <div>
                     <strong>解析</strong>
                     <p>{{ question.analysis }}</p>
                   </div>
                 </div>
                 <div class="knowledge-link">
-                  <span><el-icon><Reading /></el-icon> 相关知识点：{{ question.category }}</span>
-                  <button type="button" @click="router.push('/knowledge')">去学习 <el-icon><Right /></el-icon></button>
+                  <span
+                    ><el-icon><Reading /></el-icon> 相关知识点：{{ question.category }}</span
+                  >
+                  <button type="button" @click="router.push('/knowledge')">
+                    去学习 <el-icon><Right /></el-icon>
+                  </button>
                 </div>
               </article>
             </div>
             <div v-else class="all-correct">
-              <div class="all-correct-icon"><el-icon><Trophy /></el-icon></div>
+              <div class="all-correct-icon">
+                <el-icon><Trophy /></el-icon>
+              </div>
               <h3>全部答对，法律知识掌握得很好！</h3>
               <p>本次全部答对，可以点击“再测一次”继续巩固。</p>
               <el-button type="primary" size="small" @click="resetQuiz">再测一次</el-button>
@@ -447,26 +555,41 @@ function scrollToQuestion(id) {
           <section class="panel ability-card">
             <div class="panel-head">
               <div>
-                <div class="panel-head__title"><span class="panel-head__accent"></span><h3>能力画像</h3></div>
+                <div class="panel-head__title">
+                  <span class="panel-head__accent"></span>
+                  <h3>能力画像</h3>
+                </div>
                 <p>本次答题维度掌握情况</p>
               </div>
             </div>
             <div class="ability-list">
               <div v-for="item in abilityList" :key="item.label" class="ability-item">
-                <div><span>{{ item.label }}（{{ item.correct }}/{{ item.total }}）</span><strong>{{ item.strength }}</strong></div>
+                <div>
+                  <span>{{ item.label }}（{{ item.correct }}/{{ item.total }}）</span
+                  ><strong>{{ item.strength }}</strong>
+                </div>
                 <div class="ability-bar"><span :style="{ width: `${item.pct}%` }"></span></div>
               </div>
             </div>
           </section>
           <section class="panel recommend-card">
-            <div class="recommend-head"><span class="tag green">为你推荐</span><el-icon><MagicStick /></el-icon></div>
+            <div class="recommend-head">
+              <span class="tag green">为你推荐</span><el-icon><MagicStick /></el-icon>
+            </div>
             <h3>根据错题，再学 3 分钟</h3>
             <p>推荐阅读《兼职被拖欠工资，大学生可以这样维权》和《租房签约前的 10 分钟检查清单》。</p>
-            <button type="button" @click="router.push('/knowledge')">去普法知识库 <el-icon><Right /></el-icon></button>
+            <button type="button" @click="router.push('/knowledge')">
+              去普法知识库 <el-icon><Right /></el-icon>
+            </button>
           </section>
           <section class="panel share-card">
-            <div class="share-medal"><el-icon><Medal /></el-icon></div>
-            <div><strong>本机测评档案</strong><span>已完成 {{ attempts.length }} 次测评 · 最高 {{ bestScore ?? '—' }} 分</span></div>
+            <div class="share-medal">
+              <el-icon><Medal /></el-icon>
+            </div>
+            <div>
+              <strong>本机测评档案</strong
+              ><span>已完成 {{ attempts.length }} 次测评 · 最高 {{ bestScore ?? '—' }} 分</span>
+            </div>
             <button type="button" @click="historyVisible = true">查看档案</button>
           </section>
         </aside>
@@ -478,7 +601,10 @@ function scrollToQuestion(id) {
         <div v-for="item in attempts" :key="item.id" class="attempt-row">
           <div>
             <strong>{{ item.score }} 分</strong>
-            <span>答对 {{ item.correctCount }} / {{ item.total }} · 错 {{ item.wrong.length }} 题 · 用时 {{ Math.floor(item.elapsedSeconds / 60) }} 分 {{ item.elapsedSeconds % 60 }} 秒</span>
+            <span
+              >答对 {{ item.correctCount }} / {{ item.total }} · 错 {{ item.wrong.length }} 题 · 用时
+              {{ Math.floor(item.elapsedSeconds / 60) }} 分 {{ item.elapsedSeconds % 60 }} 秒</span
+            >
           </div>
           <div class="attempt-meta">
             <small>{{ item.time }}</small>
@@ -525,7 +651,9 @@ function scrollToQuestion(id) {
   inset: 0;
   content: '';
   opacity: 0.1;
-  background-image: linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px);
   background-size: 25px 25px;
   mask-image: linear-gradient(90deg, transparent 25%, #000);
 }
@@ -929,7 +1057,9 @@ function scrollToQuestion(id) {
 }
 
 @keyframes blink {
-  50% { opacity: 0.2; }
+  50% {
+    opacity: 0.2;
+  }
 }
 
 .answer-progress {
@@ -997,8 +1127,12 @@ function scrollToQuestion(id) {
   border-radius: 50%;
 }
 
-.sheet-title i.done { background: var(--primary); }
-.sheet-title i.todo { background: #e0e8e3; }
+.sheet-title i.done {
+  background: var(--primary);
+}
+.sheet-title i.todo {
+  background: #e0e8e3;
+}
 
 .sheet-grid {
   display: grid;
@@ -1105,9 +1239,18 @@ function scrollToQuestion(id) {
   border-radius: 4px;
 }
 
-.rank-no.gold { color: #a46e04; background: #fff4d9; }
-.rank-no.silver { color: #66798b; background: #eef3f7; }
-.rank-no.bronze { color: #966f51; background: #fbf1e8; }
+.rank-no.gold {
+  color: #a46e04;
+  background: #fff4d9;
+}
+.rank-no.silver {
+  color: #66798b;
+  background: #eef3f7;
+}
+.rank-no.bronze {
+  color: #966f51;
+  background: #fbf1e8;
+}
 
 .rank-avatar {
   display: grid;
@@ -1167,7 +1310,9 @@ function scrollToQuestion(id) {
   inset: 0;
   opacity: 0.12;
   background-image: radial-gradient(#adf1d0 1px, transparent 1px), radial-gradient(#f6dfae 1px, transparent 1px);
-  background-position: 0 0, 13px 13px;
+  background-position:
+    0 0,
+    13px 13px;
   background-size: 24px 24px;
 }
 
@@ -1179,7 +1324,7 @@ function scrollToQuestion(id) {
   width: 108px;
   height: 108px;
   place-items: center;
-  background: conic-gradient(#68e5ac 0deg, #f4cf79 300deg, rgba(255,255,255,.12) 300deg);
+  background: conic-gradient(#68e5ac 0deg, #f4cf79 300deg, rgba(255, 255, 255, 0.12) 300deg);
   border-radius: 50%;
 }
 
@@ -1697,15 +1842,32 @@ function scrollToQuestion(id) {
   }
 }
 
-.quiz-banner__meta, .quiz-paper-head, .question-head, .question-labels, .paper-head-actions, .result-actions, .answer-card__top, .wrong-head, .knowledge-link {
+.quiz-banner__meta,
+.quiz-paper-head,
+.question-head,
+.question-labels,
+.paper-head-actions,
+.result-actions,
+.answer-card__top,
+.wrong-head,
+.knowledge-link {
   flex-wrap: wrap;
   row-gap: 8px;
 }
-.option-item, .review-option { line-height: 1.6; }
-.sheet-grid button { min-height: 32px; }
+.option-item,
+.review-option {
+  line-height: 1.6;
+}
+.sheet-grid button {
+  min-height: 32px;
+}
 @media (max-width: 600px) {
-  .result-copy { flex-basis: 100%; }
-  .quiz-banner { padding: 18px; }
+  .result-copy {
+    flex-basis: 100%;
+  }
+  .quiz-banner {
+    padding: 18px;
+  }
 }
 
 .attempt-list {

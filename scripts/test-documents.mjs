@@ -29,7 +29,10 @@ try {
   await editDialog.getByRole('button', { name: '应用修改' }).click()
   await page.waitForTimeout(400)
   assert.ok((await page.locator('.paper-body').innerText()).includes(marker), '正文编辑后预览应包含修改内容')
-  await page.locator('.preview-actions').getByRole('button', { name: /^保存$|更新保存/ }).click()
+  await page
+    .locator('.preview-actions')
+    .getByRole('button', { name: /^保存$|更新保存/ })
+    .click()
   await page.waitForTimeout(500)
   const savedRaw = await page.evaluate(() => localStorage.getItem('fayou.documents.v1'))
   const saved = JSON.parse(savedRaw || '[]')
@@ -60,26 +63,37 @@ try {
   assert.ok((await page.locator('.paper-body').innerText()).includes(marker), '继续编辑应载入已保存正文')
   await page.locator('.preview-actions').getByRole('button', { name: '更新保存' }).click()
   await page.waitForTimeout(500)
-  const updated = JSON.parse(await page.evaluate(() => localStorage.getItem('fayou.documents.v1')) || '[]')
+  const updated = JSON.parse((await page.evaluate(() => localStorage.getItem('fayou.documents.v1'))) || '[]')
   assert.equal(updated.length, 1, '更新保存不应新增重复记录')
   assert.equal(updated[0].version, 'V1.1', '再次保存应递增小版本号')
   results.updatedVersion = updated[0].version
 
   await page.goto(`${baseUrl}/#/document-records`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(400)
-  await page.locator('.doc-table-card .el-table__body-wrapper tbody tr').first().getByRole('button', { name: '删除' }).click()
+  await page
+    .locator('.doc-table-card .el-table__body-wrapper tbody tr')
+    .first()
+    .getByRole('button', { name: '删除' })
+    .click()
   await page.locator('.el-message-box').getByRole('button', { name: '确认删除' }).click()
   await page.waitForTimeout(500)
-  const afterDelete = JSON.parse(await page.evaluate(() => localStorage.getItem('fayou.documents.v1')) || '[]')
+  const afterDelete = JSON.parse((await page.evaluate(() => localStorage.getItem('fayou.documents.v1'))) || '[]')
   assert.equal(afterDelete.length, 0, '删除后本机存储应为空')
-  assert.equal(await page.locator('.doc-table-card .el-table__body-wrapper .demo-tag').count() > 0, true, '示例记录仍应保留并标记')
+  assert.equal(
+    (await page.locator('.doc-table-card .el-table__body-wrapper .demo-tag').count()) > 0,
+    true,
+    '示例记录仍应保留并标记'
+  )
   results.deleteOk = true
 
   // 合同审查记录页为示例数据页，确认移除虚构统计后页面可正常渲染并明确标注演示。
   await page.goto(`${baseUrl}/#/contract-records`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(400)
   const contractText = await page.locator('.contract-records-page').innerText()
-  assert.ok(contractText.includes('演示数据') && contractText.includes('本地合同规则数'), '合同记录页应标明演示数据并展示真实规则数')
+  assert.ok(
+    contractText.includes('演示数据') && contractText.includes('本地合同规则数'),
+    '合同记录页应标明演示数据并展示真实规则数'
+  )
   assert.ok(!contractText.includes('96.8'), '合同记录页不应再显示虚构识别率')
   results.contractRecordsHonest = true
 
@@ -109,10 +123,17 @@ try {
   results.mobileAgentOverflowPx = agentOverflow
   assert.ok(agentOverflow <= 2, `手机宽度下问答页不应横向溢出，实际 ${agentOverflow}px`)
   await mobile.screenshot({ path: '.screenshots/agent-cases-mobile.png', fullPage: false })
-  await mobile.locator('.case-source-card').first().getByRole('button', { name: /查看案例/ }).click()
+  await mobile
+    .locator('.case-source-card')
+    .first()
+    .getByRole('button', { name: /查看案例/ })
+    .click()
   await mobile.waitForTimeout(700)
   assert.ok(mobile.url().includes('/cases?id=1'), '点击案例应跳转到案例库并定位到对应案例')
-  assert.ok((await mobile.locator('.el-dialog:visible').innerText()).includes('奶茶店拒付'), '案例详情弹窗应展示对应案例')
+  assert.ok(
+    (await mobile.locator('.el-dialog:visible').innerText()).includes('奶茶店拒付'),
+    '案例详情弹窗应展示对应案例'
+  )
   results.agentCaseJump = true
   await isolated.close()
   await context.close()

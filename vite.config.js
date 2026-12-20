@@ -32,5 +32,21 @@ export default defineConfig({
     watch: { ignored: [runtimeFiles] },
     fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', runtimeFiles] },
     port: deployPort || 5173
+  },
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        // 把体积大且变动少的第三方库拆成独立缓存分块，业务页面路由本身已按需懒加载。
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return 'vendor-echarts'
+          if (/[\\/]node_modules[\\/](@element-plus|element-plus)[\\/]/.test(id)) return 'vendor-element-plus'
+          if (/[\\/]node_modules[\\/](vue|@vue|vue-router)[\\/]/.test(id)) return 'vendor-vue'
+          if (/[\\/]node_modules[\\/](qrcode|qrcode-terminal)[\\/]/.test(id)) return 'vendor-qrcode'
+          return 'vendor'
+        }
+      }
+    }
   }
 })

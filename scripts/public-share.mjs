@@ -60,13 +60,19 @@ function startTunnel() {
   tunnel = spawn(
     'ssh',
     [
-      '-o', 'StrictHostKeyChecking=no',
-      '-o', 'ServerAliveInterval=30',
-      '-o', 'ServerAliveCountMax=3',
-      '-o', 'TCPKeepAlive=yes',
-      '-o', 'ExitOnForwardFailure=yes',
+      '-o',
+      'StrictHostKeyChecking=no',
+      '-o',
+      'ServerAliveInterval=30',
+      '-o',
+      'ServerAliveCountMax=3',
+      '-o',
+      'TCPKeepAlive=yes',
+      '-o',
+      'ExitOnForwardFailure=yes',
       '-C',
-      '-R', `80:127.0.0.1:${currentPort}`,
+      '-R',
+      `80:127.0.0.1:${currentPort}`,
       'nokey@localhost.run'
     ],
     { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }

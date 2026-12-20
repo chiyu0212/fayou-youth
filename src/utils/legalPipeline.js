@@ -4,7 +4,12 @@ import { retrieveKnowledge } from './rag.js'
 import { retrieveCases } from './caseRetrieval.js'
 import { retrieveStatutes } from './statuteRetrieval.js'
 
-const FOLLOW_UP_FACTS = ['事件发生的具体时间', '对方身份及双方的约定或行为', '已经保存的证据（聊天记录、转账凭证、合同等）', '你希望达到的处理结果']
+const FOLLOW_UP_FACTS = [
+  '事件发生的具体时间',
+  '对方身份及双方的约定或行为',
+  '已经保存的证据（聊天记录、转账凭证、合同等）',
+  '你希望达到的处理结果'
+]
 const MISSING_BASIS_FACTS = [...FOLLOW_UP_FACTS, '争议金额或涉及的具体权利义务']
 
 export function caseCitation(item) {
@@ -60,19 +65,26 @@ export function runRetrieval(query, options = {}) {
 }
 
 function knowledgeBlock(sources) {
-  return sources.slice(0, 3).map((source, index) => `${index + 1}. ${source.title}\n${source.content}`).join('\n\n')
+  return sources
+    .slice(0, 3)
+    .map((source, index) => `${index + 1}. ${source.title}\n${source.content}`)
+    .join('\n\n')
 }
 
 function statuteBlock(sources) {
-  return sources.map((item, index) => {
-    return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}；施行 ${item.source.effectiveDate}；原文链接：${item.source.url}`
-  }).join('\n\n')
+  return sources
+    .map((item, index) => {
+      return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}；施行 ${item.source.effectiveDate}；原文链接：${item.source.url}`
+    })
+    .join('\n\n')
 }
 
 function caseBlock(sources) {
-  return sources.map((item, index) => {
-    return `[C${index + 1}] ${item.title}（${item.kind}｜来源：${item.source.publisher}，${item.source.date}；原文定位：${item.locator}）\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}`
-  }).join('\n\n')
+  return sources
+    .map((item, index) => {
+      return `[C${index + 1}] ${item.title}（${item.kind}｜来源：${item.source.publisher}，${item.source.date}；原文定位：${item.locator}）\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}`
+    })
+    .join('\n\n')
 }
 
 export function buildLocalPipelineAnswer(pipeline) {
@@ -115,7 +127,8 @@ export function buildLocalPipelineAnswer(pipeline) {
   const blocks = []
   if (statuteText) blocks.push(statuteText)
   if (knowledgeSources.length || !statuteText) {
-    if (!statuteText || knowledgeSources.length) blocks.push(statuteText ? `知识文章检索摘录：\n\n${knowledgeBlock(knowledgeSources)}` : knowledgeText)
+    if (!statuteText || knowledgeSources.length)
+      blocks.push(statuteText ? `知识文章检索摘录：\n\n${knowledgeBlock(knowledgeSources)}` : knowledgeText)
   }
   if (caseText) blocks.push(caseText)
 

@@ -46,7 +46,11 @@ results.push(['document-generate-save', paperVisible && rows > 0, rows])
 await visit('/contract')
 await page.locator('.review-button').click()
 await page.waitForTimeout(1600)
-results.push(['contract-review', await page.locator('.risk-item').count() === 7, await page.locator('.risk-item').count()])
+results.push([
+  'contract-review',
+  (await page.locator('.risk-item').count()) === 7,
+  await page.locator('.risk-item').count()
+])
 
 await visit('/cases')
 await page.locator('.case-card').first().click()
@@ -55,7 +59,11 @@ results.push(['case-dialog', await page.locator('.case-detail__content').isVisib
 await page.keyboard.press('Escape')
 
 await visit('/risk')
-results.push(['risk-alert-count', await page.locator('.alert-card').count() === 6, await page.locator('.alert-card').count()])
+results.push([
+  'risk-alert-count',
+  (await page.locator('.alert-card').count()) === 6,
+  await page.locator('.alert-card').count()
+])
 
 await visit('/classroom')
 await page.locator('.lesson-card').first().click()
@@ -93,7 +101,10 @@ await page.waitForTimeout(500)
 const resultVisible = await page.locator('.result-banner').isVisible()
 const scoreText = await page.locator('.result-score-ring strong').innerText()
 results.push(['quiz-submit', resultVisible && scoreText === '100', scoreText])
-await page.getByRole('button', { name: /再测一次/ }).first().click()
+await page
+  .getByRole('button', { name: /再测一次/ })
+  .first()
+  .click()
 await page.getByRole('button', { name: /体验示例答案/ }).click()
 await page.locator('.question-card').first().locator('.option-item').first().click()
 await page.locator('.side-submit-btn').click()

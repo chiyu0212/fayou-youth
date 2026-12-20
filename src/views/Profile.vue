@@ -62,10 +62,20 @@ const activityLog = computed(() => {
     items.push({ type: '咨询', title: record.title, time: record.time, tone: 'blue' })
   }
   for (const record of documentStore.list().slice(0, 5)) {
-    items.push({ type: '文书', title: `《${record.name}》${record.status}`, time: record.updatedAt || record.time, tone: 'orange' })
+    items.push({
+      type: '文书',
+      title: `《${record.name}》${record.status}`,
+      time: record.updatedAt || record.time,
+      tone: 'orange'
+    })
   }
   for (const record of contractStore.list().slice(0, 5)) {
-    items.push({ type: '审查', title: `审查「${record.name}」，命中 ${record.risks} 项风险`, time: record.updatedAt || record.time, tone: 'green' })
+    items.push({
+      type: '审查',
+      title: `审查「${record.name}」，命中 ${record.risks} 项风险`,
+      time: record.updatedAt || record.time,
+      tone: 'green'
+    })
   }
   for (const record of quizStore.list().slice(0, 5)) {
     items.push({ type: '测评', title: `普法测评 ${record.score} 分`, time: record.time, tone: 'purple' })
@@ -122,13 +132,16 @@ function saveProfile() {
   }
   saving.value = true
   try {
-    const result = profileStore.save({
-      ...form,
-      avatar: avatarUrl.value,
-      notifyEmail: notifyEmail.value,
-      notifyRisk: notifyRisk.value,
-      notifyActivity: notifyActivity.value
-    }, defaults)
+    const result = profileStore.save(
+      {
+        ...form,
+        avatar: avatarUrl.value,
+        notifyEmail: notifyEmail.value,
+        notifyRisk: notifyRisk.value,
+        notifyActivity: notifyActivity.value
+      },
+      defaults
+    )
     Object.assign(form, result.profile)
     avatarUrl.value = result.profile.avatar
     if (result.persisted) {
@@ -160,7 +173,12 @@ function resetForm() {
       :show-refresh="false"
     >
       <template #extra>
-        <el-button plain size="small" class="header-soft-btn" @click="ElMessage.info('当前为本地演示版本，未接入账号登录、密码与验证系统')">
+        <el-button
+          plain
+          size="small"
+          class="header-soft-btn"
+          @click="ElMessage.info('当前为本地演示版本，未接入账号登录、密码与验证系统')"
+        >
           <el-icon><Lock /></el-icon>
           账号说明
         </el-button>
@@ -183,19 +201,29 @@ function resetForm() {
         <div class="profile-hero__copy">
           <div class="profile-name-row">
             <h2>{{ form.realName }}</h2>
-            <span class="verified-badge"><el-icon><CircleCheckFilled /></el-icon> 本机演示资料</span>
+            <span class="verified-badge"
+              ><el-icon><CircleCheckFilled /></el-icon> 本机演示资料</span
+            >
           </div>
           <p>{{ form.school }}</p>
           <div class="profile-meta">
-            <span><el-icon><User /></el-icon> {{ form.account }}</span>
-            <span><el-icon><Calendar /></el-icon> 资料保存在当前浏览器</span>
-            <span><el-icon><Location /></el-icon> {{ form.school }}</span>
+            <span
+              ><el-icon><User /></el-icon> {{ form.account }}</span
+            >
+            <span
+              ><el-icon><Calendar /></el-icon> 资料保存在当前浏览器</span
+            >
+            <span
+              ><el-icon><Location /></el-icon> {{ form.school }}</span
+            >
           </div>
         </div>
       </div>
       <div class="profile-hero__completion">
         <div class="completion-ring" :style="{ '--progress': `${completion * 3.6}deg` }">
-          <div><strong>{{ completion }}%</strong><span>资料完整度</span></div>
+          <div>
+            <strong>{{ completion }}%</strong><span>资料完整度</span>
+          </div>
         </div>
         <div>
           <strong>{{ completion === 100 ? '个人资料已完善' : '个人资料完善中' }}</strong>
@@ -219,7 +247,9 @@ function resetForm() {
               </div>
               <p>用于个性化法律服务和记录归属，请确保信息真实有效</p>
             </div>
-            <span class="info-status"><el-icon><CircleCheck /></el-icon> 保存于当前浏览器</span>
+            <span class="info-status"
+              ><el-icon><CircleCheck /></el-icon> 保存于当前浏览器</span
+            >
           </div>
           <div class="panel-body">
             <div class="avatar-section">
@@ -231,8 +261,12 @@ function resetForm() {
                 <div><strong>头像预览</strong><span class="tag green">本地预览</span></div>
                 <p>支持 JPG、PNG 格式，文件大小不超过 2MB，仅保存在当前浏览器</p>
                 <div>
-                  <el-button size="small" plain @click="triggerAvatarUpload"><el-icon><Upload /></el-icon> 选择图片</el-button>
-                  <button v-if="avatarUrl" type="button" class="reset-avatar" @click="avatarUrl = ''">恢复默认头像</button>
+                  <el-button size="small" plain @click="triggerAvatarUpload"
+                    ><el-icon><Upload /></el-icon> 选择图片</el-button
+                  >
+                  <button v-if="avatarUrl" type="button" class="reset-avatar" @click="avatarUrl = ''">
+                    恢复默认头像
+                  </button>
                 </div>
               </div>
               <div class="avatar-tip">
@@ -246,8 +280,12 @@ function resetForm() {
               <div class="form-grid">
                 <el-form-item label="账号名称">
                   <el-input v-model="form.account" placeholder="请输入账号名称">
-                    <template #prefix><el-icon><User /></el-icon></template>
-                    <template #suffix><el-icon class="input-ok"><CircleCheckFilled /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><User /></el-icon
+                    ></template>
+                    <template #suffix
+                      ><el-icon class="input-ok"><CircleCheckFilled /></el-icon
+                    ></template>
                   </el-input>
                 </el-form-item>
                 <el-form-item label="真实姓名">
@@ -258,16 +296,22 @@ function resetForm() {
                     clearable
                     style="width: 100%"
                   >
-                    <template #prefix><el-icon><Postcard /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><Postcard /></el-icon
+                    ></template>
                     <template #default="{ item }">
                       <div class="name-suggestion">
-                        <span class="history-icon"><el-icon><Clock /></el-icon></span>
+                        <span class="history-icon"
+                          ><el-icon><Clock /></el-icon
+                        ></span>
                         <span>{{ item.value }}</span>
                         <em>历史记录</em>
                       </div>
                     </template>
                   </el-autocomplete>
-                  <div class="field-hint"><el-icon><Clock /></el-icon> 仅保存当前填写的名称，不保留其他历史姓名</div>
+                  <div class="field-hint">
+                    <el-icon><Clock /></el-icon> 仅保存当前填写的名称，不保留其他历史姓名
+                  </div>
                 </el-form-item>
                 <el-form-item label="性别">
                   <el-select v-model="form.gender" placeholder="请选择性别">
@@ -276,38 +320,57 @@ function resetForm() {
                 </el-form-item>
                 <el-form-item label="电子邮箱">
                   <el-input v-model="form.email" placeholder="请输入常用电子邮箱">
-                    <template #prefix><el-icon><Message /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><Message /></el-icon
+                    ></template>
                   </el-input>
                 </el-form-item>
                 <el-form-item label="手机号码">
                   <el-input v-model="form.phone" placeholder="请输入手机号码">
-                    <template #prefix><el-icon><Iphone /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><Iphone /></el-icon
+                    ></template>
                     <template #suffix><span class="verify-text">本地</span></template>
                   </el-input>
                 </el-form-item>
                 <el-form-item label="用户角色">
                   <el-input v-model="form.role" disabled>
-                    <template #prefix><el-icon><Avatar /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><Avatar /></el-icon
+                    ></template>
                   </el-input>
                 </el-form-item>
                 <el-form-item label="注册时间">
                   <el-input v-model="form.registerTime" disabled>
-                    <template #prefix><el-icon><Calendar /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><Calendar /></el-icon
+                    ></template>
                   </el-input>
                 </el-form-item>
                 <el-form-item label="学号 / 工号">
                   <el-input v-model="form.studentId" disabled>
-                    <template #prefix><el-icon><School /></el-icon></template>
+                    <template #prefix
+                      ><el-icon><School /></el-icon
+                    ></template>
                   </el-input>
                 </el-form-item>
               </div>
             </el-form>
 
             <div class="form-section-head"><span>02</span><strong>个人简介</strong><i></i></div>
-            <el-input v-model="form.bio" type="textarea" :rows="3" maxlength="120" show-word-limit placeholder="介绍一下你自己..." />
+            <el-input
+              v-model="form.bio"
+              type="textarea"
+              :rows="3"
+              maxlength="120"
+              show-word-limit
+              placeholder="介绍一下你自己..."
+            />
 
             <div class="form-actions">
-              <div class="form-actions__hint"><el-icon><Lock /></el-icon> 资料只写入当前浏览器 localStorage，未加密，请勿填写真实敏感信息</div>
+              <div class="form-actions__hint">
+                <el-icon><Lock /></el-icon> 资料只写入当前浏览器 localStorage，未加密，请勿填写真实敏感信息
+              </div>
               <div>
                 <el-button size="small" @click="resetForm">取消修改</el-button>
                 <el-button type="primary" size="small" :loading="saving" @click="saveProfile">
@@ -321,36 +384,57 @@ function resetForm() {
         <section class="profile-stat-grid">
           <div class="profile-stat-card blue">
             <div class="profile-stat-card__top">
-              <span class="profile-stat-icon"><el-icon><ChatDotRound /></el-icon></span>
+              <span class="profile-stat-icon"
+                ><el-icon><ChatDotRound /></el-icon
+              ></span>
               <span class="profile-stat-label">全部咨询</span>
               <span class="profile-stat-trend">本机</span>
             </div>
             <div class="profile-stat-main">
               <strong>{{ localStats.consultations }}<small>次</small></strong>
             </div>
-            <div class="profile-stat-foot"><span>保存在当前浏览器的咨询记录</span><button type="button" @click="router.push('/consult-records')">查看记录 <el-icon><Right /></el-icon></button></div>
+            <div class="profile-stat-foot">
+              <span>保存在当前浏览器的咨询记录</span
+              ><button type="button" @click="router.push('/consult-records')">
+                查看记录 <el-icon><Right /></el-icon>
+              </button>
+            </div>
           </div>
           <div class="profile-stat-card red">
             <div class="profile-stat-card__top">
-              <span class="profile-stat-icon"><el-icon><DocumentChecked /></el-icon></span>
+              <span class="profile-stat-icon"
+                ><el-icon><DocumentChecked /></el-icon
+              ></span>
               <span class="profile-stat-label">合同审查</span>
               <span class="profile-stat-trend">本机</span>
             </div>
             <div class="profile-stat-main">
               <strong>{{ localStats.contracts }}<small>次</small></strong>
             </div>
-            <div class="profile-stat-foot"><span>保存在当前浏览器的审查记录</span><button type="button" @click="router.push('/contract-records')">查看报告 <el-icon><Right /></el-icon></button></div>
+            <div class="profile-stat-foot">
+              <span>保存在当前浏览器的审查记录</span
+              ><button type="button" @click="router.push('/contract-records')">
+                查看报告 <el-icon><Right /></el-icon>
+              </button>
+            </div>
           </div>
           <div class="profile-stat-card green">
             <div class="profile-stat-card__top">
-              <span class="profile-stat-icon"><el-icon><Aim /></el-icon></span>
+              <span class="profile-stat-icon"
+                ><el-icon><Aim /></el-icon
+              ></span>
               <span class="profile-stat-label">普法测评</span>
               <span class="profile-stat-trend">共 {{ localStats.attemptCount }} 次</span>
             </div>
             <div class="profile-stat-main">
               <strong>{{ localStats.bestScore ?? '—' }}<small v-if="localStats.bestScore !== null">分</small></strong>
             </div>
-            <div class="profile-stat-foot"><span>本机测评最高分</span><button type="button" @click="router.push('/quiz')">继续答题 <el-icon><Right /></el-icon></button></div>
+            <div class="profile-stat-foot">
+              <span>本机测评最高分</span
+              ><button type="button" @click="router.push('/quiz')">
+                继续答题 <el-icon><Right /></el-icon>
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -358,42 +442,89 @@ function resetForm() {
       <aside class="profile-side">
         <section class="panel learning-card">
           <div class="learning-card__head">
-            <div class="learning-icon"><el-icon><Reading /></el-icon></div>
+            <div class="learning-icon">
+              <el-icon><Reading /></el-icon>
+            </div>
             <div><strong>我的学习档案</strong><span>由本机学习与测评记录统计</span></div>
             <span class="learning-level">本机</span>
           </div>
           <div class="learning-progress">
-            <div><span>已学课堂 {{ localStats.lessons }} / {{ lessonTotal }} 节</span><strong>{{ localStats.attemptCount }}<small>次测评</small></strong></div>
+            <div>
+              <span>已学课堂 {{ localStats.lessons }} / {{ lessonTotal }} 节</span
+              ><strong>{{ localStats.attemptCount }}<small>次测评</small></strong>
+            </div>
             <div class="learning-bar"><span :style="{ width: `${progressPct}%` }"></span></div>
           </div>
           <div class="learning-data">
-            <div><strong>{{ localStats.lessons }}</strong><span>已学课堂</span></div>
-            <div><strong>{{ localStats.attemptCount }}</strong><span>测评完成</span></div>
-            <div><strong>{{ localStats.bestScore ?? '—' }}</strong><span>最高分</span></div>
+            <div>
+              <strong>{{ localStats.lessons }}</strong><span>已学课堂</span>
+            </div>
+            <div>
+              <strong>{{ localStats.attemptCount }}</strong><span>测评完成</span>
+            </div>
+            <div>
+              <strong>{{ localStats.bestScore ?? '—' }}</strong><span>最高分</span>
+            </div>
           </div>
-          <button type="button" @click="router.push('/classroom')">去普法小课堂 <el-icon><Right /></el-icon></button>
+          <button type="button" @click="router.push('/classroom')">
+            去普法小课堂 <el-icon><Right /></el-icon>
+          </button>
         </section>
 
         <section class="panel security-card">
           <div class="panel-head">
             <div>
-              <div class="panel-head__title"><span class="panel-head__accent"></span><h3>本地保存说明</h3></div>
+              <div class="panel-head__title">
+                <span class="panel-head__accent"></span>
+                <h3>本地保存说明</h3>
+              </div>
               <p>当前版本未接入账号系统与服务器存储</p>
             </div>
             <span class="security-score">本地保存</span>
           </div>
           <div class="security-list">
-            <div><span class="security-icon green"><el-icon><Lock /></el-icon></span><div><strong>账号登录</strong><small>未接入登录、密码或身份验证</small></div><span class="bound">未接入</span></div>
-            <div><span class="security-icon blue"><el-icon><Iphone /></el-icon></span><div><strong>手机号码</strong><small>{{ form.phone || '未填写' }}（仅本地展示，未短信验证）</small></div><span class="bound">本地</span></div>
-            <div><span class="security-icon orange"><el-icon><Message /></el-icon></span><div><strong>电子邮箱</strong><small>{{ form.email || '未填写' }}（仅本地展示，未邮件验证）</small></div><span class="bound">本地</span></div>
-            <div><span class="security-icon purple"><el-icon><Key /></el-icon></span><div><strong>存储位置</strong><small>资料保存在当前浏览器 localStorage，未加密</small></div><span class="bound">本机</span></div>
+            <div>
+              <span class="security-icon green"
+                ><el-icon><Lock /></el-icon
+              ></span>
+              <div><strong>账号登录</strong><small>未接入登录、密码或身份验证</small></div>
+              <span class="bound">未接入</span>
+            </div>
+            <div>
+              <span class="security-icon blue"
+                ><el-icon><Iphone /></el-icon
+              ></span>
+              <div>
+                <strong>手机号码</strong><small>{{ form.phone || '未填写' }}（仅本地展示，未短信验证）</small>
+              </div>
+              <span class="bound">本地</span>
+            </div>
+            <div>
+              <span class="security-icon orange"
+                ><el-icon><Message /></el-icon
+              ></span>
+              <div>
+                <strong>电子邮箱</strong><small>{{ form.email || '未填写' }}（仅本地展示，未邮件验证）</small>
+              </div>
+              <span class="bound">本地</span>
+            </div>
+            <div>
+              <span class="security-icon purple"
+                ><el-icon><Key /></el-icon
+              ></span>
+              <div><strong>存储位置</strong><small>资料保存在当前浏览器 localStorage，未加密</small></div>
+              <span class="bound">本机</span>
+            </div>
           </div>
         </section>
 
         <section class="panel notify-card">
           <div class="panel-head">
             <div>
-              <div class="panel-head__title"><span class="panel-head__accent"></span><h3>消息偏好</h3></div>
+              <div class="panel-head__title">
+                <span class="panel-head__accent"></span>
+                <h3>消息偏好</h3>
+              </div>
               <p>仅保存开关偏好，未接入真实短信或邮件推送</p>
             </div>
           </div>
@@ -407,7 +538,10 @@ function resetForm() {
         <section class="panel activity-log">
           <div class="panel-head">
             <div>
-              <div class="panel-head__title"><span class="panel-head__accent"></span><h3>最近足迹</h3></div>
+              <div class="panel-head__title">
+                <span class="panel-head__accent"></span>
+                <h3>最近足迹</h3>
+              </div>
               <p>由本机咨询、文书、合同审查与测评记录汇总</p>
             </div>
             <button type="button" class="more-link" @click="router.push('/consult-records')">咨询记录</button>
@@ -415,10 +549,15 @@ function resetForm() {
           <div v-if="activityLog.length" class="activity-log-list">
             <div v-for="item in activityLog" :key="`${item.type}-${item.time}-${item.title}`" class="activity-log-item">
               <span class="log-dot" :class="item.tone"></span>
-              <div><span class="log-type">{{ item.type }}</span><strong>{{ item.title }}</strong><small>{{ item.time }}</small></div>
+              <div>
+                <span class="log-type">{{ item.type }}</span><strong>{{ item.title }}</strong
+                ><small>{{ item.time }}</small>
+              </div>
             </div>
           </div>
-          <p v-else class="profile-empty-log">暂无本机操作记录；在 Agent 咨询、生成文书、审查合同或完成测评后会显示在这里。</p>
+          <p v-else class="profile-empty-log">
+            暂无本机操作记录；在 Agent 咨询、生成文书、审查合同或完成测评后会显示在这里。
+          </p>
         </section>
       </aside>
     </div>
@@ -823,7 +962,9 @@ function resetForm() {
 
 .profile-form :deep(.el-input__wrapper.is-focus),
 .profile-form :deep(.el-select__wrapper.is-focused) {
-  box-shadow: 0 0 0 1px #94d4b8 inset, 0 0 0 3px rgba(22, 163, 106, 0.06);
+  box-shadow:
+    0 0 0 1px #94d4b8 inset,
+    0 0 0 3px rgba(22, 163, 106, 0.06);
 }
 
 .profile-form :deep(.el-input.is-disabled .el-input__wrapper) {
@@ -923,9 +1064,7 @@ function resetForm() {
 .learning-card {
   padding: 14px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 100% 0, rgba(37, 187, 122, 0.09), transparent 35%),
-    #fff;
+  background: radial-gradient(circle at 100% 0, rgba(37, 187, 122, 0.09), transparent 35%), #fff;
 }
 
 .learning-card__head {
@@ -1088,10 +1227,22 @@ function resetForm() {
   border-radius: 6px;
 }
 
-.security-icon.green { color: var(--primary); background: var(--primary-soft); }
-.security-icon.blue { color: var(--blue); background: var(--blue-soft); }
-.security-icon.orange { color: var(--orange); background: var(--orange-soft); }
-.security-icon.purple { color: var(--purple); background: var(--purple-soft); }
+.security-icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.security-icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.security-icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.security-icon.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
 
 .security-list > div > div {
   display: flex;
@@ -1170,10 +1321,18 @@ function resetForm() {
   border-radius: 50%;
 }
 
-.log-dot.blue { background: var(--blue); }
-.log-dot.green { background: var(--primary); }
-.log-dot.orange { background: var(--orange); }
-.log-dot.purple { background: var(--purple); }
+.log-dot.blue {
+  background: var(--blue);
+}
+.log-dot.green {
+  background: var(--primary);
+}
+.log-dot.orange {
+  background: var(--orange);
+}
+.log-dot.purple {
+  background: var(--purple);
+}
 
 .activity-log-item > div {
   display: flex;
@@ -1216,8 +1375,14 @@ function resetForm() {
   box-shadow: 0 4px 14px rgba(21, 49, 36, 0.035);
 }
 
-.profile-stat-card.red { --stat-color: var(--red); --stat-soft: var(--red-soft); }
-.profile-stat-card.green { --stat-color: var(--primary); --stat-soft: var(--primary-soft); }
+.profile-stat-card.red {
+  --stat-color: var(--red);
+  --stat-soft: var(--red-soft);
+}
+.profile-stat-card.green {
+  --stat-color: var(--primary);
+  --stat-soft: var(--primary-soft);
+}
 
 .profile-stat-card__top {
   display: flex;
@@ -1282,14 +1447,31 @@ function resetForm() {
   opacity: 0.72;
 }
 
-.mini-chart i:nth-child(1) { height: 6px; }
-.mini-chart i:nth-child(2) { height: 9px; }
-.mini-chart i:nth-child(3) { height: 8px; }
-.mini-chart i:nth-child(4) { height: 13px; }
-.mini-chart i:nth-child(5) { height: 11px; }
-.mini-chart i:nth-child(6) { height: 17px; }
-.mini-chart i:nth-child(7) { height: 15px; }
-.mini-chart i:nth-child(8) { height: 23px; opacity: 1; }
+.mini-chart i:nth-child(1) {
+  height: 6px;
+}
+.mini-chart i:nth-child(2) {
+  height: 9px;
+}
+.mini-chart i:nth-child(3) {
+  height: 8px;
+}
+.mini-chart i:nth-child(4) {
+  height: 13px;
+}
+.mini-chart i:nth-child(5) {
+  height: 11px;
+}
+.mini-chart i:nth-child(6) {
+  height: 17px;
+}
+.mini-chart i:nth-child(7) {
+  height: 15px;
+}
+.mini-chart i:nth-child(8) {
+  height: 23px;
+  opacity: 1;
+}
 
 .profile-stat-foot {
   display: flex;
@@ -1353,16 +1535,34 @@ function resetForm() {
   }
 }
 
-.profile-hero, .profile-meta, .profile-name-row, .avatar-section, .form-actions, .form-actions > div, .profile-stat-foot {
+.profile-hero,
+.profile-meta,
+.profile-name-row,
+.avatar-section,
+.form-actions,
+.form-actions > div,
+.profile-stat-foot {
   flex-wrap: wrap;
   row-gap: 8px;
 }
-.profile-form :deep(.el-form-item__label) { height: auto; }
+.profile-form :deep(.el-form-item__label) {
+  height: auto;
+}
 @media (max-width: 700px) {
-  .profile-hero { padding: 18px; }
-  .profile-hero__identity { min-width: 0; flex-basis: 100%; flex-wrap: wrap; }
-  .profile-meta span { overflow-wrap: anywhere; }
-  .profile-save-top { margin-left: 0; }
+  .profile-hero {
+    padding: 18px;
+  }
+  .profile-hero__identity {
+    min-width: 0;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .profile-meta span {
+    overflow-wrap: anywhere;
+  }
+  .profile-save-top {
+    margin-left: 0;
+  }
 }
 
 .profile-empty-log {

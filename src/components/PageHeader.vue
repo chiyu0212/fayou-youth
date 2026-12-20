@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
-const props = defineProps({
+defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   showRefresh: { type: Boolean, default: true },
@@ -37,13 +37,7 @@ async function handleRefresh() {
     </div>
     <div class="page-heading__actions">
       <slot name="extra"></slot>
-      <el-button
-        v-if="showRefresh"
-        type="primary"
-        :loading="loading"
-        class="refresh-button"
-        @click="handleRefresh"
-      >
+      <el-button v-if="showRefresh" type="primary" :loading="loading" class="refresh-button" @click="handleRefresh">
         <el-icon><Refresh /></el-icon>
         {{ refreshText }}
       </el-button>

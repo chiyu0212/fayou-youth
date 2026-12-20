@@ -23,6 +23,8 @@
 
 | 命令 | 作用 |
 | --- | --- |
+| `.\run.cmd run lint` | 使用 ESLint 10 扁平配置检查 `src/`、`scripts/`、配置与测试脚本；`lint:fix` 自动修复；`.vue` 走 `eslint-plugin-vue`，与 Prettier 规则不冲突 |
+| `.\run.cmd run format:check` / `format` | 用 Prettier 3 检查 / 写入 `src/**/*.{js,vue,css}`、`scripts/**/*.mjs`、配置文件；忽略 `docs/`、构建物、依赖与运行时目录 |
 | `.\run.cmd test` | 校验案例及课程数据、民法典 1260 条及来源元数据；测试问答与合同语义接口（29 项，含无密钥本地摘录/缺依据/追问、模拟模型成功/失败回退、案例关联、法条精确命中与 `[L1]` 引用、已配置时模型直答与追问、通用问题误命中修复、SSE 流式分片/回退/路由、Function Calling 本地工具调用/流式工具增量/工具不支持回退/轮次上限、合同语义分析解析/限额/失败、用量回传）、文书本机存储（5 项）、合同审查记录存储（6 项，含模型语义补充分字段保存与导出）、咨询记录存储（4 项）与其余本机存储（学习/测评/日历/资料 5 项），共 49 项。不会调用外部模型 |
 | `.\run.cmd run eval:rag` | 在自建开发回归集上对比检索基线与优化方案，输出命中率、案例命中、引用结构一致性、拒答、追问与耗时；该回归集未包含法条精确查询，不代表在线模型效果 |
 | `.\run.cmd run eval:qa` | 真实调用已配置模型，在 24 题开发评测集上对比「本地检索摘录 / 模型直答基线 / RAG」：检索命中、引用可追溯率、法条原文逐字率、无依据问题保守提示率、耗时与 Token 用量；原始结果写入 `docs/eval/qa-eval-result.json`，摘要见 `docs/eval/qa-eval-summary-2026-12-19.md`。会消耗模型额度，且不是独立盲测或人工准确性评审 |
@@ -33,6 +35,13 @@
 | `.\run.cmd run serve:offline` | 构建离线版后，在可信局域网中启动页面和 API，默认端口 8080 |
 | `.\run.cmd run browser:install` | 可选，下载自动测试和离线启动脚本使用的 Chromium 到项目目录（需要网络） |
 | `.\run.cmd run test:offline` | 安装测试浏览器、构建离线版后检查页面并输出截图；包含离线问答案例来源、民法典第20条精确命中、咨询记录本机保存、合同审查保存、文书保存与首页本机统计冒烟 |
+
+## 代码规范与构建分包
+
+- **代码规范**：`eslint.config.js`（ESLint 10 + `@eslint/js` + `eslint-plugin-vue` 推荐规则 + `eslint-config-prettier`）、`.prettierrc.json`（无分号、单引号、120 列、LF）与 `.prettierignore`。常用命令：`.un.cmd run lint`、`.un.cmd run lint:fix`、`.un.cmd run format`、`.un.cmd run format:check`。当前 lint 与格式检查均通过（0 error / 0 warning）。
+- **构建分包（Vite/Rollup `manualChunks`）**：把第三方库拆为 `vendor-vue`、`vendor-element-plus`、`vendor-echarts`、`vendor` 并配合原有路由级懒加载；`echarts` 改为按需注册（`src/utils/echarts.js`：Line/Pie/Bar/EffectScatter + Geo/Grid/Legend/Title/Tooltip + Canvas 渲染器）。
+- **实测变化**（2026-12-20，同一源码）：入口 `index-*.js` 由 1,252.29 kB → 51.17 kB（gzip 20.52 kB），另拆出 Element Plus 961.02 kB、ECharts 568.64 kB（按需注册前整包约 1,036.95 kB 且与业务混合）、Vue 110.40 kB、其他 vendor 131.42 kB；Agent 路由块 528.76 kB（含民法典 1260 条数据）、Dashboard 路由块 596.82 kB（含中国地图 GeoJSON 约 582 kB 原始数据，不影响分包逻辑）。离线单文件由 4.08 MB 降至 3.63 MB（gzip 1,082 kB）。
+- **边界**：`chunkSizeWarningLimit` 设为 1000，因为 Element Plus 全量 vendor 块仍约 961 kB；未改按需引入 Element Plus。`vendor-echarts` 与 Element Plus 可按浏览器缓存跨路由复用，但首屏仍会加载；如继续压缩体积可再按需引入 Element Plus 组件与图标。第三方厂商块首次加载时间未做独立性能基线测量。
 
 ## 系统架构与 AI 配置
 
@@ -143,7 +152,8 @@ public/             # PWA 清单、图标、Service Worker 源文件
 ## 技术文档
 
 - 技术文档 PDF（22 页，A4，2026-12-20 版）：`docs/technical/法佑青年-大学生普法Agent-技术文档.pdf`
-- 源文件与配图：`docs/technical/法佑青年-技术文档.html`、`docs/technical/assets/`；重新生成：`.un.cmd run docs:pdf`（使用项目内 Chromium 打印，需要已安装测试浏览器）。
+- 源文件与配图：`docs/technical/法佑青年-技术文档.html`、`docs/technical/assets/`；重新生成：`.
+un.cmd run docs:pdf`（使用项目内 Chromium 打印，需要已安装测试浏览器）。
 - 文档内容覆盖概述、需求、架构与选型、证据约束 RAG / Function Calling / 合同语义补充、核心功能、49 项测试与 24 题真实问答对比、部署与限流、创新与价值、未测项与路线图；所有数字均来自真实代码与实测记录。
 
 ## 团队信息

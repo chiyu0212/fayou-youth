@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
-import { analyzeContractSemantics, answerLegalQuery, handleLegalApi, resetRateLimitState, streamLegalQuery } from './legal-api.mjs'
+import {
+  analyzeContractSemantics,
+  answerLegalQuery,
+  handleLegalApi,
+  resetRateLimitState,
+  streamLegalQuery
+} from './legal-api.mjs'
 import { AGENT_TOOLS, executeAgentTool } from './agent-tools.mjs'
 
 const question = '租房到期，房东不退押金怎么办？'
@@ -11,26 +17,33 @@ const nativeFetch = globalThis.fetch
 // 此文件在独立测试进程中执行。所有请求都由本地替身接管，不使用真实凭证或模型额度。
 function mockModel(t, key, handler) {
   Object.assign(process.env, {
-    LLM_PROVIDER: 'deepseek', DEEPSEEK_API_KEY: '', LLM_API_KEY: key,
-    LLM_BASE_URL: 'https://model.invalid/v1', LLM_MODEL: 'test-model'
+    LLM_PROVIDER: 'deepseek',
+    DEEPSEEK_API_KEY: '',
+    LLM_API_KEY: key,
+    LLM_BASE_URL: 'https://model.invalid/v1',
+    LLM_MODEL: 'test-model'
   })
   return t.mock.method(globalThis, 'fetch', handler)
 }
 
 test('未配置密钥时只返回本地摘录，按文章去重', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await answerLegalQuery(question)
   assert.equal(request.mock.callCount(), 0)
   assert.equal(result.generation.mode, 'local-extractive')
   assert.equal(result.sources[0].category, '房屋租赁')
-  assert.equal(new Set(result.sources.map(item => item.articleId)).size, result.sources.length)
+  assert.equal(new Set(result.sources.map((item) => item.articleId)).size, result.sources.length)
   assert.ok(result.answer.includes(result.sources[0].content))
 })
 
 test('模拟模型成功：请求包含检索片段，回答标明模式和引用', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '测试回答 [S1]' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '测试回答 [S1]' } }]
+    })
+  )
   const result = await answerLegalQuery(question)
   assert.equal(request.mock.callCount(), 1)
   const [url, options] = request.mock.calls[0].arguments
@@ -52,7 +65,9 @@ test('模拟模型不可用：明确提示回退，不把摘录标成模型回�
 })
 
 test('案例关联：命中公开案例时返回来源、日期、原文定位与原文链接', async (t) => {
-  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await answerLegalQuery('奶茶店兼职离职被拒付工资怎么办？')
   assert.ok(result.caseSources.length > 0)
   const top = result.caseSources[0]
@@ -66,7 +81,9 @@ test('案例关联：命中公开案例时返回来源、日期、原文定位�
 })
 
 test('本地法条库：民法典第20条精确命中官方原文，不再落入无依据分支', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await answerLegalQuery('民法典第20条是什么')
   assert.equal(request.mock.callCount(), 0)
   assert.equal(result.evidence.status, 'supported')
@@ -84,9 +101,18 @@ test('本地法条库：民法典第20条精确命中官方原文，不再落入
 })
 
 test('已配置模型时法条原文作为 [L1] 进入提示词并接受法条引用', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '根据 [L1]，《中华人民共和国民法典》第二十条规定：“不满八周岁的未成年人为无民事行为能力人，由其法定代理人代理实施民事法律行为。”' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content:
+              '根据 [L1]，《中华人民共和国民法典》第二十条规定：“不满八周岁的未成年人为无民事行为能力人，由其法定代理人代理实施民事法律行为。”'
+          }
+        }
+      ]
+    })
+  )
   const result = await answerLegalQuery('《民法典》第二十条是什么')
   assert.equal(request.mock.callCount(), 1)
   const { messages } = JSON.parse(request.mock.calls[0].arguments[1].body)
@@ -101,7 +127,9 @@ test('已配置模型时法条原文作为 [L1] 进入提示词并接受法条�
 })
 
 test('未配置密钥时简短模糊问题先追问且不调用模型', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await answerLegalQuery('刷单了怎么办')
   assert.equal(request.mock.callCount(), 0)
   assert.equal(result.evidence.status, 'needs-followup')
@@ -112,7 +140,9 @@ test('未配置密钥时简短模糊问题先追问且不调用模型', async (t
 })
 
 test('未配置密钥且缺少依据：说明缺依据，不调用模型也不伪造结论', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await answerLegalQuery('火星殖民地房产税税率是多少')
   assert.equal(request.mock.callCount(), 0)
   assert.equal(result.evidence.status, 'insufficient')
@@ -124,9 +154,18 @@ test('未配置密钥且缺少依据：说明缺依据，不调用模型也不�
 })
 
 test('通用法律问题不再因“有什么”误命中知识文章，配置模型时改为直答', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '以下为模型一般知识，未经本地检索来源核验：宪法是国家的根本法，具有最高法律效力，主要确认公民基本权利、国家机构组织与权力运行规则。' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content:
+              '以下为模型一般知识，未经本地检索来源核验：宪法是国家的根本法，具有最高法律效力，主要确认公民基本权利、国家机构组织与权力运行规则。'
+          }
+        }
+      ]
+    })
+  )
   const result = await answerLegalQuery('宪法有什么作用')
   assert.equal(request.mock.callCount(), 1)
   assert.equal(result.evidence.status, 'insufficient')
@@ -140,9 +179,11 @@ test('通用法律问题不再因“有什么”误命中知识文章，配置�
 })
 
 test('已配置模型但无本地来源：改为模型直答并明确标注未核验、无本地引用', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '以下为模型一般知识，未经本地检索来源核验；请以官方文本为准。' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '以下为模型一般知识，未经本地检索来源核验；请以官方文本为准。' } }]
+    })
+  )
   const result = await answerLegalQuery('火星殖民地房产税税率是多少')
   assert.equal(request.mock.callCount(), 1)
   const { messages } = JSON.parse(request.mock.calls[0].arguments[1].body)
@@ -160,9 +201,11 @@ test('已配置模型但无本地来源：改为模型直答并明确标注未�
 })
 
 test('已配置模型时简短模糊问题仍调用模型，提示词保留追问要求', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '请问你遇到的是刷单返利、垫付资金，还是已经提供了银行卡？' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '请问你遇到的是刷单返利、垫付资金，还是已经提供了银行卡？' } }]
+    })
+  )
   const result = await answerLegalQuery('刷单了怎么办')
   assert.equal(request.mock.callCount(), 1)
   const { messages } = JSON.parse(request.mock.calls[0].arguments[1].body)
@@ -183,18 +226,23 @@ test('无本地来源时模型调用失败：回退本地规则提示，不把�
 })
 
 test('模型成功时提示词同时包含知识片段与案例摘要，并接受案例引用', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '可参考公开案例 [C1] 与知识片段 [S1]' } }]
-  }))
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '可参考公开案例 [C1] 与知识片段 [S1]' } }]
+    })
+  )
   const result = await answerLegalQuery('奶茶店兼职离职被拒付工资怎么办？')
   const { messages } = JSON.parse(request.mock.calls[0].arguments[1].body)
   const prompt = messages.at(-1).content
   assert.ok(prompt.includes('公开案例摘要'))
   assert.ok(prompt.includes(result.caseSources[0].title))
   assert.equal(result.generation.mode, 'llm-rag')
-  assert.ok(result.citations.includes(`案例：${result.caseSources[0].title}（${result.caseSources[0].source.publisher}，${result.caseSources[0].source.date}）`))
+  assert.ok(
+    result.citations.includes(
+      `案例：${result.caseSources[0].title}（${result.caseSources[0].source.publisher}，${result.caseSources[0].source.date}）`
+    )
+  )
 })
-
 
 function sseResponse(parts) {
   const encoder = new TextEncoder()
@@ -208,11 +256,13 @@ function sseResponse(parts) {
 }
 
 test('流式回答：配置模型后按 SSE 分片接收增量并保留引用与模式', async (t) => {
-  const request = mockModel(t, 'test-only', async () => sseResponse([
-    'data: {"choices":[{"delta":{"content":"根据"}}]}\n\n',
-    'data: {"choices":[{"delta":{"content":" [L1]，' + '民法典第二十条"}}]}\n\n',
-    'data: [DONE]\n\n'
-  ]))
+  const request = mockModel(t, 'test-only', async () =>
+    sseResponse([
+      'data: {"choices":[{"delta":{"content":"根据"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":" [L1]，' + '民法典第二十条"}}]}\n\n',
+      'data: [DONE]\n\n'
+    ])
+  )
   const metas = []
   const deltas = []
   const result = await streamLegalQuery('民法典第20条是什么', [], {
@@ -233,7 +283,9 @@ test('流式回答：配置模型后按 SSE 分片接收增量并保留引用与
 })
 
 test('流式回答：未配置密钥时不访问外部接口，只返回本地摘录', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const metas = []
   const deltas = []
   const result = await streamLegalQuery('奶茶店兼职离职被拒付工资怎么办？', [], {
@@ -256,7 +308,9 @@ test('流式回答：模型接口失败时回退本地并说明原因', async (t
 })
 
 test('SSE 路由：输出 meta / done 事件并结束响应', async (t) => {
-  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const server = createServer(async (req, res) => {
     const handled = await handleLegalApi(req, res)
     if (!handled) res.end()
@@ -272,7 +326,10 @@ test('SSE 路由：输出 meta / done 事件并结束响应', async (t) => {
     assert.equal(response.status, 200)
     assert.match(response.headers.get('content-type'), /text\/event-stream/)
     const raw = await response.text()
-    const events = raw.split('\n\n').filter((line) => line.startsWith('data:')).map((line) => JSON.parse(line.slice(5)))
+    const events = raw
+      .split('\n\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => JSON.parse(line.slice(5)))
     assert.equal(events[0].type, 'meta')
     assert.ok(events[0].sources.length > 0)
     assert.equal(events.at(-1).type, 'done')
@@ -282,9 +339,10 @@ test('SSE 路由：输出 meta / done 事件并结束响应', async (t) => {
   }
 })
 
-
 test('合同语义分析：未配置密钥时不调用模型并明确说明', async (t) => {
-  const request = mockModel(t, '', () => { throw new Error('不应发起请求') })
+  const request = mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   const result = await analyzeContractSemantics('租赁合同：押金概不退还。', [])
   assert.equal(request.mock.callCount(), 0)
   assert.equal(result.configured, false)
@@ -293,11 +351,22 @@ test('合同语义分析：未配置密钥时不调用模型并明确说明', as
 })
 
 test('合同语义分析：解析模型返回的 JSON 并标注来源、限制条数与等级', async (t) => {
-  const request = mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '```json\n[{"level":"high","title":"押金退还条件不明","clause":"押金概不退还","risk":"排除了承租人主要权利","suggestion":"明确退还条件与扣款凭证","law":"《民法典》第四百九十七条"},{"title":"缺少维修责任约定","clause":"","risk":"维修责任不清","suggestion":"补充维修条款","law":""},{"title":"","clause":"无效条目"},{"level":"bad","title":"第六条","clause":"","risk":"临时条目","suggestion":"x","law":""},{"title":"第七条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第八条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第九条","clause":"a","risk":"b","suggestion":"c","law":""}]\n```' } }],
-    usage: { prompt_tokens: 120, completion_tokens: 80, total_tokens: 200 }
-  }))
-  const result = await analyzeContractSemantics('租赁合同：押金概不退还。', [{ levelText: '高风险', title: '押金不退', clause: '押金概不退还' }])
+  const request = mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content:
+              '```json\n[{"level":"high","title":"押金退还条件不明","clause":"押金概不退还","risk":"排除了承租人主要权利","suggestion":"明确退还条件与扣款凭证","law":"《民法典》第四百九十七条"},{"title":"缺少维修责任约定","clause":"","risk":"维修责任不清","suggestion":"补充维修条款","law":""},{"title":"","clause":"无效条目"},{"level":"bad","title":"第六条","clause":"","risk":"临时条目","suggestion":"x","law":""},{"title":"第七条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第八条","clause":"a","risk":"b","suggestion":"c","law":""},{"title":"第九条","clause":"a","risk":"b","suggestion":"c","law":""}]\n```'
+          }
+        }
+      ],
+      usage: { prompt_tokens: 120, completion_tokens: 80, total_tokens: 200 }
+    })
+  )
+  const result = await analyzeContractSemantics('租赁合同：押金概不退还。', [
+    { levelText: '高风险', title: '押金不退', clause: '押金概不退还' }
+  ])
   assert.equal(request.mock.callCount(), 1)
   const { messages, stream } = JSON.parse(request.mock.calls[0].arguments[1].body)
   assert.equal(stream, false)
@@ -317,9 +386,11 @@ test('合同语义分析：解析模型返回的 JSON 并标注来源、限制�
 })
 
 test('合同语义分析：模型未返回可解析 JSON 时如实提示，不伪造条目', async (t) => {
-  mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '我无法判断该合同的风险。' } }]
-  }))
+  mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '我无法判断该合同的风险。' } }]
+    })
+  )
   const result = await analyzeContractSemantics('合同正文', [])
   assert.equal(result.configured, true)
   assert.deepEqual(result.findings, [])
@@ -327,20 +398,25 @@ test('合同语义分析：模型未返回可解析 JSON 时如实提示，不�
 })
 
 test('合同语义分析：模型接口失败时抛出错误，由接口返回失败原因', async (t) => {
-  mockModel(t, 'test-only', async () => new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 }))
+  mockModel(
+    t,
+    'test-only',
+    async () => new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 })
+  )
   await assert.rejects(() => analyzeContractSemantics('合同正文', []), /rate limited/)
 })
 
 test('问答结果回传模型用量字段（模拟成功时）', async (t) => {
-  mockModel(t, 'test-only', async () => Response.json({
-    choices: [{ message: { content: '测试回答 [S1]' } }],
-    usage: { prompt_tokens: 300, completion_tokens: 50, total_tokens: 350 }
-  }))
+  mockModel(t, 'test-only', async () =>
+    Response.json({
+      choices: [{ message: { content: '测试回答 [S1]' } }],
+      usage: { prompt_tokens: 300, completion_tokens: 50, total_tokens: 350 }
+    })
+  )
   const result = await answerLegalQuery('租房到期，房东不退押金怎么办？')
   assert.equal(result.usage.totalTokens, 350)
   assert.equal(result.usage.promptTokens, 300)
 })
-
 
 async function withLegalServer(run) {
   const server = createServer(async (req, res) => {
@@ -367,14 +443,24 @@ async function postQuery(base, path = '/api/agent') {
 }
 
 test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检查不受影响', async (t) => {
-  mockModel(t, '', () => { throw new Error('不应发起请求') })
-  Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '12', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '0' })
+  mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
+  Object.assign(process.env, {
+    API_RATE_LIMIT_PER_MINUTE: '12',
+    API_RATE_LIMIT_PER_IP_DAILY: '0',
+    API_DAILY_LIMIT: '100',
+    API_TOTAL_LIMIT: '0'
+  })
   resetRateLimitState()
   try {
     await withLegalServer(async (base) => {
       const statuses = []
       for (let index = 0; index < 14; index += 1) statuses.push(await postQuery(base))
-      assert.ok(statuses.slice(0, 12).every((status) => status !== 429), `前 12 次不应被限流：${statuses.join(',')}`)
+      assert.ok(
+        statuses.slice(0, 12).every((status) => status !== 429),
+        `前 12 次不应被限流：${statuses.join(',')}`
+      )
       assert.equal(statuses.at(-1), 429)
       assert.equal(await postQuery(base, '/api/contract/analyze'), 429)
       const health = await nativeFetch(`${base}/api/health`)
@@ -386,10 +472,17 @@ test('模型接口限流：同一 IP 超过每分钟上限返回 429，健康检
 })
 
 test('模型接口限流：支持单 IP 每日上限与全局总额度', async (t) => {
-  mockModel(t, '', () => { throw new Error('不应发起请求') })
+  mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
   resetRateLimitState()
   try {
-    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '2', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '0' })
+    Object.assign(process.env, {
+      API_RATE_LIMIT_PER_MINUTE: '100',
+      API_RATE_LIMIT_PER_IP_DAILY: '2',
+      API_DAILY_LIMIT: '100',
+      API_TOTAL_LIMIT: '0'
+    })
     await withLegalServer(async (base) => {
       assert.notEqual(await postQuery(base), 429)
       assert.notEqual(await postQuery(base), 429)
@@ -397,7 +490,12 @@ test('模型接口限流：支持单 IP 每日上限与全局总额度', async (
     })
 
     resetRateLimitState()
-    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '100', API_TOTAL_LIMIT: '2' })
+    Object.assign(process.env, {
+      API_RATE_LIMIT_PER_MINUTE: '100',
+      API_RATE_LIMIT_PER_IP_DAILY: '0',
+      API_DAILY_LIMIT: '100',
+      API_TOTAL_LIMIT: '2'
+    })
     await withLegalServer(async (base) => {
       assert.notEqual(await postQuery(base), 429)
       assert.notEqual(await postQuery(base), 429)
@@ -405,7 +503,12 @@ test('模型接口限流：支持单 IP 每日上限与全局总额度', async (
     })
 
     resetRateLimitState()
-    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '100', API_RATE_LIMIT_PER_IP_DAILY: '0', API_DAILY_LIMIT: '2', API_TOTAL_LIMIT: '0' })
+    Object.assign(process.env, {
+      API_RATE_LIMIT_PER_MINUTE: '100',
+      API_RATE_LIMIT_PER_IP_DAILY: '0',
+      API_DAILY_LIMIT: '2',
+      API_TOTAL_LIMIT: '0'
+    })
     await withLegalServer(async (base) => {
       assert.notEqual(await postQuery(base), 429)
       assert.notEqual(await postQuery(base), 429)
@@ -413,7 +516,12 @@ test('模型接口限流：支持单 IP 每日上限与全局总额度', async (
     })
   } finally {
     resetRateLimitState()
-    Object.assign(process.env, { API_RATE_LIMIT_PER_MINUTE: '', API_RATE_LIMIT_PER_IP_DAILY: '', API_DAILY_LIMIT: '', API_TOTAL_LIMIT: '' })
+    Object.assign(process.env, {
+      API_RATE_LIMIT_PER_MINUTE: '',
+      API_RATE_LIMIT_PER_IP_DAILY: '',
+      API_DAILY_LIMIT: '',
+      API_TOTAL_LIMIT: ''
+    })
   }
 })
 
@@ -428,7 +536,7 @@ test('本地工具：条号查询返回官方原文，关键词/知识/案例检
   const keyword = executeAgentTool('search_civil_code', '{"keyword":"违约金"}')
   assert.equal(keyword.ok, true)
   assert.ok(keyword.sources.statutes.length > 0)
-  assert.ok(keyword.result.articles.some(item => item.content.includes('违约金')))
+  assert.ok(keyword.result.articles.some((item) => item.content.includes('违约金')))
   const knowledge = executeAgentTool('search_knowledge_base', '{"query":"房东不退押金"}')
   assert.equal(knowledge.ok, true)
   assert.ok(knowledge.sources.knowledge.length > 0)
@@ -450,13 +558,21 @@ test('Function Calling：模型自主调用本地工具后基于工具结果回�
     bodies.push(body)
     if (bodies.length === 1) {
       return Response.json({
-        choices: [{
-          message: {
-            role: 'assistant',
-            content: '',
-            tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'search_civil_code', arguments: JSON.stringify({ keyword: '违约金' }) } }]
+        choices: [
+          {
+            message: {
+              role: 'assistant',
+              content: '',
+              tool_calls: [
+                {
+                  id: 'call_1',
+                  type: 'function',
+                  function: { name: 'search_civil_code', arguments: JSON.stringify({ keyword: '违约金' }) }
+                }
+              ]
+            }
           }
-        }]
+        ]
       })
     }
     const toolMessage = body.messages.find((item) => item.role === 'tool')
@@ -476,7 +592,13 @@ test('Function Calling：模型自主调用本地工具后基于工具结果回�
   assert.equal(result.toolCalls[0].name, 'search_civil_code')
   assert.equal(result.toolCalls[0].ok, true)
   assert.match(result.toolCalls[0].summary, /命中/)
-  assert.ok(result.statuteSources.some((item) => item.label === result.toolCalls[0].summary.match(/第.+条/)?.[0]?.replace(/^/, '《中华人民共和国民法典》') || item.content.includes('违约金')))
+  assert.ok(
+    result.statuteSources.some(
+      (item) =>
+        item.label === result.toolCalls[0].summary.match(/第.+条/)?.[0]?.replace(/^/, '《中华人民共和国民法典》') ||
+        item.content.includes('违约金')
+    )
+  )
   assert.ok(result.citations.some((item) => item.startsWith('《中华人民共和国民法典》')))
   assert.match(result.warning, /工具/)
   assert.equal(result.usage.totalTokens, 15)
@@ -490,7 +612,20 @@ test('Function Calling 流式：先累积工具调用增量，再执行工具并
     const hasToolResult = body.messages.some((item) => item.role === 'tool')
     if (!hasToolResult) {
       const callChunk = chunk({
-        choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_s1', type: 'function', function: { name: 'get_civil_code_article', arguments: '{"number":20}' } }] } }]
+        choices: [
+          {
+            delta: {
+              tool_calls: [
+                {
+                  index: 0,
+                  id: 'call_s1',
+                  type: 'function',
+                  function: { name: 'get_civil_code_article', arguments: '{"number":20}' }
+                }
+              ]
+            }
+          }
+        ]
       })
       const stream = new ReadableStream({
         start(controller) {
@@ -516,7 +651,10 @@ test('Function Calling 流式：先累积工具调用增量，再执行工具并
     onTool: (call) => tools.push(call)
   })
   assert.equal(request.mock.callCount(), 2)
-  assert.deepEqual(tools.map((item) => item.name), ['get_civil_code_article'])
+  assert.deepEqual(
+    tools.map((item) => item.name),
+    ['get_civil_code_article']
+  )
   assert.ok(tools[0].summary.includes('第二十条'))
   assert.deepEqual(deltas, ['根据 ', '[L1]，不满八周岁的未成年人由法定代理人代理。'])
   assert.equal(result.generation.mode, 'llm-tool')
@@ -532,7 +670,8 @@ test('Function Calling：模型不支持 tools 返回 400 时自动去掉工具�
   const request = mockModel(t, 'test-only', async (url, options) => {
     const body = JSON.parse(options.body)
     bodies.push(body)
-    if (body.tools) return new Response(JSON.stringify({ error: { message: 'tools is not supported' } }), { status: 400 })
+    if (body.tools)
+      return new Response(JSON.stringify({ error: { message: 'tools is not supported' } }), { status: 400 })
     return Response.json({ choices: [{ message: { content: '测试回答 [S1]' } }] })
   })
   const result = await answerLegalQuery(question)
@@ -550,7 +689,20 @@ test('Function Calling：工具轮次达到上限后强制关闭工具，要求�
     bodies.push(body)
     if (bodies.length <= 2) {
       return Response.json({
-        choices: [{ message: { content: '', tool_calls: [{ id: `call_${bodies.length}`, type: 'function', function: { name: 'get_civil_code_article', arguments: '{"number":20}' } }] } }]
+        choices: [
+          {
+            message: {
+              content: '',
+              tool_calls: [
+                {
+                  id: `call_${bodies.length}`,
+                  type: 'function',
+                  function: { name: 'get_civil_code_article', arguments: '{"number":20}' }
+                }
+              ]
+            }
+          }
+        ]
       })
     }
     return Response.json({ choices: [{ message: { content: '已获取条文，以下基于工具结果回答 [L1]。' } }] })
@@ -564,4 +716,3 @@ test('Function Calling：工具轮次达到上限后强制关闭工具，要求�
   assert.equal(result.toolCalls.length, 2)
   assert.ok(result.statuteSources.some((item) => item.articleNumber === 20))
 })
-

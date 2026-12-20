@@ -62,7 +62,12 @@ function goProfile() {
           <strong>法佑青年</strong>
           <small>大学生普法 Agent</small>
         </div>
-        <button class="collapse-btn" type="button" :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'" @click="sidebarCollapsed = !sidebarCollapsed">
+        <button
+          class="collapse-btn"
+          type="button"
+          :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+        >
           <el-icon><component :is="sidebarCollapsed ? 'Expand' : 'Fold'" /></el-icon>
         </button>
       </div>
@@ -78,7 +83,9 @@ function goProfile() {
           :title="sidebarCollapsed ? item.title : ''"
           @click="navigate(item)"
         >
-          <span class="side-nav__icon"><el-icon><component :is="item.icon" /></el-icon></span>
+          <span class="side-nav__icon"
+            ><el-icon><component :is="item.icon" /></el-icon
+          ></span>
           <span v-show="!sidebarCollapsed" class="side-nav__text">{{ item.title }}</span>
           <span v-if="item.badge && !sidebarCollapsed" class="side-nav__badge">{{ item.badge }}</span>
           <span v-if="item.dot" class="side-nav__dot"></span>
@@ -87,7 +94,9 @@ function goProfile() {
 
       <div class="sidebar-footer">
         <div v-show="!sidebarCollapsed" class="assistant-mini">
-          <div class="assistant-mini__icon"><el-icon><MagicStick /></el-icon></div>
+          <div class="assistant-mini__icon">
+            <el-icon><MagicStick /></el-icon>
+          </div>
           <div>
             <strong>法律问题随时问</strong>
             <span>Agent 在线 · 7×24 小时</span>
@@ -116,7 +125,12 @@ function goProfile() {
             <input v-model="globalSearch" placeholder="搜索法律问题、案例..." @keyup.enter="handleSearch" />
             <kbd>⌘ K</kbd>
           </div>
-          <button class="topbar-icon-btn" type="button" title="消息通知" @click="ElMessage.success('暂无新的待处理通知')">
+          <button
+            class="topbar-icon-btn"
+            type="button"
+            title="消息通知"
+            @click="ElMessage.success('暂无新的待处理通知')"
+          >
             <el-icon><Bell /></el-icon>
             <span class="notice-dot"></span>
           </button>

@@ -57,3 +57,9 @@
 - 新增 `docs/technical/法佑青年-技术文档.html`、配图（当前版本真实页面截图）与 `build-pdf.mjs`；用项目内 Chromium 打印生成 `法佑青年-大学生普法Agent-技术文档.pdf`（A4，22 页，2.28 MB，≤30 页要求）。
 - 文档覆盖项目概述、需求、架构与选型、RAG / Function Calling / 合同语义、核心功能、49 项测试、24 题真实问答对比、部署与限流、创新与价值、局限与路线图；`package.json` 新增 `docs:pdf` 脚本。
 - 截图核验：本机 5174 真实问答触发 `llm-tool` 并截取 Agent 页面与记录页；未改业务源码。
+
+## 2026-12-20｜ESLint + Prettier + 构建分包
+
+- 安装 ESLint 10 / Prettier 3 / eslint-plugin-vue / eslint-config-prettier / globals；新增 `eslint.config.js`、`.prettierrc.json`、`.prettierignore` 与 `lint`、`format`、`format:check` 脚本；全量格式化源码并修复 lint 问题与两处多语句事件。
+- `vite.config.js` 增加 `manualChunks`（vendor-vue / vendor-element-plus / vendor-echarts / vendor-qrcode / vendor）；新增 `src/utils/echarts.js` 按需注册图表与组件，入口 `index` 1,252 kB → 51 kB，离线版 4.08 MB → 3.63 MB。
+- 验证：lint/format:check 通过，test 49/49，build、build:offline、test:offline 通过；浏览器仪表盘 3 canvas、风险页 2 canvas 正常，无错误。

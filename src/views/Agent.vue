@@ -66,23 +66,40 @@ const {
 
     <section class="agent-metrics">
       <div class="agent-metric">
-        <span class="agent-metric__icon blue"><el-icon><ChatDotRound /></el-icon></span>
-        <div><strong>{{ sessionRounds }}</strong><span>本次会话轮次</span></div>
+        <span class="agent-metric__icon blue"
+          ><el-icon><ChatDotRound /></el-icon
+        ></span>
+        <div>
+          <strong>{{ sessionRounds }}</strong><span>本次会话轮次</span>
+        </div>
         <i>本地会话</i>
       </div>
       <div class="agent-metric">
-        <span class="agent-metric__icon green"><el-icon><CircleCheck /></el-icon></span>
-        <div><strong>{{ articleCount }}</strong><span>知识文章</span></div>
+        <span class="agent-metric__icon green"
+          ><el-icon><CircleCheck /></el-icon
+        ></span>
+        <div>
+          <strong>{{ articleCount }}</strong><span>知识文章</span>
+        </div>
         <i>实际导入</i>
       </div>
       <div class="agent-metric">
-        <span class="agent-metric__icon orange"><el-icon><Timer /></el-icon></span>
-        <div><strong>{{ chunkCount }}</strong><span>检索切片</span></div>
+        <span class="agent-metric__icon orange"
+          ><el-icon><Timer /></el-icon
+        ></span>
+        <div>
+          <strong>{{ chunkCount }}</strong><span>检索切片</span>
+        </div>
         <i>BM25 检索</i>
       </div>
       <div class="agent-metric">
-        <span class="agent-metric__icon purple"><el-icon><Collection /></el-icon></span>
-        <div><strong>{{ lastTotalMs ?? '—' }}<small v-if="lastTotalMs !== null">ms</small></strong><span>最近总耗时</span></div>
+        <span class="agent-metric__icon purple"
+          ><el-icon><Collection /></el-icon
+        ></span>
+        <div>
+          <strong>{{ lastTotalMs ?? '—' }}<small v-if="lastTotalMs !== null">ms</small></strong
+          ><span>最近总耗时</span>
+        </div>
         <i class="neutral">本次实测</i>
       </div>
     </section>
@@ -96,18 +113,33 @@ const {
               <i></i>
             </div>
             <div>
-              <strong>法小佑 <em>{{ generationMode === 'llm-rag' ? 'LLM RAG' : generationMode === 'llm-direct' ? 'LLM 直答' : generationMode === 'llm-tool' ? 'LLM + 工具调用' : 'RAG' }}</em></strong>
+              <strong
+                >法小佑
+                <em>{{
+                  generationMode === 'llm-rag'
+                    ? 'LLM RAG'
+                    : generationMode === 'llm-direct'
+                      ? 'LLM 直答'
+                      : generationMode === 'llm-tool'
+                        ? 'LLM + 工具调用'
+                        : 'RAG'
+                }}</em></strong
+              >
               <span><i :class="apiStatusClass"></i> {{ apiModeLabel }}</span>
             </div>
           </div>
           <div class="chat-head__meta">
             <span>本次会话 {{ sessionRounds }} 轮</span>
-            <button type="button" title="更多设置" @click="ElMessage.info('会话设置：可导出、清空或分享咨询记录')"><el-icon><MoreFilled /></el-icon></button>
+            <button type="button" title="更多设置" @click="ElMessage.info('会话设置：可导出、清空或分享咨询记录')">
+              <el-icon><MoreFilled /></el-icon>
+            </button>
           </div>
         </header>
 
         <div class="quick-prompt-bar">
-          <span class="quick-prompt-bar__label"><el-icon><MagicStick /></el-icon> 快捷提问</span>
+          <span class="quick-prompt-bar__label"
+            ><el-icon><MagicStick /></el-icon> 快捷提问</span
+          >
           <div class="quick-prompt-list">
             <button v-for="prompt in quickPrompts" :key="prompt" type="button" @click="pickPrompt(prompt)">
               {{ prompt }}
@@ -116,12 +148,7 @@ const {
         </div>
 
         <div ref="chatRef" class="chat-thread">
-          <div
-            v-for="message in messages"
-            :key="message.id"
-            class="message-row"
-            :class="message.role"
-          >
+          <div v-for="message in messages" :key="message.id" class="message-row" :class="message.role">
             <div v-if="message.role === 'assistant'" class="message-avatar">
               <span>佑</span>
             </div>
@@ -131,14 +158,35 @@ const {
                 <span>{{ message.time }}</span>
                 <span v-if="message.role === 'assistant'" class="ai-badge">
                   <el-icon><Cpu /></el-icon>
-                  {{ message.generation === 'llm' ? (message.generationMode === 'llm-direct' ? 'LLM 直答 · 无本地来源' : message.generationMode === 'llm-tool' ? 'LLM + 本地工具调用' : 'LLM RAG') : message.generationMode === 'local-guidance' ? '本地规则提示' : message.generation === 'local' ? '离线检索' : 'Agent' }}
+                  {{
+                    message.generation === 'llm'
+                      ? message.generationMode === 'llm-direct'
+                        ? 'LLM 直答 · 无本地来源'
+                        : message.generationMode === 'llm-tool'
+                          ? 'LLM + 本地工具调用'
+                          : 'LLM RAG'
+                      : message.generationMode === 'local-guidance'
+                        ? '本地规则提示'
+                        : message.generation === 'local'
+                          ? '离线检索'
+                          : 'Agent'
+                  }}
                 </span>
               </div>
               <div class="message-bubble">
-                <div class="message-content">{{ message.content }}<span v-if="message.streaming" class="streaming-cursor">▍</span></div>
+                <div class="message-content">
+                  {{ message.content }}<span v-if="message.streaming" class="streaming-cursor">▍</span>
+                </div>
                 <div v-if="message.toolCalls?.length" class="message-tools">
-                  <span class="citation-label"><el-icon><Tools /></el-icon> 工具调用</span>
-                  <span v-for="(call, index) in message.toolCalls" :key="`${call.name}-${index}`" class="tool-call-chip" :class="{ failed: !call.ok }">
+                  <span class="citation-label"
+                    ><el-icon><Tools /></el-icon> 工具调用</span
+                  >
+                  <span
+                    v-for="(call, index) in message.toolCalls"
+                    :key="`${call.name}-${index}`"
+                    class="tool-call-chip"
+                    :class="{ failed: !call.ok }"
+                  >
                     {{ call.label || call.name }}：{{ call.summary }} · {{ call.durationMs }} ms
                   </span>
                 </div>
@@ -146,17 +194,30 @@ const {
                   <el-icon><Warning /></el-icon> {{ message.warning }}
                 </div>
                 <div v-if="message.citations?.length" class="message-citations">
-                  <span class="citation-label"><el-icon><Link /></el-icon> 知识来源</span>
+                  <span class="citation-label"
+                    ><el-icon><Link /></el-icon> 知识来源</span
+                  >
                   <span v-for="citation in message.citations" :key="citation">{{ citation }}</span>
                 </div>
                 <div v-if="message.role === 'assistant' && !message.streaming" class="message-actions">
-                  <button type="button" @click="copyMessage(message)"><el-icon><CopyDocument /></el-icon> 复制</button>
-                  <button type="button" @click="ElMessage.info('当前版本未接入反馈存储，本次点击不会上传或记录')"><el-icon><Select /></el-icon> 有帮助</button>
-                  <button type="button" @click="ElMessage.info('当前版本未接入反馈存储；如需补充依据，请核对右侧来源或补充事实后重新提问')"><el-icon><Warning /></el-icon> 需完善</button>
+                  <button type="button" @click="copyMessage(message)">
+                    <el-icon><CopyDocument /></el-icon> 复制
+                  </button>
+                  <button type="button" @click="ElMessage.info('当前版本未接入反馈存储，本次点击不会上传或记录')">
+                    <el-icon><Select /></el-icon> 有帮助
+                  </button>
+                  <button
+                    type="button"
+                    @click="ElMessage.info('当前版本未接入反馈存储；如需补充依据，请核对右侧来源或补充事实后重新提问')"
+                  >
+                    <el-icon><Warning /></el-icon> 需完善
+                  </button>
                 </div>
               </div>
             </div>
-            <div v-if="message.role === 'user'" class="message-avatar user"><span>{{ userProfile.realName[0] }}</span></div>
+            <div v-if="message.role === 'user'" class="message-avatar user">
+              <span>{{ userProfile.realName[0] }}</span>
+            </div>
           </div>
 
           <div v-if="isThinking && !messages.some((item) => item.streaming)" class="message-row assistant">
@@ -164,7 +225,9 @@ const {
             <div class="message-main">
               <div class="message-meta">
                 <strong>法小佑</strong>
-                <span class="ai-badge"><el-icon><Cpu /></el-icon> 正在检索与生成</span>
+                <span class="ai-badge"
+                  ><el-icon><Cpu /></el-icon> 正在检索与生成</span
+                >
               </div>
               <div class="message-bubble thinking-bubble">
                 <span class="typing-dots"><i></i><i></i><i></i></span>
@@ -184,8 +247,20 @@ const {
             ></textarea>
             <div class="composer-toolbar">
               <div>
-                <button type="button" title="添加附件" @click="ElMessage.info('当前版本未接入附件上传，请直接在输入框描述问题')"><el-icon><Paperclip /></el-icon></button>
-                <button type="button" title="语音输入" @click="ElMessage.info('当前版本未接入语音输入，请使用文字输入')"><el-icon><Microphone /></el-icon></button>
+                <button
+                  type="button"
+                  title="添加附件"
+                  @click="ElMessage.info('当前版本未接入附件上传，请直接在输入框描述问题')"
+                >
+                  <el-icon><Paperclip /></el-icon>
+                </button>
+                <button
+                  type="button"
+                  title="语音输入"
+                  @click="ElMessage.info('当前版本未接入语音输入，请使用文字输入')"
+                >
+                  <el-icon><Microphone /></el-icon>
+                </button>
                 <span>回答方式会标注为 LLM RAG 或离线检索摘录</span>
               </div>
               <el-button type="primary" size="small" :loading="isThinking" @click="sendMessage">
@@ -207,9 +282,7 @@ const {
               </div>
               <p>检索、上下文拼接与生成的真实步骤</p>
             </div>
-            <span class="running-badge" :class="{ active: isThinking }">
-              <i></i> {{ traceState }}
-            </span>
+            <span class="running-badge" :class="{ active: isThinking }"> <i></i> {{ traceState }} </span>
           </div>
           <div class="query-chip">
             <el-icon><ChatLineRound /></el-icon>
@@ -233,7 +306,9 @@ const {
             </div>
           </div>
           <div class="trace-summary">
-            <div class="trace-summary__icon"><el-icon><TrendCharts /></el-icon></div>
+            <div class="trace-summary__icon">
+              <el-icon><TrendCharts /></el-icon>
+            </div>
             <div>
               <span>本次总耗时 · 检索 {{ lastRetrievalMs ?? '—' }} ms · 生成 {{ lastGenerationMs ?? '—' }} ms</span>
               <strong>{{ lastTotalMs ?? '—' }}<small v-if="lastTotalMs !== null">ms</small></strong>
@@ -250,7 +325,10 @@ const {
               </div>
               <p>{{ articleCount }} 篇文章 · {{ chunkCount }} 个切片 · 36 个公开案例 · 民法典 1260 条 · 本地检索</p>
             </div>
-            <span class="source-count">{{ statuteSources.length }} 法条 · {{ knowledgeSources.length }} 知识 · {{ caseSources.length }} 案例</span>
+            <span class="source-count"
+              >{{ statuteSources.length }} 法条 · {{ knowledgeSources.length }} 知识 ·
+              {{ caseSources.length }} 案例</span
+            >
           </div>
           <div v-if="statuteSources.length" class="statute-source-block">
             <div class="case-source-head">
@@ -266,8 +344,13 @@ const {
               <small class="statute-path">{{ item.sectionPath }}</small>
               <blockquote class="statute-content">{{ item.content }}</blockquote>
               <div class="source-card__bottom">
-                <span><el-icon><Files /></el-icon> {{ item.source.publisher }} · 发布 {{ item.source.publishDate }} · 施行 {{ item.source.effectiveDate }}</span>
-                <a :href="item.source.url" target="_blank" rel="noopener noreferrer">查看官方来源 <el-icon><Right /></el-icon></a>
+                <span
+                  ><el-icon><Files /></el-icon> {{ item.source.publisher }} · 发布 {{ item.source.publishDate }} · 施行
+                  {{ item.source.effectiveDate }}</span
+                >
+                <a :href="item.source.url" target="_blank" rel="noopener noreferrer"
+                  >查看官方来源 <el-icon><Right /></el-icon
+                ></a>
               </div>
             </article>
           </div>
@@ -280,15 +363,33 @@ const {
               <strong>{{ source.title }}</strong>
               <p>{{ source.excerpt }}</p>
               <div class="source-card__bottom">
-                <span><el-icon><Files /></el-icon> {{ source.law || source.category }}</span>
-                <button type="button" @click="openSource(source)">查看片段 <el-icon><Right /></el-icon></button>
+                <span
+                  ><el-icon><Files /></el-icon> {{ source.law || source.category }}</span
+                >
+                <button type="button" @click="openSource(source)">
+                  查看片段 <el-icon><Right /></el-icon>
+                </button>
               </div>
             </article>
           </div>
           <div v-if="!statuteSources.length && !knowledgeSources.length && !caseSources.length" class="rag-empty">
             <div class="rag-empty__animation"><span></span><i></i><b></b></div>
-            <strong>{{ isThinking ? '正在检索法条库、知识库与案例库...' : currentQuery ? '本次未检索到本地来源' : '等待发起法律问题' }}</strong>
-            <p>{{ isThinking ? `正在匹配民法典条文号，并对 ${chunkCount} 个知识切片和 36 个案例摘要执行 BM25 排序` : currentQuery ? '可补充事实后重试；已配置模型时会由模型直答并标注未经本地来源核验' : `发送问题后，这里将展示命中的法条原文、知识片段与案例摘要` }}</p>
+            <strong>{{
+              isThinking
+                ? '正在检索法条库、知识库与案例库...'
+                : currentQuery
+                  ? '本次未检索到本地来源'
+                  : '等待发起法律问题'
+            }}</strong>
+            <p>
+              {{
+                isThinking
+                  ? `正在匹配民法典条文号，并对 ${chunkCount} 个知识切片和 36 个案例摘要执行 BM25 排序`
+                  : currentQuery
+                    ? '可补充事实后重试；已配置模型时会由模型直答并标注未经本地来源核验'
+                    : `发送问题后，这里将展示命中的法条原文、知识片段与案例摘要`
+              }}
+            </p>
           </div>
           <div v-if="caseSources.length" class="case-source-block">
             <div class="case-source-head">
@@ -303,13 +404,20 @@ const {
               <strong>{{ item.title }}</strong>
               <p>{{ item.excerpt }}</p>
               <div class="source-card__bottom">
-                <span><el-icon><Files /></el-icon> {{ item.source.publisher }} · {{ item.source.date }} · {{ item.locator }}</span>
-                <button type="button" @click="openCase(item)">查看案例 <el-icon><Right /></el-icon></button>
+                <span
+                  ><el-icon><Files /></el-icon> {{ item.source.publisher }} · {{ item.source.date }} ·
+                  {{ item.locator }}</span
+                >
+                <button type="button" @click="openCase(item)">
+                  查看案例 <el-icon><Right /></el-icon>
+                </button>
               </div>
             </article>
           </div>
           <div class="rag-footer">
-            <span><el-icon><Lock /></el-icon> 检索仅在本机完成</span>
+            <span
+              ><el-icon><Lock /></el-icon> 检索仅在本机完成</span
+            >
             <span>{{ evidenceLabel ? `依据提示：${evidenceLabel} · ` : '' }}生成：{{ apiModeLabel }}</span>
           </div>
         </section>
@@ -377,10 +485,22 @@ const {
   border-radius: 9px;
 }
 
-.agent-metric__icon.blue { color: var(--blue); background: var(--blue-soft); }
-.agent-metric__icon.green { color: var(--primary); background: var(--primary-soft); }
-.agent-metric__icon.orange { color: var(--orange); background: var(--orange-soft); }
-.agent-metric__icon.purple { color: var(--purple); background: var(--purple-soft); }
+.agent-metric__icon.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.agent-metric__icon.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.agent-metric__icon.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+.agent-metric__icon.purple {
+  color: var(--purple);
+  background: var(--purple-soft);
+}
 
 .agent-metric > div {
   display: flex;
@@ -576,9 +696,7 @@ const {
   min-height: 0;
   padding: 16px 18px 8px;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 100% 0, rgba(22,163,106,.035), transparent 30%),
-    #fff;
+  background: radial-gradient(circle at 100% 0, rgba(22, 163, 106, 0.035), transparent 30%), #fff;
 }
 
 .message-row {
@@ -745,12 +863,24 @@ const {
   animation: typing 1.1s infinite ease-in-out;
 }
 
-.typing-dots i:nth-child(2) { animation-delay: 0.14s; }
-.typing-dots i:nth-child(3) { animation-delay: 0.28s; }
+.typing-dots i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.typing-dots i:nth-child(3) {
+  animation-delay: 0.28s;
+}
 
 @keyframes typing {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-3px); opacity: 1; }
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
 }
 
 .chat-composer {
@@ -764,7 +894,9 @@ const {
   background: #fbfdfc;
   border: 1px solid #dfe9e3;
   border-radius: 10px;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .composer-box:focus-within {
@@ -867,7 +999,9 @@ const {
 }
 
 @keyframes blink {
-  50% { opacity: 0.2; }
+  50% {
+    opacity: 0.2;
+  }
 }
 
 .query-chip {
@@ -948,7 +1082,9 @@ const {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .trace-step__line {
@@ -1058,11 +1194,25 @@ const {
   border-radius: 2px;
 }
 
-.trace-summary__bars i:nth-child(1) { height: 5px; opacity: 0.5; }
-.trace-summary__bars i:nth-child(2) { height: 9px; opacity: 0.65; }
-.trace-summary__bars i:nth-child(3) { height: 7px; opacity: 0.75; }
-.trace-summary__bars i:nth-child(4) { height: 12px; opacity: 0.85; }
-.trace-summary__bars i:nth-child(5) { height: 15px; }
+.trace-summary__bars i:nth-child(1) {
+  height: 5px;
+  opacity: 0.5;
+}
+.trace-summary__bars i:nth-child(2) {
+  height: 9px;
+  opacity: 0.65;
+}
+.trace-summary__bars i:nth-child(3) {
+  height: 7px;
+  opacity: 0.75;
+}
+.trace-summary__bars i:nth-child(4) {
+  height: 12px;
+  opacity: 0.85;
+}
+.trace-summary__bars i:nth-child(5) {
+  height: 15px;
+}
 
 .rag-panel {
   display: flex;
@@ -1372,23 +1522,54 @@ const {
   }
 }
 
-.composer-toolbar, .chat-head, .quick-prompt-list, .source-dialog__meta, .message-meta, .source-card__bottom {
+.composer-toolbar,
+.chat-head,
+.quick-prompt-list,
+.source-dialog__meta,
+.message-meta,
+.source-card__bottom {
   flex-wrap: wrap;
   row-gap: 8px;
 }
 
-.message-content, .source-dialog__content { overflow-wrap: anywhere; }
+.message-content,
+.source-dialog__content {
+  overflow-wrap: anywhere;
+}
 
 @media (max-width: 700px) {
-  .chat-head, .chat-thread, .quick-prompt-bar, .chat-composer { padding-inline: 12px; }
-  .agent-avatar, .message-avatar { flex-shrink: 0; }
-  .agent-identity strong em { display: inline-block; }
-  .quick-prompt-list button { max-width: 100%; text-align: left; }
-  .composer-toolbar > div, .message-actions { flex-wrap: wrap; }
+  .chat-head,
+  .chat-thread,
+  .quick-prompt-bar,
+  .chat-composer {
+    padding-inline: 12px;
+  }
+  .agent-avatar,
+  .message-avatar {
+    flex-shrink: 0;
+  }
+  .agent-identity strong em {
+    display: inline-block;
+  }
+  .quick-prompt-list button {
+    max-width: 100%;
+    text-align: left;
+  }
+  .composer-toolbar > div,
+  .message-actions {
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 520px) {
-  .agent-metric { padding: 12px; gap: 6px; align-content: flex-start; }
-  .agent-metric > :last-child { width: 100%; margin-left: 0; }
+  .agent-metric {
+    padding: 12px;
+    gap: 6px;
+    align-content: flex-start;
+  }
+  .agent-metric > :last-child {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .case-source-block {
@@ -1513,6 +1694,8 @@ const {
 }
 
 @keyframes streaming-blink {
-  to { visibility: hidden; }
+  to {
+    visibility: hidden;
+  }
 }
 </style>

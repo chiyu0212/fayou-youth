@@ -23,7 +23,9 @@ defineProps({
         {{ trend }}
       </span>
     </div>
-    <div class="stat-card__value">{{ value }}<small v-if="unit">{{ unit }}</small></div>
+    <div class="stat-card__value">
+      {{ value }}<small v-if="unit">{{ unit }}</small>
+    </div>
     <div class="stat-card__label">{{ label }}</div>
     <div v-if="description" class="stat-card__description">{{ description }}</div>
   </div>

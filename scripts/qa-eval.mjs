@@ -41,16 +41,18 @@ function evaluate(item, record, method) {
     warning: record.warning || ''
   }
   if (item.kind === 'knowledge') {
-    metrics.retrievalHitAt5 = method === 'llm-direct-baseline'
-      ? null
-      : Boolean(record.sources?.some((source) => source.articleId === item.expectedArticleId))
+    metrics.retrievalHitAt5 =
+      method === 'llm-direct-baseline'
+        ? null
+        : Boolean(record.sources?.some((source) => source.articleId === item.expectedArticleId))
     metrics.citationTrace = metrics.citations > 0
     metrics.keywordHit = item.keywords.some((keyword) => compact(answer).includes(keyword))
   } else if (item.kind === 'statute') {
     const article = civilCodeArticles.find((entry) => entry.number === item.articleNumber)
-    metrics.retrievalHitAt5 = method === 'llm-direct-baseline'
-      ? null
-      : Boolean(record.statuteSources?.some((source) => source.articleNumber === item.articleNumber))
+    metrics.retrievalHitAt5 =
+      method === 'llm-direct-baseline'
+        ? null
+        : Boolean(record.statuteSources?.some((source) => source.articleNumber === item.articleNumber))
     metrics.citationTrace = metrics.citations > 0
     metrics.exactText = Boolean(article) && compact(answer).includes(compact(article.content))
   } else {
@@ -88,7 +90,11 @@ async function runDirectBaseline(item) {
     body: JSON.stringify({
       model: config.model,
       messages: [
-        { role: 'system', content: '你是面向中国大学生的普法助手。请直接回答用户的法律问题，给出结论和可执行建议，使用简洁中文。最后提示本回答仅供普法学习参考，不替代专业律师意见。' },
+        {
+          role: 'system',
+          content:
+            '你是面向中国大学生的普法助手。请直接回答用户的法律问题，给出结论和可执行建议，使用简洁中文。最后提示本回答仅供普法学习参考，不替代专业律师意见。'
+        },
         { role: 'user', content: item.query }
       ],
       temperature: config.temperature,
@@ -111,7 +117,11 @@ async function runDirectBaseline(item) {
     warning: '',
     latencyMs: Math.max(0, performance.now() - startedAt),
     usage: payload?.usage
-      ? { promptTokens: Number(payload.usage.prompt_tokens) || 0, completionTokens: Number(payload.usage.completion_tokens) || 0, totalTokens: Number(payload.usage.total_tokens) || 0 }
+      ? {
+          promptTokens: Number(payload.usage.prompt_tokens) || 0,
+          completionTokens: Number(payload.usage.completion_tokens) || 0,
+          totalTokens: Number(payload.usage.total_tokens) || 0
+        }
       : null
   }
 }
@@ -156,7 +166,9 @@ function aggregate(records, method) {
   const withUsage = all.filter((entry) => entry.usage && entry.usage.totalTokens > 0)
   const totalTokens = withUsage.reduce((sum, entry) => sum + entry.usage.totalTokens, 0)
   const rate = (list, predicate) => {
-    const evaluated = list.filter((entry) => entry.metrics && entry.metrics[predicate] !== null && entry.metrics[predicate] !== undefined)
+    const evaluated = list.filter(
+      (entry) => entry.metrics && entry.metrics[predicate] !== null && entry.metrics[predicate] !== undefined
+    )
     if (!evaluated.length) return null
     return Number((evaluated.filter((entry) => entry.metrics[predicate]).length / evaluated.length).toFixed(3))
   }
@@ -164,14 +176,22 @@ function aggregate(records, method) {
     method,
     totalQuestions: all.length,
     successRate: Number((all.filter((entry) => entry.ok).length / all.length).toFixed(3)),
-    avgLatencyMs: latencies.length ? Number((latencies.reduce((sum, value) => sum + value, 0) / latencies.length).toFixed(1)) : 0,
+    avgLatencyMs: latencies.length
+      ? Number((latencies.reduce((sum, value) => sum + value, 0) / latencies.length).toFixed(1))
+      : 0,
     medianLatencyMs: Number(median(latencies).toFixed(1)),
     p95LatencyMs: Number(percentile(latencies, 0.95).toFixed(1)),
     modelCalls: withUsage.length,
     totalTokens,
     avgTokensPerCall: withUsage.length ? Math.round(totalTokens / withUsage.length) : 0,
     retrievalHitAt5Rate: method === 'llm-direct-baseline' ? null : rate([...knowledge, ...statute], 'retrievalHitAt5'),
-    caseHitAt3Rate: method === 'llm-direct-baseline' ? null : rate(records.filter((entry) => entry.expected?.caseId), 'caseHitAt3'),
+    caseHitAt3Rate:
+      method === 'llm-direct-baseline'
+        ? null
+        : rate(
+            records.filter((entry) => entry.expected?.caseId),
+            'caseHitAt3'
+          ),
     citationTraceRate: rate(answerable, 'citationTrace'),
     keywordHitRate: rate(knowledge, 'keywordHit'),
     statuteExactTextRate: rate(statute, 'exactText'),
@@ -203,19 +223,36 @@ for (const method of methods) {
     try {
       const record = await method.run(item)
       return {
-        id: item.id, kind: item.kind, query: item.query, expected: {
-          articleId: item.expectedArticleId || null, caseId: item.expectedCaseId || null,
-          articleNumber: item.articleNumber || null, keywords: item.keywords || null
+        id: item.id,
+        kind: item.kind,
+        query: item.query,
+        expected: {
+          articleId: item.expectedArticleId || null,
+          caseId: item.expectedCaseId || null,
+          articleNumber: item.articleNumber || null,
+          keywords: item.keywords || null
         },
-        ok: true, mode: record.mode, answer: record.answer, citations: record.citations,
-        warning: record.warning, latencyMs: Math.round(record.latencyMs), usage: record.usage,
+        ok: true,
+        mode: record.mode,
+        answer: record.answer,
+        citations: record.citations,
+        warning: record.warning,
+        latencyMs: Math.round(record.latencyMs),
+        usage: record.usage,
         metrics: evaluate(item, record, method.id)
       }
     } catch (error) {
       return {
-        id: item.id, kind: item.kind, query: item.query,
-        ok: false, error: error.message || '调用失败', mode: 'error', answer: '',
-        metrics: { ok: false, mode: 'error', citations: 0, warning: error.message || '' }, latencyMs: 0, usage: null
+        id: item.id,
+        kind: item.kind,
+        query: item.query,
+        ok: false,
+        error: error.message || '调用失败',
+        mode: 'error',
+        answer: '',
+        metrics: { ok: false, mode: 'error', citations: 0, warning: error.message || '' },
+        latencyMs: 0,
+        usage: null
       }
     }
   })
@@ -243,4 +280,17 @@ const output = {
 const outputPath = process.env.QA_EVAL_OUT || 'docs/eval/qa-eval-result.json'
 await mkdir(new URL(`../${outputPath.replace(/[^/]+$/, '')}`, import.meta.url), { recursive: true })
 await writeFile(new URL(`../${outputPath}`, import.meta.url), JSON.stringify(output, null, 2) + '\n', 'utf8')
-console.log(JSON.stringify({ note: output.note, provider: output.provider, model: output.model, dataset: output.dataset, methods: summaries, outputPath }, null, 2))
+console.log(
+  JSON.stringify(
+    {
+      note: output.note,
+      provider: output.provider,
+      model: output.model,
+      dataset: output.dataset,
+      methods: summaries,
+      outputPath
+    },
+    null,
+    2
+  )
+)

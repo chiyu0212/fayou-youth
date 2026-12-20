@@ -28,7 +28,10 @@ function sanitizeRecord(record) {
   const query = cleanText(record?.query, 2000)
   const mode = Object.hasOwn(MODE_LABELS, record?.generationMode) ? record.generationMode : 'local-extractive'
   const sources = Array.isArray(record?.sources)
-    ? record.sources.slice(0, MAX_SOURCES).map(sanitizeSource).filter((item) => item.title)
+    ? record.sources
+        .slice(0, MAX_SOURCES)
+        .map(sanitizeSource)
+        .filter((item) => item.title)
     : []
   const citations = Array.isArray(record?.citations)
     ? [...new Set(record.citations.map((item) => cleanText(item, 200)).filter(Boolean))].slice(0, 20)

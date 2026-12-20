@@ -23,6 +23,9 @@ assert.equal(article20.chapter, '第二章 自然人')
 assert.equal(article20.content, HOT_ARTICLE_20, '第二十条文本需与官方页面一致')
 
 assert.match(civilCodeArticles[1259].content, /本法自2021年1月1日起施行/)
-assert.ok(civilCodeArticles.some((article) => article.subpart.includes('分编')), '分编信息应保留')
+assert.ok(
+  civilCodeArticles.some((article) => article.subpart.includes('分编')),
+  '分编信息应保留'
+)
 
 console.log(`民法典 ${civilCodeArticles.length} 条及来源元数据检查通过`)

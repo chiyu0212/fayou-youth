@@ -29,13 +29,26 @@ function formatDateTime(date) {
 // 把一次问答整理为可保存的本机咨询记录（来源只存标题与出处，不存模型原文之外的隐藏信息）。
 function buildConsultationRecord(result, query) {
   const sources = [
-    ...(result.statuteSources || []).map((item) => ({ type: 'statute', title: item.label || '', meta: [item.source?.publisher, item.source?.publishDate].filter(Boolean).join(' · ') })),
-    ...(result.sources || []).map((item) => ({ type: 'knowledge', title: item.title || '', meta: item.category || '' })),
-    ...(result.caseSources || []).map((item) => ({ type: 'case', title: item.title || '', meta: [item.source?.publisher, item.source?.date].filter(Boolean).join(' · ') }))
+    ...(result.statuteSources || []).map((item) => ({
+      type: 'statute',
+      title: item.label || '',
+      meta: [item.source?.publisher, item.source?.publishDate].filter(Boolean).join(' · ')
+    })),
+    ...(result.sources || []).map((item) => ({
+      type: 'knowledge',
+      title: item.title || '',
+      meta: item.category || ''
+    })),
+    ...(result.caseSources || []).map((item) => ({
+      type: 'case',
+      title: item.title || '',
+      meta: [item.source?.publisher, item.source?.date].filter(Boolean).join(' · ')
+    }))
   ]
-  const category = result.sources?.[0]?.category
-    || result.caseSources?.[0]?.category
-    || (result.statuteSources?.length ? '法律条文咨询' : '综合法律咨询')
+  const category =
+    result.sources?.[0]?.category ||
+    result.caseSources?.[0]?.category ||
+    (result.statuteSources?.length ? '法律条文咨询' : '综合法律咨询')
   return {
     id: `ZX${Date.now().toString(36).toUpperCase()}`,
     title: query.replace(/\s+/g, ' ').slice(0, 28),
@@ -58,7 +71,11 @@ function initialSteps() {
   return [
     { title: '理解咨询问题', detail: '等待用户输入问题', status: 'pending' },
     { title: '提取问题要素', detail: '尚未提取时间、金额、主体等要素', status: 'pending' },
-    { title: '检索本地知识库', detail: `准备检索 ${localStats.articleCount} 篇文章 / ${localStats.chunkCount} 个切片`, status: 'pending' },
+    {
+      title: '检索本地知识库',
+      detail: `准备检索 ${localStats.articleCount} 篇文章 / ${localStats.chunkCount} 个切片`,
+      status: 'pending'
+    },
     { title: '拼接 RAG 上下文', detail: '等待召回结果', status: 'pending' },
     { title: '生成并回传来源', detail: '等待生成结果', status: 'pending' }
   ]
@@ -66,14 +83,6 @@ function initialSteps() {
 
 function isLlmMode(mode) {
   return ['llm-rag', 'llm-direct', 'llm-tool'].includes(mode)
-}
-
-function modeSummary(mode) {
-  if (mode === 'llm-rag') return 'LLM RAG'
-  if (mode === 'llm-direct') return 'LLM 直答（无本地来源）'
-  if (mode === 'llm-tool') return 'LLM + 本地工具调用'
-  if (mode === 'local-guidance') return '本地规则提示（未调用模型）'
-  return '离线检索摘录'
 }
 
 export function useLegalAgent() {
@@ -118,7 +127,8 @@ export function useLegalAgent() {
       id: 1,
       role: 'assistant',
       time: nowTime(),
-      content: '你好，我是法小佑。请描述你遇到的法律问题。我会先从本地 18 篇普法文章中检索相关片段，再把片段与问题一起交给已配置的大模型；如果未配置模型，页面会明确标记为“离线检索摘录”。',
+      content:
+        '你好，我是法小佑。请描述你遇到的法律问题。我会先从本地 18 篇普法文章中检索相关片段，再把片段与问题一起交给已配置的大模型；如果未配置模型，页面会明确标记为“离线检索摘录”。',
       generation: 'system'
     }
   ])
@@ -210,7 +220,10 @@ export function useLegalAgent() {
     const text = inputText.value.trim()
     if (!text || isThinking.value) return
     const history = messages.value
-      .filter((message) => ['user', 'assistant'].includes(message.role) && message.generation !== 'system' && !message.streaming)
+      .filter(
+        (message) =>
+          ['user', 'assistant'].includes(message.role) && message.generation !== 'system' && !message.streaming
+      )
       .slice(-6)
       .map((message) => ({ role: message.role, content: message.content }))
 
@@ -227,7 +240,11 @@ export function useLegalAgent() {
     steps.value = [
       { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
       { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
-      { title: '检索本地知识库', detail: `在 ${articleCount.value} 篇文章 / ${chunkCount.value} 个切片中执行 BM25 检索`, status: 'running' },
+      {
+        title: '检索本地知识库',
+        detail: `在 ${articleCount.value} 篇文章 / ${chunkCount.value} 个切片中执行 BM25 检索`,
+        status: 'running'
+      },
       { title: '拼接 RAG 上下文', detail: '等待 Top-K 召回结果', status: 'pending' },
       { title: '生成并回传来源', detail: '等待模型或本地检索返回', status: 'pending' }
     ]
@@ -306,9 +323,23 @@ export function useLegalAgent() {
                 steps.value = [
                   { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
                   { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
-                  { title: '检索本地知识库', detail: `命中法条原文 ${event.statuteSources?.length || 0} 条、知识片段 ${event.sources?.length || 0} 条、关联案例 ${event.caseSources?.length || 0} 个`, status: 'done' },
-                  { title: '拼接 RAG 上下文', detail: `构造 ${event.statuteSources?.length || 0} 条法条、${event.sources?.length || 0} 段知识来源、${event.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`, status: 'done' },
-                  { title: '生成并回传来源', detail: event.streaming ? `${apiModeLabel.value} 流式生成中，逐字显示模型返回内容` : '未调用模型，返回本地检索结果', status: 'running' }
+                  {
+                    title: '检索本地知识库',
+                    detail: `命中法条原文 ${event.statuteSources?.length || 0} 条、知识片段 ${event.sources?.length || 0} 条、关联案例 ${event.caseSources?.length || 0} 个`,
+                    status: 'done'
+                  },
+                  {
+                    title: '拼接 RAG 上下文',
+                    detail: `构造 ${event.statuteSources?.length || 0} 条法条、${event.sources?.length || 0} 段知识来源、${event.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`,
+                    status: 'done'
+                  },
+                  {
+                    title: '生成并回传来源',
+                    detail: event.streaming
+                      ? `${apiModeLabel.value} 流式生成中，逐字显示模型返回内容`
+                      : '未调用模型，返回本地检索结果',
+                    status: 'running'
+                  }
                 ]
                 if (event.streaming) {
                   const entry = assistantEntry()
@@ -373,16 +404,41 @@ export function useLegalAgent() {
     steps.value = [
       { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
       { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
-      { title: '检索本地知识库', detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`, status: 'done' },
-      { title: '拼接 RAG 上下文', detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`, status: 'done' },
-      { title: '生成并回传来源', detail: generationMode.value === 'llm-tool' ? `${result.generation.provider} / ${result.generation.model} 调用本地工具 ${result.toolCalls?.length || 0} 次后生成回答（流式接收）` : generationMode.value === 'llm-rag' ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）` : generationMode.value === 'llm-direct' ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）` : generationMode.value === 'local-guidance' ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}` : '未配置 LLM，返回本地检索摘录', status: 'done' }
+      {
+        title: '检索本地知识库',
+        detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`,
+        status: 'done'
+      },
+      {
+        title: '拼接 RAG 上下文',
+        detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`,
+        status: 'done'
+      },
+      {
+        title: '生成并回传来源',
+        detail:
+          generationMode.value === 'llm-tool'
+            ? `${result.generation.provider} / ${result.generation.model} 调用本地工具 ${result.toolCalls?.length || 0} 次后生成回答（流式接收）`
+            : generationMode.value === 'llm-rag'
+              ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）`
+              : generationMode.value === 'llm-direct'
+                ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）`
+                : generationMode.value === 'local-guidance'
+                  ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}`
+                  : '未配置 LLM，返回本地检索摘录',
+        status: 'done'
+      }
     ]
     if (isLlmMode(generationMode.value)) {
       const toolCount = result.toolCalls?.length || 0
       if (toolCount > 0 && !steps.value.some((item) => item.title === '调用本地工具')) {
         const last = steps.value.at(-1)
         if (last) steps.value.pop()
-        steps.value.push({ title: '调用本地工具', detail: (result.toolCalls || []).map((call) => `${call.label || call.name}：${call.summary}`).join('；'), status: 'done' })
+        steps.value.push({
+          title: '调用本地工具',
+          detail: (result.toolCalls || []).map((call) => `${call.label || call.name}：${call.summary}`).join('；'),
+          status: 'done'
+        })
         if (last) steps.value.push(last)
       }
     }
@@ -458,25 +514,31 @@ export function useLegalAgent() {
   }
 
   function exportConversation() {
-    const modeText = generationMode.value === 'llm-rag'
-      ? `LLM RAG（${apiModeLabel.value}）`
-      : generationMode.value === 'llm-direct'
-        ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
-        : generationMode.value === 'llm-tool'
-          ? `LLM + 本地工具调用（${apiModeLabel.value}）`
-          : generationMode.value === 'local-guidance'
-            ? '本地规则提示（未调用模型）'
-            : '离线检索摘录'
+    const modeText =
+      generationMode.value === 'llm-rag'
+        ? `LLM RAG（${apiModeLabel.value}）`
+        : generationMode.value === 'llm-direct'
+          ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
+          : generationMode.value === 'llm-tool'
+            ? `LLM + 本地工具调用（${apiModeLabel.value}）`
+            : generationMode.value === 'local-guidance'
+              ? '本地规则提示（未调用模型）'
+              : '离线检索摘录'
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
-        const mode = message.generation === 'llm'
-          ? message.generationMode === 'llm-direct' ? 'LLM 直答（无本地来源）' : message.generationMode === 'llm-tool' ? 'LLM + 本地工具调用' : 'LLM RAG'
-          : message.generationMode === 'local-guidance'
-            ? '本地规则提示（未调用模型）'
-            : message.generation === 'local'
-              ? '离线检索摘录'
-              : ''
+        const mode =
+          message.generation === 'llm'
+            ? message.generationMode === 'llm-direct'
+              ? 'LLM 直答（无本地来源）'
+              : message.generationMode === 'llm-tool'
+                ? 'LLM + 本地工具调用'
+                : 'LLM RAG'
+            : message.generationMode === 'local-guidance'
+              ? '本地规则提示（未调用模型）'
+              : message.generation === 'local'
+                ? '离线检索摘录'
+                : ''
         const friendlyMode = mode ? `（${mode}）` : ''
         const toolsText = message.toolCalls?.length
           ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`

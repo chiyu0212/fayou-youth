@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import * as echarts from 'echarts'
+import echarts from '../utils/echarts'
 import PageHeader from '../components/PageHeader.vue'
 import BaseChart from '../components/BaseChart.vue'
 import { riskAlerts, riskNews } from '../data/mock'
@@ -10,9 +10,15 @@ const trendRange = ref('近30天')
 const alertFilter = ref('全部等级')
 const newsFilter = ref('全部资讯')
 const RISK_SUBSCRIBE_KEY = 'fayou.riskSubscribe.v1'
-const subscribed = ref((() => {
-  try { return localStorage.getItem(RISK_SUBSCRIBE_KEY) === '1' } catch { return false }
-})())
+const subscribed = ref(
+  (() => {
+    try {
+      return localStorage.getItem(RISK_SUBSCRIBE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })()
+)
 
 const riskTypes = [
   { name: '校园贷 / 刷单诈骗', value: 32, count: 286, color: '#ef5350' },
@@ -49,9 +55,17 @@ const trendOption = computed(() => {
     day.setDate(day.getDate() - i)
     dates.push(`${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`)
   }
-  const high = [5, 7, 6, 8, 9, 8, 11, 10, 12, 11, 13, 12, 14, 13, 12, 15, 14, 16, 15, 14, 16, 18, 17, 16, 19, 20, 18, 21, 20, 22]
-  const medium = [16, 18, 17, 20, 21, 19, 23, 24, 22, 25, 27, 26, 28, 29, 27, 31, 30, 32, 34, 33, 31, 35, 34, 36, 38, 37, 35, 39, 38, 40]
-  const low = [10, 11, 9, 12, 13, 12, 14, 13, 15, 16, 15, 17, 16, 18, 17, 19, 18, 20, 19, 18, 21, 20, 22, 21, 23, 22, 24, 23, 25, 24]
+  const high = [
+    5, 7, 6, 8, 9, 8, 11, 10, 12, 11, 13, 12, 14, 13, 12, 15, 14, 16, 15, 14, 16, 18, 17, 16, 19, 20, 18, 21, 20, 22
+  ]
+  const medium = [
+    16, 18, 17, 20, 21, 19, 23, 24, 22, 25, 27, 26, 28, 29, 27, 31, 30, 32, 34, 33, 31, 35, 34, 36, 38, 37, 35, 39, 38,
+    40
+  ]
+  const low = [
+    10, 11, 9, 12, 13, 12, 14, 13, 15, 16, 15, 17, 16, 18, 17, 19, 18, 20, 19, 18, 21, 20, 22, 21, 23, 22, 24, 23, 25,
+    24
+  ]
   return {
     animationDuration: 1000,
     tooltip: {
@@ -179,9 +193,9 @@ function handleSubscribe() {
   } catch {
     // 本地存储不可用时仅在本次页面会话保留偏好
   }
-  ElMessage.success(subscribed.value
-    ? '已在本机记录订阅偏好；当前演示版本不会发送真实消息推送'
-    : '已关闭并清除本机订阅偏好')
+  ElMessage.success(
+    subscribed.value ? '已在本机记录订阅偏好；当前演示版本不会发送真实消息推送' : '已关闭并清除本机订阅偏好'
+  )
 }
 
 function actionAlert(alert) {
@@ -220,12 +234,18 @@ function actionAlert(alert) {
           <strong>本周校园法律风险指数偏高</strong>
           <span>HIGH RISK ALERT</span>
         </div>
-        <p>刷单诈骗与虚假兼职类预警较上周上升 42%，已触发校园安全联动提醒。请重点提醒同学：不垫资、不刷单、不出借支付账户。</p>
+        <p>
+          刷单诈骗与虚假兼职类预警较上周上升
+          42%，已触发校园安全联动提醒。请重点提醒同学：不垫资、不刷单、不出借支付账户。
+        </p>
       </div>
       <div class="risk-banner__stats">
         <div><strong>72</strong><span>本周预警</span></div>
         <div><strong>16</strong><span>高风险事件</span></div>
-        <div><strong>86<small>%</small></strong><span>处置完成率</span></div>
+        <div>
+          <strong>86<small>%</small></strong
+          ><span>处置完成率</span>
+        </div>
       </div>
       <button type="button" class="risk-banner__btn" @click="ElMessage.info('当前为固定示例数据，未接入研判简报生成')">
         查看风险研判 <el-icon><Right /></el-icon>
@@ -234,24 +254,56 @@ function actionAlert(alert) {
 
     <section class="risk-stat-grid">
       <div class="risk-stat-card">
-        <div class="risk-stat-card__head"><span>风险预警总量</span><i class="green"><el-icon><Bell /></el-icon></i></div>
+        <div class="risk-stat-card__head">
+          <span>风险预警总量</span
+          ><i class="green"
+            ><el-icon><Bell /></el-icon
+          ></i>
+        </div>
         <strong>72<small>条</small></strong>
-        <div class="risk-stat-card__foot"><span>较上周</span><em class="up">↑ 18.2%</em><div class="spark green"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="risk-stat-card__foot">
+          <span>较上周</span><em class="up">↑ 18.2%</em>
+          <div class="spark green"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
       <div class="risk-stat-card">
-        <div class="risk-stat-card__head"><span>高风险预警</span><i class="red"><el-icon><WarningFilled /></el-icon></i></div>
+        <div class="risk-stat-card__head">
+          <span>高风险预警</span
+          ><i class="red"
+            ><el-icon><WarningFilled /></el-icon
+          ></i>
+        </div>
         <strong>16<small>条</small></strong>
-        <div class="risk-stat-card__foot"><span>占比 22.2%</span><em class="up red">↑ 42%</em><div class="spark red"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="risk-stat-card__foot">
+          <span>占比 22.2%</span><em class="up red">↑ 42%</em>
+          <div class="spark red"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
       <div class="risk-stat-card">
-        <div class="risk-stat-card__head"><span>覆盖学生人数</span><i class="blue"><el-icon><UserFilled /></el-icon></i></div>
+        <div class="risk-stat-card__head">
+          <span>覆盖学生人数</span
+          ><i class="blue"
+            ><el-icon><UserFilled /></el-icon
+          ></i>
+        </div>
         <strong>3,286<small>人</small></strong>
-        <div class="risk-stat-card__foot"><span>本学期累计</span><em class="up">↑ 12.4%</em><div class="spark blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="risk-stat-card__foot">
+          <span>本学期累计</span><em class="up">↑ 12.4%</em>
+          <div class="spark blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
       <div class="risk-stat-card">
-        <div class="risk-stat-card__head"><span>风险处置率</span><i class="orange"><el-icon><CircleCheck /></el-icon></i></div>
+        <div class="risk-stat-card__head">
+          <span>风险处置率</span
+          ><i class="orange"
+            ><el-icon><CircleCheck /></el-icon
+          ></i>
+        </div>
         <strong>86<small>%</small></strong>
-        <div class="risk-stat-card__foot"><span>较上月</span><em class="up">↑ 5.6%</em><div class="spark orange"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="risk-stat-card__foot">
+          <span>较上月</span><em class="up">↑ 5.6%</em>
+          <div class="spark orange"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
     </section>
 
@@ -278,7 +330,9 @@ function actionAlert(alert) {
       <div class="alert-grid">
         <article v-for="alert in filteredAlerts" :key="alert.id" class="alert-card" :class="alert.level">
           <div class="alert-card__top">
-            <div class="alert-card__icon"><el-icon><component :is="alert.icon" /></el-icon></div>
+            <div class="alert-card__icon">
+              <el-icon><component :is="alert.icon" /></el-icon>
+            </div>
             <div class="alert-card__meta">
               <span class="level-badge"><i></i>{{ alert.levelText }}</span>
               <span>{{ alert.category }}</span>
@@ -288,12 +342,20 @@ function actionAlert(alert) {
           <h4>{{ alert.title }}</h4>
           <p>{{ alert.summary }}</p>
           <div class="alert-card__stats">
-            <div><span>相关咨询</span><strong>{{ alert.cases }}<small>起</small></strong></div>
-            <div><span>周环比</span><strong class="trend">{{ alert.trend }}</strong></div>
+            <div>
+              <span>相关咨询</span><strong>{{ alert.cases }}<small>起</small></strong>
+            </div>
+            <div>
+              <span>周环比</span><strong class="trend">{{ alert.trend }}</strong>
+            </div>
           </div>
           <div class="alert-card__footer">
-            <span><el-icon><Location /></el-icon> 重点影响：大学城及周边校区</span>
-            <button type="button" @click="actionAlert(alert)">{{ alert.action }} <el-icon><Right /></el-icon></button>
+            <span
+              ><el-icon><Location /></el-icon> 重点影响：大学城及周边校区</span
+            >
+            <button type="button" @click="actionAlert(alert)">
+              {{ alert.action }} <el-icon><Right /></el-icon>
+            </button>
           </div>
         </article>
       </div>
@@ -321,19 +383,50 @@ function actionAlert(alert) {
         <div class="panel-body chart-body">
           <BaseChart :option="trendOption" height="300px" />
           <div class="trend-notes">
-            <div class="trend-note red"><span><el-icon><Top /></el-icon></span><div><strong>诈骗类风险持续上升</strong><small>近 7 天新增高风险预警 14 起，建议加强反诈提醒。</small></div></div>
-            <div class="trend-note orange"><span><el-icon><DataLine /></el-icon></span><div><strong>租房风险进入季节性高峰</strong><small>毕业季与实习租房需求叠加，合同审查咨询增长 16%。</small></div></div>
+            <div class="trend-note red">
+              <span
+                ><el-icon><Top /></el-icon
+              ></span>
+              <div>
+                <strong>诈骗类风险持续上升</strong><small>近 7 天新增高风险预警 14 起，建议加强反诈提醒。</small>
+              </div>
+            </div>
+            <div class="trend-note orange">
+              <span
+                ><el-icon><DataLine /></el-icon
+              ></span>
+              <div>
+                <strong>租房风险进入季节性高峰</strong><small>毕业季与实习租房需求叠加，合同审查咨询增长 16%。</small>
+              </div>
+            </div>
           </div>
           <div class="trend-source-row">
             <div><span class="source-dot green"></span><strong>63%</strong><small>咨询数据触发</small></div>
             <div><span class="source-dot blue"></span><strong>24%</strong><small>合同审查识别</small></div>
             <div><span class="source-dot orange"></span><strong>13%</strong><small>人工上报研判</small></div>
-            <p><el-icon><CircleCheck /></el-icon> 风险信号已完成交叉核验</p>
+            <p>
+              <el-icon><CircleCheck /></el-icon> 风险信号已完成交叉核验
+            </p>
           </div>
           <div class="risk-pattern-row">
-            <div><span><el-icon><Timer /></el-icon></span><p><strong>20:00 - 23:00</strong><small>咨询高发时段</small></p></div>
-            <div><span><el-icon><Calendar /></el-icon></span><p><strong>周六 / 周日</strong><small>兼职类预警峰值</small></p></div>
-            <div><span><el-icon><School /></el-icon></span><p><strong>宿舍场景 46%</strong><small>风险的主要发生场景</small></p></div>
+            <div>
+              <span
+                ><el-icon><Timer /></el-icon
+              ></span>
+              <p><strong>20:00 - 23:00</strong><small>咨询高发时段</small></p>
+            </div>
+            <div>
+              <span
+                ><el-icon><Calendar /></el-icon
+              ></span>
+              <p><strong>周六 / 周日</strong><small>兼职类预警峰值</small></p>
+            </div>
+            <div>
+              <span
+                ><el-icon><School /></el-icon
+              ></span>
+              <p><strong>宿舍场景 46%</strong><small>风险的主要发生场景</small></p>
+            </div>
           </div>
         </div>
       </section>
@@ -358,14 +451,18 @@ function actionAlert(alert) {
           <article v-for="(news, index) in filteredNews" :key="news.id" class="news-item">
             <span class="news-index">0{{ index + 1 }}</span>
             <div>
-              <div class="news-meta"><span class="tag green">{{ news.tag }}</span><span>{{ news.time }}</span></div>
+              <div class="news-meta">
+                <span class="tag green">{{ news.tag }}</span><span>{{ news.time }}</span>
+              </div>
               <h4>{{ news.title }}</h4>
               <p>{{ news.summary }}</p>
               <small>{{ news.source }}</small>
             </div>
           </article>
         </div>
-        <button class="news-more" type="button">查看全部法律资讯 <el-icon><Right /></el-icon></button>
+        <button class="news-more" type="button">
+          查看全部法律资讯 <el-icon><Right /></el-icon>
+        </button>
       </section>
     </div>
 
@@ -388,14 +485,22 @@ function actionAlert(alert) {
           <div class="compare-side">
             <div class="compare-side__title"><strong>本校 vs 高校均值</strong><span>风险发生率</span></div>
             <div v-for="row in compareRows" :key="row.label" class="compare-row">
-              <div><span>{{ row.label }}</span><em :class="row.tone">{{ row.school > row.benchmark ? '高于均值' : '低于均值' }}</em></div>
+              <div>
+                <span>{{ row.label }}</span><em :class="row.tone">{{
+                  row.school > row.benchmark ? '高于均值' : '低于均值'
+                }}</em>
+              </div>
               <div class="compare-bars">
-                <span class="school" :style="{ width: `${row.school * 2}%` }"><i>{{ row.school }}%</i></span>
+                <span class="school" :style="{ width: `${row.school * 2}%` }"
+                  ><i>{{ row.school }}%</i></span
+                >
                 <span class="benchmark" :style="{ width: `${row.benchmark * 2}%` }"></span>
               </div>
               <small>高校均值 {{ row.benchmark }}%</small>
             </div>
-            <div class="compare-legend"><span><i class="school"></i>本校</span><span><i class="benchmark"></i>高校均值</span></div>
+            <div class="compare-legend">
+              <span><i class="school"></i>本校</span><span><i class="benchmark"></i>高校均值</span>
+            </div>
           </div>
         </div>
       </section>
@@ -414,17 +519,29 @@ function actionAlert(alert) {
         <div class="action-list">
           <div class="action-item">
             <span class="action-num red">01</span>
-            <div><strong>开展“反诈晚自习”专题宣讲</strong><p>覆盖大一、大二共 1,280 名学生，重点讲解刷单和虚假兼职。</p><span>建议完成：10 月 29 日</span></div>
+            <div>
+              <strong>开展“反诈晚自习”专题宣讲</strong>
+              <p>覆盖大一、大二共 1,280 名学生，重点讲解刷单和虚假兼职。</p>
+              <span>建议完成：10 月 29 日</span>
+            </div>
             <span class="action-status orange">进行中</span>
           </div>
           <div class="action-item">
             <span class="action-num orange">02</span>
-            <div><strong>推送租房合同审查提醒</strong><p>面向校外住宿学生，推送合同风险清单与免费审查入口。</p><span>建议完成：10 月 30 日</span></div>
+            <div>
+              <strong>推送租房合同审查提醒</strong>
+              <p>面向校外住宿学生，推送合同风险清单与免费审查入口。</p>
+              <span>建议完成：10 月 30 日</span>
+            </div>
             <span class="action-status blue">待启动</span>
           </div>
           <div class="action-item">
             <span class="action-num blue">03</span>
-            <div><strong>更新公众号配图授权规范</strong><p>发布素材使用与版权授权操作指引，降低网络侵权风险。</p><span>建议完成：11 月 2 日</span></div>
+            <div>
+              <strong>更新公众号配图授权规范</strong>
+              <p>发布素材使用与版权授权操作指引，降低网络侵权风险。</p>
+              <span>建议完成：11 月 2 日</span>
+            </div>
             <span class="action-status green">已发布</span>
           </div>
         </div>
@@ -462,7 +579,7 @@ function actionAlert(alert) {
   inset: 0;
   content: '';
   opacity: 0.08;
-  background-image: linear-gradient(110deg, transparent 45%, rgba(255,255,255,.4) 46%, transparent 47%);
+  background-image: linear-gradient(110deg, transparent 45%, rgba(255, 255, 255, 0.4) 46%, transparent 47%);
   background-size: 22px 22px;
 }
 
@@ -489,8 +606,14 @@ function actionAlert(alert) {
 }
 
 @keyframes radar {
-  0% { transform: scale(0.85); opacity: 0.8; }
-  100% { transform: scale(1.2); opacity: 0; }
+  0% {
+    transform: scale(0.85);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
 }
 
 .risk-banner__copy {
@@ -607,10 +730,22 @@ function actionAlert(alert) {
   border-radius: 7px;
 }
 
-.risk-stat-card__head i.green { color: var(--primary); background: var(--primary-soft); }
-.risk-stat-card__head i.red { color: var(--red); background: var(--red-soft); }
-.risk-stat-card__head i.blue { color: var(--blue); background: var(--blue-soft); }
-.risk-stat-card__head i.orange { color: var(--orange); background: var(--orange-soft); }
+.risk-stat-card__head i.green {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.risk-stat-card__head i.red {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.risk-stat-card__head i.blue {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.risk-stat-card__head i.orange {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
 
 .risk-stat-card > strong {
   display: block;
@@ -670,16 +805,36 @@ function actionAlert(alert) {
   opacity: 0.7;
 }
 
-.spark i:nth-child(1) { height: 4px; }
-.spark i:nth-child(2) { height: 6px; }
-.spark i:nth-child(3) { height: 5px; }
-.spark i:nth-child(4) { height: 9px; }
-.spark i:nth-child(5) { height: 8px; }
-.spark i:nth-child(6) { height: 11px; }
-.spark i:nth-child(7) { height: 13px; }
-.spark.red i { background: var(--red); }
-.spark.blue i { background: var(--blue); }
-.spark.orange i { background: var(--orange); }
+.spark i:nth-child(1) {
+  height: 4px;
+}
+.spark i:nth-child(2) {
+  height: 6px;
+}
+.spark i:nth-child(3) {
+  height: 5px;
+}
+.spark i:nth-child(4) {
+  height: 9px;
+}
+.spark i:nth-child(5) {
+  height: 8px;
+}
+.spark i:nth-child(6) {
+  height: 11px;
+}
+.spark i:nth-child(7) {
+  height: 13px;
+}
+.spark.red i {
+  background: var(--red);
+}
+.spark.blue i {
+  background: var(--blue);
+}
+.spark.orange i {
+  background: var(--orange);
+}
 
 .alert-section {
   margin-bottom: 14px;
@@ -742,9 +897,17 @@ function actionAlert(alert) {
   box-shadow: 0 4px 14px rgba(21, 49, 36, 0.035);
 }
 
-.alert-card.high { border-top-color: var(--red); background: linear-gradient(180deg, #fff 0%, #fffaf9 100%); }
-.alert-card.medium { border-top-color: var(--orange); background: linear-gradient(180deg, #fff 0%, #fffdf7 100%); }
-.alert-card.low { border-top-color: var(--primary); }
+.alert-card.high {
+  border-top-color: var(--red);
+  background: linear-gradient(180deg, #fff 0%, #fffaf9 100%);
+}
+.alert-card.medium {
+  border-top-color: var(--orange);
+  background: linear-gradient(180deg, #fff 0%, #fffdf7 100%);
+}
+.alert-card.low {
+  border-top-color: var(--primary);
+}
 
 .alert-card__top {
   display: flex;
@@ -763,8 +926,14 @@ function actionAlert(alert) {
   border-radius: 7px;
 }
 
-.alert-card.high .alert-card__icon { color: var(--red); background: var(--red-soft); }
-.alert-card.medium .alert-card__icon { color: var(--orange); background: var(--orange-soft); }
+.alert-card.high .alert-card__icon {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.alert-card.medium .alert-card__icon {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
 
 .alert-card__meta {
   display: flex;
@@ -781,8 +950,12 @@ function actionAlert(alert) {
   font-weight: 600;
 }
 
-.alert-card.high .level-badge { color: var(--red); }
-.alert-card.medium .level-badge { color: #c88708; }
+.alert-card.high .level-badge {
+  color: var(--red);
+}
+.alert-card.medium .level-badge {
+  color: #c88708;
+}
 
 .level-badge i {
   width: 5px;
@@ -886,8 +1059,12 @@ function actionAlert(alert) {
   cursor: pointer;
 }
 
-.alert-card.high .alert-card__footer button { color: var(--red); }
-.alert-card.medium .alert-card__footer button { color: #c88708; }
+.alert-card.high .alert-card__footer button {
+  color: var(--red);
+}
+.alert-card.medium .alert-card__footer button {
+  color: #c88708;
+}
 
 .risk-chart-row {
   display: grid;
@@ -958,8 +1135,14 @@ function actionAlert(alert) {
   border-radius: 5px;
 }
 
-.trend-note.red > span { color: var(--red); background: var(--red-soft); }
-.trend-note.orange > span { color: var(--orange); background: var(--orange-soft); }
+.trend-note.red > span {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.trend-note.orange > span {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
 
 .trend-note > div {
   display: flex;
@@ -1003,9 +1186,15 @@ function actionAlert(alert) {
   border-radius: 50%;
 }
 
-.source-dot.green { background: var(--primary); }
-.source-dot.blue { background: var(--blue); }
-.source-dot.orange { background: var(--orange); }
+.source-dot.green {
+  background: var(--primary);
+}
+.source-dot.blue {
+  background: var(--blue);
+}
+.source-dot.orange {
+  background: var(--orange);
+}
 
 .trend-source-row strong {
   color: #465b4e;
@@ -1233,9 +1422,15 @@ function actionAlert(alert) {
   font-style: normal;
 }
 
-.compare-row em.red { color: var(--red); }
-.compare-row em.orange { color: #c88608; }
-.compare-row em.green { color: var(--primary); }
+.compare-row em.red {
+  color: var(--red);
+}
+.compare-row em.orange {
+  color: #c88608;
+}
+.compare-row em.green {
+  color: var(--primary);
+}
 
 .compare-bars {
   position: relative;
@@ -1298,8 +1493,12 @@ function actionAlert(alert) {
   border-radius: 2px;
 }
 
-.compare-legend i.school { background: var(--primary); }
-.compare-legend i.benchmark { background: #d6e1da; }
+.compare-legend i.school {
+  background: var(--primary);
+}
+.compare-legend i.benchmark {
+  background: #d6e1da;
+}
 
 .action-list {
   padding: 6px 16px 8px;
@@ -1325,9 +1524,15 @@ function actionAlert(alert) {
   font-weight: 700;
 }
 
-.action-num.red { color: #ed817b; }
-.action-num.orange { color: #f0bf67; }
-.action-num.blue { color: #82a7e4; }
+.action-num.red {
+  color: #ed817b;
+}
+.action-num.orange {
+  color: #f0bf67;
+}
+.action-num.blue {
+  color: #82a7e4;
+}
 
 .action-item > div {
   flex: 1;
@@ -1360,9 +1565,18 @@ function actionAlert(alert) {
   border-radius: 3px;
 }
 
-.action-status.orange { color: #c2830d; background: var(--orange-soft); }
-.action-status.blue { color: #2f6fd9; background: var(--blue-soft); }
-.action-status.green { color: #118c5e; background: var(--primary-soft); }
+.action-status.orange {
+  color: #c2830d;
+  background: var(--orange-soft);
+}
+.action-status.blue {
+  color: #2f6fd9;
+  background: var(--blue-soft);
+}
+.action-status.green {
+  color: #118c5e;
+  background: var(--primary-soft);
+}
 
 .action-more {
   display: flex;
@@ -1421,13 +1635,36 @@ function actionAlert(alert) {
   }
 }
 
-.risk-stat-card__foot, .risk-banner__stats, .risk-banner__title, .alert-card__footer, .alert-card__meta, .alert-card__stats,
-.trend-head-actions, .trend-summary, .news-meta, .compare-legend, .section-heading { flex-wrap: wrap; row-gap: 6px; }
+.risk-stat-card__foot,
+.risk-banner__stats,
+.risk-banner__title,
+.alert-card__footer,
+.alert-card__meta,
+.alert-card__stats,
+.trend-head-actions,
+.trend-summary,
+.news-meta,
+.compare-legend,
+.section-heading {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
 @media (max-width: 700px) {
-  .risk-pattern-row, .trend-notes { grid-template-columns: minmax(0, 1fr); }
-  .risk-banner__copy { flex-basis: 100%; }
-  .trend-source-row { gap: 8px 14px; }
-  .trend-source-row p { margin-left: 0; }
-  .news-item h4 { white-space: normal; }
+  .risk-pattern-row,
+  .trend-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .risk-banner__copy {
+    flex-basis: 100%;
+  }
+  .trend-source-row {
+    gap: 8px 14px;
+  }
+  .trend-source-row p {
+    margin-left: 0;
+  }
+  .news-item h4 {
+    white-space: normal;
+  }
 }
 </style>

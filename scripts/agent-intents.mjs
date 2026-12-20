@@ -34,11 +34,13 @@ cases.push(await ask('App过度收集我的个人信息怎么办？'))
 cases.push(await ask('合同'))
 
 for (const item of cases) {
-  console.log(JSON.stringify({
-    question: item.question,
-    replyStart: item.reply.slice(0, 80),
-    firstSource: item.sources[0]?.slice(0, 80)
-  }))
+  console.log(
+    JSON.stringify({
+      question: item.question,
+      replyStart: item.reply.slice(0, 80),
+      firstSource: item.sources[0]?.slice(0, 80)
+    })
+  )
 }
 
 await page.screenshot({ path: '.screenshots/agent-intents.png', fullPage: true })

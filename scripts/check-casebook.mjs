@@ -5,14 +5,18 @@ import { legalCases, sourceCount, matchesCase } from '../src/data/casebook.js'
 const publications = Object.values(sources)
 assert.equal(sourceCount, publications.length, '有重复或未引用的原文')
 for (const key of ['id', 'title', 'story']) {
-  assert.equal(new Set(legalCases.map(item => item[key])).size, legalCases.length, `案例字段重复 ${key}`)
+  assert.equal(new Set(legalCases.map((item) => item[key])).size, legalCases.length, `案例字段重复 ${key}`)
 }
-assert.equal(new Set(legalCases.map(item => item.lesson.question)).size, legalCases.length, '课堂问题重复')
-assert.equal(new Set(legalCases.map(item => `${item.source.url}#${item.locator}`)).size, legalCases.length, '原文定位重复')
+assert.equal(new Set(legalCases.map((item) => item.lesson.question)).size, legalCases.length, '课堂问题重复')
+assert.equal(
+  new Set(legalCases.map((item) => `${item.source.url}#${item.locator}`)).size,
+  legalCases.length,
+  '原文定位重复'
+)
 for (const item of legalCases) {
   assert.ok(publications.includes(item.source))
   assert.ok(Number.isInteger(item.id) && item.id > 0)
-  assert.ok(item.tags.length && item.tags.every(tag => matchesCase(item, tag)))
+  assert.ok(item.tags.length && item.tags.every((tag) => matchesCase(item, tag)))
   assert.ok(matchesCase(item, item.source.publisher))
   for (const field of ['kind', 'locator', 'category', 'story', 'result', 'insight', 'title']) {
     assert.ok(item[field]?.trim(), `案例 ${item.id} 缺少 ${field}`)
@@ -36,7 +40,7 @@ async function checkPublication(source) {
   const text = (await response.text()).replace(/<[^>]*>|&\w+;|\s/g, '')
   assert.ok(text.includes(source.title.replace(/\s/g, '')), '网页标题不匹配')
   assert.ok(text.replace(/[年月]/g, '-').includes(source.date), '未找到发布日期')
-  for (const item of legalCases.filter(item => item.source === source && item.docket)) {
+  for (const item of legalCases.filter((item) => item.source === source && item.docket)) {
     assert.ok(text.includes(item.docket), `未找到案号 ${item.docket}`)
   }
 }

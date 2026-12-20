@@ -5,7 +5,7 @@ import PageHeader from '../components/PageHeader.vue'
 import { knowledgeArticles, knowledgeCategoryCounts } from '../data/mock'
 
 const categories = ['全部', ...Object.keys(knowledgeCategoryCounts)]
-const tagCount = new Set(knowledgeArticles.flatMap(article => article.tags)).size
+const tagCount = new Set(knowledgeArticles.flatMap((article) => article.tags)).size
 const categoryIcons = {
   民法典: 'Notebook',
   劳动法: 'Suitcase',
@@ -54,10 +54,9 @@ const filteredArticles = computed(() => {
   const keyword = searchKeyword.value.trim().toLowerCase()
   let result = knowledgeArticles.filter((article) => {
     const matchCategory = category.value === '全部' || article.category === category.value
-    const matchKeyword = !keyword || [article.title, article.summary, article.law, ...article.tags]
-      .join(' ')
-      .toLowerCase()
-      .includes(keyword)
+    const matchKeyword =
+      !keyword ||
+      [article.title, article.summary, article.law, ...article.tags].join(' ').toLowerCase().includes(keyword)
     return matchCategory && matchKeyword
   })
   if (sortBy.value === '最新发布') result = [...result].sort((a, b) => b.date.localeCompare(a.date))
@@ -116,11 +115,7 @@ function resetFilters() {
 
 <template>
   <div class="knowledge-page">
-    <PageHeader
-      title="普法知识库"
-      subtitle="按场景查找普法文章和相关法律依据，阅读量为演示数据"
-      @refresh="() => {}"
-    >
+    <PageHeader title="普法知识库" subtitle="按场景查找普法文章和相关法律依据，阅读量为演示数据" @refresh="() => {}">
       <template #extra>
         <el-button plain size="small" class="subtle-button">
           <el-icon><StarFilled /></el-icon>
@@ -131,13 +126,21 @@ function resetFilters() {
 
     <section class="knowledge-hero">
       <div class="knowledge-hero__left">
-        <div class="hero-badge"><el-icon><Reading /></el-icon> 法律知识中心</div>
+        <div class="hero-badge">
+          <el-icon><Reading /></el-icon> 法律知识中心
+        </div>
         <h2>让每一条法律知识<br /><em>都能被青年用得上</em></h2>
         <p>从校园生活、就业兼职到网络权益，按场景查找你关心的问题。</p>
         <div class="knowledge-hero__stats">
-          <div><strong>{{ knowledgeArticles.length }}</strong><span>知识条目</span></div>
-          <div><strong>{{ categories.length - 1 }}</strong><span>法律分类</span></div>
-          <div><strong>{{ tagCount }}</strong><span>知识标签</span></div>
+          <div>
+            <strong>{{ knowledgeArticles.length }}</strong><span>知识条目</span>
+          </div>
+          <div>
+            <strong>{{ categories.length - 1 }}</strong><span>法律分类</span>
+          </div>
+          <div>
+            <strong>{{ tagCount }}</strong><span>知识标签</span>
+          </div>
         </div>
       </div>
       <div class="knowledge-hero__right" aria-hidden="true">
@@ -161,7 +164,9 @@ function resetFilters() {
         :class="{ active: category === item }"
         @click="selectCategory(item)"
       >
-        <span class="category-tile__icon"><el-icon><component :is="categoryIcons[item]" /></el-icon></span>
+        <span class="category-tile__icon"
+          ><el-icon><component :is="categoryIcons[item]" /></el-icon
+        ></span>
         <span class="category-tile__copy">
           <strong>{{ item }}</strong>
           <small>{{ knowledgeCategoryCounts[item] }} 条知识</small>
@@ -172,16 +177,18 @@ function resetFilters() {
 
     <div class="toolbar">
       <div class="toolbar__left">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索条文标题、关键词或法律依据"
-          clearable
-          style="width: 290px"
-        >
-          <template #prefix><el-icon><Search /></el-icon></template>
+        <el-input v-model="searchKeyword" placeholder="搜索条文标题、关键词或法律依据" clearable style="width: 290px">
+          <template #prefix
+            ><el-icon><Search /></el-icon
+          ></template>
         </el-input>
         <el-select v-model="category" style="width: 130px">
-          <el-option v-for="item in categories" :key="item" :label="item === '全部' ? '全部分类' : item" :value="item" />
+          <el-option
+            v-for="item in categories"
+            :key="item"
+            :label="item === '全部' ? '全部分类' : item"
+            :value="item"
+          />
         </el-select>
         <el-select v-model="sortBy" style="width: 115px">
           <el-option label="最相关" value="最相关" />
@@ -190,7 +197,9 @@ function resetFilters() {
         </el-select>
       </div>
       <div class="toolbar__right">
-        <span class="result-count">共找到 <b>{{ filteredArticles.length }}</b> 条知识</span>
+        <span class="result-count"
+          >共找到 <b>{{ filteredArticles.length }}</b> 条知识</span
+        >
         <el-button text size="small" @click="resetFilters">
           <el-icon><RefreshLeft /></el-icon> 重置
         </el-button>
@@ -199,8 +208,21 @@ function resetFilters() {
 
     <div class="filter-pills article-pills">
       <span class="pills-label">热门标签</span>
-      <button class="filter-pill" :class="{ active: category === '全部' }" type="button" @click="selectCategory('全部')">全部知识</button>
-      <button v-for="item in ['兼职维权', '租房避坑', '反诈防骗', '图片版权']" :key="item" class="filter-pill" type="button" @click="searchKeyword = item">
+      <button
+        class="filter-pill"
+        :class="{ active: category === '全部' }"
+        type="button"
+        @click="selectCategory('全部')"
+      >
+        全部知识
+      </button>
+      <button
+        v-for="item in ['兼职维权', '租房避坑', '反诈防骗', '图片版权']"
+        :key="item"
+        class="filter-pill"
+        type="button"
+        @click="searchKeyword = item"
+      >
         # {{ item }}
       </button>
     </div>
@@ -226,7 +248,7 @@ function resetFilters() {
             <el-icon><StarFilled v-if="favorites.has(article.id)" /><Star v-else /></el-icon>
           </button>
         </div>
-        <div class="article-index">0{{ ((currentPage - 1) * pageSize) + index + 1 }}</div>
+        <div class="article-index">0{{ (currentPage - 1) * pageSize + index + 1 }}</div>
         <h3>{{ article.title }}</h3>
         <p>{{ article.summary }}</p>
         <div class="content-card__tags">
@@ -237,7 +259,9 @@ function resetFilters() {
           <span>{{ article.law }}</span>
         </div>
         <div class="content-card__footer">
-          <span><el-icon><View /></el-icon> {{ article.readCount.toLocaleString() }} 阅读</span>
+          <span
+            ><el-icon><View /></el-icon> {{ article.readCount.toLocaleString() }} 阅读</span
+          >
           <span>{{ article.date }} · 点击查看全文</span>
         </div>
       </article>
@@ -250,7 +274,10 @@ function resetFilters() {
     </div>
 
     <div class="pagination-bar">
-      <span>当前显示 {{ (currentPage - 1) * pageSize + 1 }} - {{ Math.min(currentPage * pageSize, filteredArticles.length) }} 条，共 {{ filteredArticles.length }} 条</span>
+      <span
+        >当前显示 {{ (currentPage - 1) * pageSize + 1 }} -
+        {{ Math.min(currentPage * pageSize, filteredArticles.length) }} 条，共 {{ filteredArticles.length }} 条</span
+      >
       <el-pagination
         v-model:current-page="currentPage"
         :page-size="pageSize"
@@ -267,7 +294,9 @@ function resetFilters() {
           <span class="tag" :class="categoryTone[selectedArticle.category]">{{ selectedArticle.category }}</span>
           <span>{{ selectedArticle.law }}</span>
           <span>更新于 {{ selectedArticle.date }}</span>
-          <span><el-icon><View /></el-icon> {{ selectedArticle.readCount.toLocaleString() }}</span>
+          <span
+            ><el-icon><View /></el-icon> {{ selectedArticle.readCount.toLocaleString() }}</span
+          >
         </div>
         <div class="article-detail__lead">{{ selectedArticle.summary }}</div>
         <div class="article-detail__content">{{ selectedArticle.content }}</div>
@@ -307,8 +336,7 @@ function resetFilters() {
   margin-bottom: 15px;
   padding: 26px 30px;
   overflow: hidden;
-  background:
-    linear-gradient(90deg, #f1fbf6 0%, #f8fcfa 56%, #eef9f3 100%);
+  background: linear-gradient(90deg, #f1fbf6 0%, #f8fcfa 56%, #eef9f3 100%);
   border: 1px solid #dceee4;
   border-radius: 16px;
 }
@@ -436,9 +464,24 @@ function resetFilters() {
   font-style: normal;
 }
 
-.book-a { top: 32px; left: 21px; background: #277f66; transform: rotate(5deg); }
-.book-b { top: 66px; left: 4px; background: #16a36a; transform: rotate(-4deg); }
-.book-c { top: 98px; left: 30px; background: #c29c54; transform: rotate(2deg); }
+.book-a {
+  top: 32px;
+  left: 21px;
+  background: #277f66;
+  transform: rotate(5deg);
+}
+.book-b {
+  top: 66px;
+  left: 4px;
+  background: #16a36a;
+  transform: rotate(-4deg);
+}
+.book-c {
+  top: 98px;
+  left: 30px;
+  background: #c29c54;
+  transform: rotate(2deg);
+}
 
 .hero-seal {
   position: absolute;
@@ -461,12 +504,16 @@ function resetFilters() {
   right: -30px;
   width: 270px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(22,163,106,.12));
+  background: linear-gradient(90deg, transparent, rgba(22, 163, 106, 0.12));
   transform: rotate(-20deg);
 }
 
-.line-a { top: 40px; }
-.line-b { top: 134px; }
+.line-a {
+  top: 40px;
+}
+.line-b {
+  top: 134px;
+}
 
 .category-overview {
   display: grid;
@@ -561,12 +608,24 @@ function resetFilters() {
   min-height: 248px;
 }
 
-.article-card--green { --article-tone: #16a36a; }
-.article-card--blue { --article-tone: #3277f6; }
-.article-card--orange { --article-tone: #e99a16; }
-.article-card--cyan { --article-tone: #14a9b7; }
-.article-card--purple { --article-tone: #7c6ce7; }
-.article-card--red { --article-tone: #ef5350; }
+.article-card--green {
+  --article-tone: #16a36a;
+}
+.article-card--blue {
+  --article-tone: #3277f6;
+}
+.article-card--orange {
+  --article-tone: #e99a16;
+}
+.article-card--cyan {
+  --article-tone: #14a9b7;
+}
+.article-card--purple {
+  --article-tone: #7c6ce7;
+}
+.article-card--red {
+  --article-tone: #ef5350;
+}
 
 .article-card__topline {
   position: absolute;
@@ -697,12 +756,29 @@ function resetFilters() {
   }
 }
 
-.article-detail__meta, .article-detail__tags, .knowledge-hero__stats, .content-card__footer { flex-wrap: wrap; row-gap: 8px; }
-.knowledge-hero p { line-height: 1.7; }
+.article-detail__meta,
+.article-detail__tags,
+.knowledge-hero__stats,
+.content-card__footer {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.knowledge-hero p {
+  line-height: 1.7;
+}
 @media (max-width: 800px) {
-  .knowledge-hero__right, .category-tile__arrow { display: none; }
-  .category-tile__copy strong { white-space: normal; }
-  .knowledge-hero { padding: 20px; }
-  .knowledge-hero__left { width: 100%; }
+  .knowledge-hero__right,
+  .category-tile__arrow {
+    display: none;
+  }
+  .category-tile__copy strong {
+    white-space: normal;
+  }
+  .knowledge-hero {
+    padding: 20px;
+  }
+  .knowledge-hero__left {
+    width: 100%;
+  }
 }
 </style>
