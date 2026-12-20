@@ -94,7 +94,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
         <div>
           <strong>{{ chunkCount }}</strong><span>检索切片</span>
         </div>
-        <i>BM25 检索</i>
+        <i>BM25F 检索</i>
       </div>
       <div class="agent-metric">
         <span class="agent-metric__icon purple"
@@ -384,7 +384,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
             <article v-for="source in knowledgeSources" :key="source.id" class="source-card">
               <div class="source-card__top">
                 <span class="tag green">{{ source.category }}</span>
-                <span class="match-score">BM25 {{ source.score }} · #{{ source.rank }}</span>
+                <span class="match-score">BM25F 最高分 {{ source.score }} · #{{ source.rank }}</span>
               </div>
               <strong>{{ source.title }}</strong>
               <p>{{ source.excerpt }}</p>
@@ -410,7 +410,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
             <p>
               {{
                 isThinking
-                  ? `正在匹配民法典条文号，并对 ${chunkCount} 个知识切片和 36 个案例摘要执行 BM25 排序`
+                  ? `正在匹配民法典条文号，并对 ${chunkCount} 个知识切片和 36 个案例摘要执行 BM25F 排序`
                   : currentQuery
                     ? '可补充事实后重试；已配置模型时会由模型直答并标注未经本地来源核验'
                     : `发送问题后，这里将展示命中的法条原文、知识片段与案例摘要`
@@ -454,14 +454,15 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
       <div v-if="selectedSource" class="source-dialog">
         <div class="source-dialog__meta">
           <span class="tag green">{{ selectedSource.category }}</span>
-          <span>BM25 原始分 {{ selectedSource.score }} · 排名 #{{ selectedSource.rank }}</span>
+          <span>BM25F 最高分 {{ selectedSource.score }} · 融合排名 #{{ selectedSource.rank }}</span>
         </div>
         <h3>{{ selectedSource.title }}</h3>
         <p class="source-dialog__law">法律依据：{{ selectedSource.law || '未标注' }}</p>
         <div class="source-dialog__content">{{ selectedSource.content }}</div>
         <div class="source-dialog__note">
           <el-icon><InfoFilled /></el-icon>
-          该片段来自本地知识库切片 {{ selectedSource.id }}。BM25 分数表示词法匹配排序，不是概率或准确率。
+          该片段来自本地知识库切片 {{ selectedSource.id }}。BM25F 分数是各查询变体中的最高字段加权词法匹配分；
+          多子句问题按 RRF 融合各子句排名，因此排名与展示分数不一定严格单调。分数不是概率或准确率。
         </div>
       </div>
     </el-dialog>

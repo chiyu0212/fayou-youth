@@ -1,0 +1,237 @@
+[
+  {
+    "query": "老板说月底结账，结果把我微信拉黑了",
+    "kind": "paraphrase",
+    "expectedArticleIds": [1]
+  },
+  {
+    "query": "在奶茶店做暑假工，店长一直找借口不发钱",
+    "kind": "paraphrase",
+    "expectedArticleIds": [1]
+  },
+  {
+    "query": "看中一套房要交押金，签合同前得注意哪些地方",
+    "kind": "paraphrase",
+    "expectedArticleIds": [2]
+  },
+  {
+    "query": "退房时房东说墙脏了，把押金全扣了怎么办",
+    "kind": "paraphrase",
+    "expectedArticleIds": [2]
+  },
+  {
+    "query": "社团公众号推文从百度随便找了张图，会被告吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [3]
+  },
+  {
+    "query": "朋友圈转发别人的摄影作品没署名算侵权吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [3]
+  },
+  {
+    "query": "孩子在学校被同学打伤住院，家长和学校谁该赔",
+    "kind": "paraphrase",
+    "expectedArticleIds": [4]
+  },
+  {
+    "query": "宿舍里遭室友围殴受伤，学校要不要负责",
+    "kind": "paraphrase",
+    "expectedArticleIds": [4]
+  },
+  {
+    "query": "有人拉我做兼职任务，让我用收款码帮他们收钱",
+    "kind": "paraphrase",
+    "expectedArticleIds": [5]
+  },
+  {
+    "query": "在家动动手指帮人转账就能拿提成，靠谱吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [5]
+  },
+  {
+    "query": "因为考试作弊被记过，我觉得处理太重能申诉吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [6]
+  },
+  {
+    "query": "被学校留校察看觉得冤枉，该怎么走流程",
+    "kind": "paraphrase",
+    "expectedArticleIds": [6]
+  },
+  {
+    "query": "写论文时从别人文章里搬了一整段，怎么标注才不算抄袭",
+    "kind": "paraphrase",
+    "expectedArticleIds": [7]
+  },
+  {
+    "query": "毕业论文能不能直接放别人论文里的图表",
+    "kind": "paraphrase",
+    "expectedArticleIds": [7]
+  },
+  {
+    "query": "摆摊被城管罚款，我能不能当场反驳",
+    "kind": "paraphrase",
+    "expectedArticleIds": [8]
+  },
+  {
+    "query": "收到交通违法处罚单不服，可以去哪里申诉",
+    "kind": "paraphrase",
+    "expectedArticleIds": [8]
+  },
+  {
+    "query": "大四签的就业协议和实习协议是一回事吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [9]
+  },
+  {
+    "query": "公司让我签实习协议，这算不算正式上班",
+    "kind": "paraphrase",
+    "expectedArticleIds": [9]
+  },
+  {
+    "query": "学校新装的App一打开就要读取我的通讯录和位置",
+    "kind": "paraphrase",
+    "expectedArticleIds": [10]
+  },
+  {
+    "query": "填了手机号就被推销电话轰炸，怀疑信息被乱用",
+    "kind": "paraphrase",
+    "expectedArticleIds": [10]
+  },
+  {
+    "query": "从二房东手里租房，怎么确认房东知不知道",
+    "kind": "paraphrase",
+    "expectedArticleIds": [11]
+  },
+  {
+    "query": "合租的二房东要给我看什么材料才靠谱",
+    "kind": "paraphrase",
+    "expectedArticleIds": [11]
+  },
+  {
+    "query": "同学把我的脸换到搞笑视频里发群里怎么办",
+    "kind": "paraphrase",
+    "expectedArticleIds": [12]
+  },
+  {
+    "query": "被人P图恶搞发到网上，怎么保存证据",
+    "kind": "paraphrase",
+    "expectedArticleIds": [12]
+  },
+  {
+    "query": "办了张健身年卡，商家说开卡就不能退",
+    "kind": "paraphrase",
+    "expectedArticleIds": [13]
+  },
+  {
+    "query": "舞蹈班报名后说协议写了概不退款，还能要回来吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [13]
+  },
+  {
+    "query": "室友借我银行卡收一下钱，说给我两百块好处费",
+    "kind": "paraphrase",
+    "expectedArticleIds": [14]
+  },
+  {
+    "query": "把卡借给别人过账，结果被警察冻结了",
+    "kind": "paraphrase",
+    "expectedArticleIds": [14]
+  },
+  {
+    "query": "比赛作品里用了网上免费下载的图标，需要署名吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [15]
+  },
+  {
+    "query": "可以用MIT许可证的代码参加创业比赛吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [15]
+  },
+  {
+    "query": "网上买的衣服和详情页差别太大，能退吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [16]
+  },
+  {
+    "query": "商家标了特价商品不支持退换，还能七天无理由吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [16]
+  },
+  {
+    "query": "学校安排的实习在工厂被机器划伤，算不算工伤",
+    "kind": "paraphrase",
+    "expectedArticleIds": [17]
+  },
+  {
+    "query": "暑期实习送外卖摔伤了，医药费找谁报",
+    "kind": "paraphrase",
+    "expectedArticleIds": [17]
+  },
+  {
+    "query": "想查当地政府的补贴政策文件，该找谁要",
+    "kind": "paraphrase",
+    "expectedArticleIds": [18]
+  },
+  {
+    "query": "给部门寄信要求公开文件，多久要给我答复",
+    "kind": "paraphrase",
+    "expectedArticleIds": [18]
+  },
+  {
+    "query": "实习时受伤公司不认，还拖着实习补贴不发",
+    "kind": "multi",
+    "expectedArticleIds": [17, 1]
+  },
+  {
+    "query": "租房押金被房东扣了，他还在群里公开我身份证号",
+    "kind": "multi",
+    "expectedArticleIds": [2, 10]
+  },
+  {
+    "query": "在校园平台买到假货，平台还要读取我的通讯录",
+    "kind": "multi",
+    "expectedArticleIds": [16, 10]
+  },
+  {
+    "query": "今天股票大盘走势怎么样",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "如何申请国外研究生",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "电脑蓝屏了怎么重装系统",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "火星殖民地房产税税率是多少",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "学校食堂哪个窗口最好吃",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "押金不退怎么办",
+    "kind": "followup",
+    "expectedArticleIds": [2]
+  },
+  {
+    "query": "被霸凌了怎么办",
+    "kind": "followup",
+    "expectedArticleIds": [4]
+  },
+  {
+    "query": "刷单了怎么办",
+    "kind": "followup",
+    "expectedArticleIds": [5]
+  }
+]

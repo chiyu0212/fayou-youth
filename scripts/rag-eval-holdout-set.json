@@ -1,0 +1,167 @@
+[
+  {
+    "query": "打零工干了一个月，对方一直拖着不结算",
+    "kind": "paraphrase",
+    "expectedArticleIds": [1]
+  },
+  {
+    "query": "房子到期搬走，房东找各种理由扣钱",
+    "kind": "paraphrase",
+    "expectedArticleIds": [2]
+  },
+  {
+    "query": "学校社团做海报，从网上找的图可以直接用吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [3]
+  },
+  {
+    "query": "被人堵在厕所殴打拍视频，学校有责任吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [4]
+  },
+  {
+    "query": "网上招人帮忙刷销量，先垫付再返本金，能做吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [5]
+  },
+  {
+    "query": "学校突然通知要开除我，有没有申辩机会",
+    "kind": "paraphrase",
+    "expectedArticleIds": [6]
+  },
+  {
+    "query": "论文里的图是从别的文章截的，算不算剽窃",
+    "kind": "paraphrase",
+    "expectedArticleIds": [7]
+  },
+  {
+    "query": "骑车没戴头盔被交警开罚单，能申请复议吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [8]
+  },
+  {
+    "query": "在校生签了三方协议，毕业前还要签劳动合同吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [9]
+  },
+  {
+    "query": "学校小程序要获取我的相册权限才让选课",
+    "kind": "paraphrase",
+    "expectedArticleIds": [10]
+  },
+  {
+    "query": "二房东收了我一年租金跑了，原始房东让我搬走",
+    "kind": "paraphrase",
+    "expectedArticleIds": [11]
+  },
+  {
+    "query": "有人用AI把我的脸合成到不雅视频里传播",
+    "kind": "paraphrase",
+    "expectedArticleIds": [12]
+  },
+  {
+    "query": "理发店办卡充了三千，店关门了找谁退",
+    "kind": "paraphrase",
+    "expectedArticleIds": [13]
+  },
+  {
+    "query": "把银行卡和密码交给网友帮忙收钱，会有什么后果",
+    "kind": "paraphrase",
+    "expectedArticleIds": [14]
+  },
+  {
+    "query": "参加黑客松用了GitHub上的开源代码，要注明吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [15]
+  },
+  {
+    "query": "直播间买的东西和主播展示的不一样，怎么退",
+    "kind": "paraphrase",
+    "expectedArticleIds": [16]
+  },
+  {
+    "query": "跟着学校去企业实习受伤了，能按工伤赔吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [17]
+  },
+  {
+    "query": "向政府申请信息公开被拒绝了，怎么办",
+    "kind": "paraphrase",
+    "expectedArticleIds": [18]
+  },
+  {
+    "query": "租房签合同的时候，哪些条款容易被坑",
+    "kind": "paraphrase",
+    "expectedArticleIds": [2]
+  },
+  {
+    "query": "小孩在学校被高年级学生打伤，医疗费该找谁",
+    "kind": "paraphrase",
+    "expectedArticleIds": [4]
+  },
+  {
+    "query": "朋友叫我把微信收款码借他收钱，说按比例给钱",
+    "kind": "paraphrase",
+    "expectedArticleIds": [5]
+  },
+  {
+    "query": "培训机构说交钱后概不退款，这个条款有效吗",
+    "kind": "paraphrase",
+    "expectedArticleIds": [13]
+  },
+  {
+    "query": "实习期间在工作场所搬货砸伤脚，公司不管怎么办",
+    "kind": "paraphrase",
+    "expectedArticleIds": [17]
+  },
+  {
+    "query": "社交账号头像被人截图拿去造谣，我能怎么办",
+    "kind": "paraphrase",
+    "expectedArticleIds": [12]
+  },
+  {
+    "query": "实习单位让我签保密协议，还压着三方协议不给",
+    "kind": "multi",
+    "expectedArticleIds": [9, 1]
+  },
+  {
+    "query": "网上买二手电脑被坑，卖家还曝光我的手机号",
+    "kind": "multi",
+    "expectedArticleIds": [16, 10]
+  },
+  {
+    "query": "明天上海会下雨吗",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "如何提高英语口语水平",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "新能源汽车电池寿命一般几年",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "怎么挑选适合自己的瑜伽垫",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "南极条约对资源开发怎么规定",
+    "kind": "negative",
+    "expectedArticleIds": []
+  },
+  {
+    "query": "被开除了怎么办",
+    "kind": "followup",
+    "expectedArticleIds": [6]
+  },
+  {
+    "query": "被欺负了怎么办",
+    "kind": "followup",
+    "expectedArticleIds": [4]
+  }
+]

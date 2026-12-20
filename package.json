@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
-    "test": "node scripts/check-casebook.mjs && node scripts/check-statutes.mjs && node --test scripts/legal-api.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs",
+    "test": "node scripts/check-casebook.mjs && node scripts/check-statutes.mjs && node --test scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs",
     "build": "vite build",
     "build:offline": "vite build --config vite.config.offline.js && node scripts/copy-offline.mjs",
     "serve:offline": "node scripts/serve-offline.mjs",
@@ -23,7 +23,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{js,ts,vue,css}\" \"scripts/**/*.mjs\" \"eslint.config.js\" \"vite.config*.js\" \"tsconfig.json\"",
     "format:check": "prettier --check \"src/**/*.{js,ts,vue,css}\" \"scripts/**/*.mjs\" \"eslint.config.js\" \"vite.config*.js\" \"tsconfig.json\"",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "eval:rag:hard": "node scripts/rag-eval-hard.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

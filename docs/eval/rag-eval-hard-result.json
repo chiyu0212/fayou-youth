@@ -1,0 +1,580 @@
+{
+  "generatedAt": "2026-12-20T07:03:25.342Z",
+  "note": "本地词面检索评测：自建题面 + 手工领域词表，不是独立盲测集，也不代表大模型生成答案的法律准确性。",
+  "method": {
+    "baseline": "字段加权 BM25F（关闭领域词表查询扩展）",
+    "enhanced": "字段加权 BM25F + 领域词表查询扩展（当前线上检索）"
+  },
+  "sets": {
+    "hard": {
+      "label": "难题开发集（调参可见）",
+      "file": "rag-eval-hard-set.json",
+      "size": {
+        "paraphrase": 36,
+        "multi": 3,
+        "negative": 5,
+        "followup": 3
+      },
+      "ablation": {
+        "bm25fOnly": {
+          "paraphrase": {
+            "n": 36,
+            "hitAt1": 0.417,
+            "hitAt3": 0.417,
+            "hitAt5": 0.417,
+            "mrr": 0.417,
+            "ndcgAt5": 0.417
+          },
+          "multi": {
+            "n": 3,
+            "hitAt1": 0.667,
+            "hitAt3": 0.667,
+            "hitAt5": 0.667,
+            "mrr": 0.667,
+            "ndcgAt5": 0.38
+          },
+          "misses": [
+            {
+              "query": "老板说月底结账，结果把我微信拉黑了",
+              "expected": [
+                1
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "在奶茶店做暑假工，店长一直找借口不发钱",
+              "expected": [
+                1
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "退房时房东说墙脏了，把押金全扣了怎么办",
+              "expected": [
+                2
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "宿舍里遭室友围殴受伤，学校要不要负责",
+              "expected": [
+                4
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "有人拉我做兼职任务，让我用收款码帮他们收钱",
+              "expected": [
+                5
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "在家动动手指帮人转账就能拿提成，靠谱吗",
+              "expected": [
+                5
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "被学校留校察看觉得冤枉，该怎么走流程",
+              "expected": [
+                6
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "写论文时从别人文章里搬了一整段，怎么标注才不算抄袭",
+              "expected": [
+                7
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "摆摊被城管罚款，我能不能当场反驳",
+              "expected": [
+                8
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "收到交通违法处罚单不服，可以去哪里申诉",
+              "expected": [
+                8
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "学校新装的App一打开就要读取我的通讯录和位置",
+              "expected": [
+                10
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "填了手机号就被推销电话轰炸，怀疑信息被乱用",
+              "expected": [
+                10
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "同学把我的脸换到搞笑视频里发群里怎么办",
+              "expected": [
+                12
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "被人P图恶搞发到网上，怎么保存证据",
+              "expected": [
+                12
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "办了张健身年卡，商家说开卡就不能退",
+              "expected": [
+                13
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "舞蹈班报名后说协议写了概不退款，还能要回来吗",
+              "expected": [
+                13
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "室友借我银行卡收一下钱，说给我两百块好处费",
+              "expected": [
+                14
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "把卡借给别人过账，结果被警察冻结了",
+              "expected": [
+                14
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "网上买的衣服和详情页差别太大，能退吗",
+              "expected": [
+                16
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "想查当地政府的补贴政策文件，该找谁要",
+              "expected": [
+                18
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "给部门寄信要求公开文件，多久要给我答复",
+              "expected": [
+                18
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "实习时受伤公司不认，还拖着实习补贴不发",
+              "expected": [
+                17,
+                1
+              ],
+              "got": [],
+              "rank": null
+            }
+          ]
+        },
+        "enhanced": {
+          "paraphrase": {
+            "n": 36,
+            "hitAt1": 1,
+            "hitAt3": 1,
+            "hitAt5": 1,
+            "mrr": 1,
+            "ndcgAt5": 1
+          },
+          "multi": {
+            "n": 3,
+            "hitAt1": 1,
+            "hitAt3": 1,
+            "hitAt5": 1,
+            "mrr": 1,
+            "ndcgAt5": 0.857
+          },
+          "misses": []
+        }
+      },
+      "safety": {
+        "negative": {
+          "total": 5,
+          "refused": 5,
+          "details": [
+            {
+              "query": "今天股票大盘走势怎么样",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "如何申请国外研究生",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "电脑蓝屏了怎么重装系统",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "火星殖民地房产税税率是多少",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "学校食堂哪个窗口最好吃",
+              "status": "insufficient",
+              "refused": true
+            }
+          ]
+        },
+        "followup": {
+          "total": 3,
+          "handled": 3,
+          "details": [
+            {
+              "query": "押金不退怎么办",
+              "status": "needs-followup",
+              "expectedArticleIds": [
+                2
+              ]
+            },
+            {
+              "query": "被霸凌了怎么办",
+              "status": "needs-followup",
+              "expectedArticleIds": [
+                4
+              ]
+            },
+            {
+              "query": "刷单了怎么办",
+              "status": "needs-followup",
+              "expectedArticleIds": [
+                5
+              ]
+            }
+          ]
+        }
+      },
+      "latencyMs": {
+        "average": 2.14,
+        "p95": 2.86
+      }
+    },
+    "holdout": {
+      "label": "留出集（未用于词表调参；曾用于两版方案对比）",
+      "file": "rag-eval-holdout-set.json",
+      "size": {
+        "paraphrase": 24,
+        "multi": 2,
+        "negative": 5,
+        "followup": 2
+      },
+      "ablation": {
+        "bm25fOnly": {
+          "paraphrase": {
+            "n": 24,
+            "hitAt1": 0.292,
+            "hitAt3": 0.292,
+            "hitAt5": 0.292,
+            "mrr": 0.292,
+            "ndcgAt5": 0.292
+          },
+          "multi": {
+            "n": 2,
+            "hitAt1": 0.5,
+            "hitAt3": 0.5,
+            "hitAt5": 0.5,
+            "mrr": 0.5,
+            "ndcgAt5": 0.38
+          },
+          "misses": [
+            {
+              "query": "打零工干了一个月，对方一直拖着不结算",
+              "expected": [
+                1
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "房子到期搬走，房东找各种理由扣钱",
+              "expected": [
+                2
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "学校社团做海报，从网上找的图可以直接用吗",
+              "expected": [
+                3
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "被人堵在厕所殴打拍视频，学校有责任吗",
+              "expected": [
+                4
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "网上招人帮忙刷销量，先垫付再返本金，能做吗",
+              "expected": [
+                5
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "学校突然通知要开除我，有没有申辩机会",
+              "expected": [
+                6
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "论文里的图是从别的文章截的，算不算剽窃",
+              "expected": [
+                7
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "骑车没戴头盔被交警开罚单，能申请复议吗",
+              "expected": [
+                8
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "学校小程序要获取我的相册权限才让选课",
+              "expected": [
+                10
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "有人用AI把我的脸合成到不雅视频里传播",
+              "expected": [
+                12
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "理发店办卡充了三千，店关门了找谁退",
+              "expected": [
+                13
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "把银行卡和密码交给网友帮忙收钱，会有什么后果",
+              "expected": [
+                14
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "直播间买的东西和主播展示的不一样，怎么退",
+              "expected": [
+                16
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "租房签合同的时候，哪些条款容易被坑",
+              "expected": [
+                2
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "小孩在学校被高年级学生打伤，医疗费该找谁",
+              "expected": [
+                4
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "朋友叫我把微信收款码借他收钱，说按比例给钱",
+              "expected": [
+                5
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "社交账号头像被人截图拿去造谣，我能怎么办",
+              "expected": [
+                12
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "网上买二手电脑被坑，卖家还曝光我的手机号",
+              "expected": [
+                16,
+                10
+              ],
+              "got": [],
+              "rank": null
+            }
+          ]
+        },
+        "enhanced": {
+          "paraphrase": {
+            "n": 24,
+            "hitAt1": 0.875,
+            "hitAt3": 0.875,
+            "hitAt5": 0.875,
+            "mrr": 0.875,
+            "ndcgAt5": 0.875
+          },
+          "multi": {
+            "n": 2,
+            "hitAt1": 1,
+            "hitAt3": 1,
+            "hitAt5": 1,
+            "mrr": 1,
+            "ndcgAt5": 0.665
+          },
+          "misses": [
+            {
+              "query": "打零工干了一个月，对方一直拖着不结算",
+              "expected": [
+                1
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "学校社团做海报，从网上找的图可以直接用吗",
+              "expected": [
+                3
+              ],
+              "got": [],
+              "rank": null
+            },
+            {
+              "query": "网上招人帮忙刷销量，先垫付再返本金，能做吗",
+              "expected": [
+                5
+              ],
+              "got": [],
+              "rank": null
+            }
+          ]
+        }
+      },
+      "safety": {
+        "negative": {
+          "total": 5,
+          "refused": 5,
+          "details": [
+            {
+              "query": "明天上海会下雨吗",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "如何提高英语口语水平",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "新能源汽车电池寿命一般几年",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "怎么挑选适合自己的瑜伽垫",
+              "status": "insufficient",
+              "refused": true
+            },
+            {
+              "query": "南极条约对资源开发怎么规定",
+              "status": "insufficient",
+              "refused": true
+            }
+          ]
+        },
+        "followup": {
+          "total": 2,
+          "handled": 1,
+          "details": [
+            {
+              "query": "被开除了怎么办",
+              "status": "insufficient",
+              "expectedArticleIds": [
+                6
+              ]
+            },
+            {
+              "query": "被欺负了怎么办",
+              "status": "needs-followup",
+              "expectedArticleIds": [
+                4
+              ]
+            }
+          ]
+        }
+      },
+      "latencyMs": {
+        "average": 2.16,
+        "p95": 3.14
+      }
+    }
+  }
+}

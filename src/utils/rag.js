@@ -1,69 +1,14 @@
+import { FILLER_CHARS, QUERY_EXPANSIONS, STOP_WORDS } from './ragLexicon.js'
+
 const CHUNK_TARGET_LENGTH = 240
 const CHUNK_OVERLAP_LENGTH = 60
 const MAX_SOURCE_COUNT = 5
 
-const QUERY_EXPANSIONS = [
-  { triggers: ['欠薪', '拖欠工资', '拖工资', '讨薪', '不发工资'], terms: ['工资', '报酬', '支付', '劳动'] },
-  { triggers: ['兼职', '打工', '实习'], terms: ['劳务', '劳动', '报酬', '用工'] },
-  { triggers: ['租房', '房东', '押金', '退租'], terms: ['租赁', '承租人', '出租人', '合同'] },
-  { triggers: ['刷单', '校园贷', '跑分', '出借银行卡'], terms: ['诈骗', '帮助信息网络犯罪', '支付结算', '刑事'] },
-  { triggers: ['盗图', '论文', '配图', '版权', '转载'], terms: ['著作权', '合理使用', '信息网络传播权', '署名'] },
-  { triggers: ['霸凌', '欺凌', '人身伤害'], terms: ['学校', '侵权责任', '人身损害', '安全管理'] },
-  { triggers: ['隐私', '个人信息', '通讯录', '人脸'], terms: ['个人信息保护', '最小必要', '同意', '删除'] },
-  { triggers: ['退费', '预付卡', '网购', '虚假宣传'], terms: ['消费者', '格式条款', '退货', '经营者'] }
-]
-
-const STOP_WORDS = new Set([
-  '的',
-  '了',
-  '和',
-  '与',
-  '及',
-  '在',
-  '是',
-  '我',
-  '你',
-  '他',
-  '她',
-  '它',
-  '们',
-  '有',
-  '没有',
-  '不',
-  '吗',
-  '呢',
-  '啊',
-  '怎么',
-  '怎么办',
-  '如何',
-  '什么',
-  '哪些',
-  '是否',
-  '可以',
-  '需要',
-  '应该',
-  '如果',
-  '因为',
-  '所以',
-  '但是',
-  '以及',
-  '一个',
-  '请问',
-  '老师',
-  '同学',
-  '现在',
-  '这个',
-  '那个',
-  '这种',
-  '进行',
-  '通过',
-  '相关',
-  '问题',
-  '情况',
-  '可能',
-  '能否',
-  '就是'
-])
+// BM25F 字段权重：标题/标签/分类命中的片段比正文偶然提到词更相关。
+const FIELD_WEIGHTS = { title: 3, tags: 2.5, category: 2, law: 1.5, text: 1 }
+// 多子句问题拆分后用倒数排名融合（RRF）合并各子句排名，避免某一子句的长词压过另一子句。
+const RRF_K = 60
+const QUERY_CLAUSE_SPLIT = /[，,；;。！!？?]+|(?:还有|另外|同时|并且|而且|以及)/
 
 function normalizeText(value) {
   return String(value || '')
@@ -80,18 +25,26 @@ function stripQuestionScaffolds(text) {
   return text.replace(QUESTION_SCAFFOLD_PATTERN, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function expandQuery(query) {
-  const normalized = normalizeText(query)
-  const additions = []
-  for (const item of QUERY_EXPANSIONS) {
-    if (item.triggers.some((trigger) => normalized.includes(trigger))) additions.push(...item.terms)
-  }
-  return `${normalized} ${additions.join(' ')}`
+function isAsciiTerm(term) {
+  return /^[a-z0-9 ]+$/.test(term)
 }
 
-export function tokenize(value, options = {}) {
-  const baseText = stripQuestionScaffolds(normalizeText(value))
-  const text = options.expand ? expandQuery(baseText) : baseText
+function matchesTrigger(text, trigger) {
+  if (!trigger) return false
+  if (!isAsciiTerm(trigger)) return text.includes(trigger)
+  return new RegExp(`(^|[^a-z0-9])${trigger}([^a-z0-9]|$)`).test(text)
+}
+
+function expandQuery(normalizedBase) {
+  if (!normalizedBase) return ''
+  const additions = []
+  for (const item of QUERY_EXPANSIONS) {
+    if (item.triggers.some((trigger) => matchesTrigger(normalizedBase, trigger))) additions.push(...item.terms)
+  }
+  return additions.length ? `${normalizedBase} ${additions.join(' ')}` : normalizedBase
+}
+
+function rawTokens(text) {
   const tokens = []
   const latinWords = text.match(/[a-z0-9]+/g) || []
   tokens.push(...latinWords.filter((word) => word.length > 1 && !STOP_WORDS.has(word)))
@@ -109,8 +62,32 @@ export function tokenize(value, options = {}) {
       }
     }
   }
-
   return tokens
+}
+
+export function tokenize(value, options = {}) {
+  const baseText = stripQuestionScaffolds(normalizeText(value))
+  const text = options.expand ? expandQuery(baseText) : baseText
+  return rawTokens(text)
+}
+
+function isFillerTerm(term) {
+  if (term.length < 2) return false
+  return [...term].every((char) => FILLER_CHARS.has(char))
+}
+
+// 查询分析：归一 → 去疑问套话 → 领域词表扩展 → 去重并剔除纯虚词片段。
+export function analyzeQuery(query, options = {}) {
+  const base = stripQuestionScaffolds(normalizeText(query))
+  const expanded = options.expand === false ? base : expandQuery(base)
+  const terms = []
+  const seen = new Set()
+  for (const term of rawTokens(expanded)) {
+    if (seen.has(term) || isFillerTerm(term)) continue
+    seen.add(term)
+    terms.push(term)
+  }
+  return { base, expanded, terms }
 }
 
 function splitLongText(text, maxLength) {
@@ -187,17 +164,31 @@ export function buildKnowledgeChunks(articles) {
 }
 
 function buildIndex(chunks) {
-  const documents = chunks.map((chunk) => ({
-    chunk,
-    tokens: tokenize([chunk.title, chunk.title, chunk.category, chunk.tags.join(' '), chunk.law, chunk.text].join(' '))
-  }))
+  const documents = chunks.map((chunk) => {
+    const fields = {
+      title: rawTokens(normalizeText(chunk.title)),
+      tags: rawTokens(normalizeText((chunk.tags || []).join(' '))),
+      category: rawTokens(normalizeText(chunk.category)),
+      law: rawTokens(normalizeText(chunk.law)),
+      text: rawTokens(normalizeText(chunk.text))
+    }
+    const frequencies = new Map()
+    let weightedLength = 0
+    for (const [field, tokens] of Object.entries(fields)) {
+      const weight = FIELD_WEIGHTS[field]
+      weightedLength += tokens.length * weight
+      for (const term of tokens) frequencies.set(term, (frequencies.get(term) || 0) + weight)
+    }
+    return { chunk, fields, frequencies, weightedLength }
+  })
+
   const documentFrequency = new Map()
   let totalLength = 0
-
   for (const document of documents) {
-    totalLength += document.tokens.length
-    const uniqueTerms = new Set(document.tokens)
-    for (const term of uniqueTerms) documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1)
+    totalLength += document.weightedLength
+    for (const term of document.frequencies.keys()) {
+      documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1)
+    }
   }
 
   return {
@@ -207,24 +198,43 @@ function buildIndex(chunks) {
   }
 }
 
-function bm25Score(queryTerms, document, documentFrequency, averageLength, documentCount) {
-  const frequencies = new Map()
-  for (const term of document.tokens) frequencies.set(term, (frequencies.get(term) || 0) + 1)
+function idfOf(term, documentFrequency, documentCount) {
+  const frequencyInDocuments = documentFrequency.get(term) || 0
+  return Math.log(1 + (documentCount - frequencyInDocuments + 0.5) / (frequencyInDocuments + 0.5))
+}
 
+function bm25Score(queryTerms, document, documentFrequency, averageLength, documentCount) {
   const k1 = 1.5
   const b = 0.75
   let score = 0
 
   for (const term of queryTerms) {
-    const frequency = frequencies.get(term) || 0
-    if (!frequency) continue
-    const frequencyInDocuments = documentFrequency.get(term) || 0
-    const idf = Math.log(1 + (documentCount - frequencyInDocuments + 0.5) / (frequencyInDocuments + 0.5))
-    const lengthNormalization = 1 - b + b * (document.tokens.length / (averageLength || 1))
-    score += idf * ((frequency * (k1 + 1)) / (frequency + k1 * lengthNormalization))
+    const weightedFrequency = document.frequencies.get(term) || 0
+    if (!weightedFrequency) continue
+    const idf = idfOf(term, documentFrequency, documentCount)
+    const lengthNormalization = 1 - b + b * (document.weightedLength / (averageLength || 1))
+    score += idf * ((weightedFrequency * (k1 + 1)) / (weightedFrequency + k1 * lengthNormalization))
   }
 
   return score
+}
+
+// “A，还 B”这类多子句问题拆成独立子句分别检索；单子句问题只有一个查询变体。
+function buildQueryVariants(parsed, expand) {
+  if (!parsed.base) return []
+  const variants = [{ text: parsed.base, terms: parsed.terms }]
+  const clauses = parsed.base
+    .split(QUERY_CLAUSE_SPLIT)
+    .map((item) => item.replace(/[\s]+/g, ' ').trim())
+    .filter(Boolean)
+  if (clauses.length <= 1) return variants
+  for (const clause of clauses) {
+    const analyzed = analyzeQuery(clause, { expand })
+    if (analyzed.terms.length < 2) continue
+    if (variants.some((item) => item.text === analyzed.base)) continue
+    variants.push({ text: analyzed.base, terms: analyzed.terms })
+  }
+  return variants
 }
 
 export function getKnowledgeStats(articles) {
@@ -237,49 +247,74 @@ export function retrieveKnowledge(query, articles, options = {}) {
   const chunks = buildKnowledgeChunks(articles)
   const index = buildIndex(chunks)
   const expand = options.expand !== false
-  const queryTerms = [...new Set(tokenize(query, { expand }))]
+  const parsed = analyzeQuery(query, { expand })
+  const variants = buildQueryVariants(parsed, expand)
   const topK = options.topK || MAX_SOURCE_COUNT
+  const minScore = options.minScore ?? 12
+  const documentCount = index.documents.length
 
-  const ranked = index.documents
-    .map((document) => ({
-      ...document,
-      score: bm25Score(queryTerms, document, index.documentFrequency, index.averageLength, index.documents.length)
-    }))
-    .sort((left, right) => right.score - left.score)
+  // 每个查询变体单独做 BM25F，再按排名倒数融合（RRF）；单变体时顺序与 BM25F 完全一致。
+  const variantScores = variants.map((variant) =>
+    index.documents.map((document) =>
+      bm25Score(variant.terms, document, index.documentFrequency, index.averageLength, documentCount)
+    )
+  )
+  const variantRanks = variantScores.map((list) => {
+    const rankMap = new Map()
+    list
+      .map((score, documentIndex) => ({ score, documentIndex }))
+      .sort((left, right) => right.score - left.score || left.documentIndex - right.documentIndex)
+      .forEach((item, position) => {
+        if (item.score > 0) rankMap.set(item.documentIndex, position + 1)
+      })
+    return rankMap
+  })
+
+  const ranked = chunks
+    .map((chunk, documentIndex) => {
+      const bestBm25 = Math.max(...variantScores.map((list) => list[documentIndex]))
+      let rrf = 0
+      for (const rankMap of variantRanks) {
+        const rank = rankMap.get(documentIndex)
+        if (rank) rrf += 1 / (RRF_K + rank)
+      }
+      return { chunk, bestBm25, rrf }
+    })
+    .sort((left, right) => right.rrf - left.rrf || right.bestBm25 - left.bestBm25)
 
   // 低于阈值的词面重合不足以作为回答依据，宁可不返回，避免把无关片段当成来源。
-  const minScore = options.minScore ?? 12
-  const diverseResults = []
+  const selected = []
   const seenArticles = new Set()
-  for (const document of ranked) {
-    if (document.score < minScore || diverseResults.length >= topK) continue
-    if (seenArticles.has(document.chunk.articleId)) continue
-    seenArticles.add(document.chunk.articleId)
-    diverseResults.push(document)
+  for (const entry of ranked) {
+    if (entry.bestBm25 < minScore || selected.length >= topK) continue
+    if (seenArticles.has(entry.chunk.articleId)) continue
+    seenArticles.add(entry.chunk.articleId)
+    selected.push({
+      id: entry.chunk.id,
+      articleId: entry.chunk.articleId,
+      title: entry.chunk.title,
+      category: entry.chunk.category,
+      law: entry.chunk.law,
+      tags: entry.chunk.tags,
+      excerpt: entry.chunk.excerpt,
+      content: entry.chunk.text,
+      score: Number(entry.bestBm25.toFixed(1)),
+      rank: selected.length + 1
+    })
   }
 
-  const selected = diverseResults.map((document, indexPosition) => ({
-    id: document.chunk.id,
-    articleId: document.chunk.articleId,
-    title: document.chunk.title,
-    category: document.chunk.category,
-    law: document.chunk.law,
-    tags: document.chunk.tags,
-    excerpt: document.chunk.excerpt,
-    content: document.chunk.text,
-    score: Number(document.score.toFixed(1)),
-    rank: indexPosition + 1
-  }))
-
+  const modeParts = ['BM25F 字段加权']
+  if (variants.length > 1) modeParts.push(`多子句 RRF 融合（${variants.length} 个查询变体）`)
+  if (expand) modeParts.push('领域词表查询扩展')
   const elapsedMs = Math.max(0, performance.now() - startedAt)
   return {
-    query,
+    query: parsed.base,
     articleCount: articles.length,
     chunkCount: chunks.length,
     topK,
     sources: selected,
     elapsedMs,
-    retrievalMode: expand ? 'BM25 + 中文三元字符匹配（本地检索）' : 'BM25 + 中文三元字符匹配（基线：未启用查询扩展）'
+    retrievalMode: `${modeParts.join(' + ')}（本地词面检索，非语义检索）`
   }
 }
 

@@ -86,3 +86,10 @@
 - `tsconfig.json` 开启 `strict: true`；为 17 个前端页面/组件与 `useCasebook` 补充业务接口、可空判空、事件/回调/图表参数与集合类型；修复 286 个严格类型错误。
 - 共享 `src/data` 与 Node 直接导入的核心 `src/utils/*.js` 保持 JS（allowJs 推断），49 项测试不变。
 - 验证：typecheck（strict）/lint/format:check 通过；test 49/49；build、build:offline（3.77 MB）、test:offline、test:documents 通过；14 路由与测评/案例/课堂冒烟无页面错误。
+
+## 2026-12-20｜RAG 检索深化（BM25F + 领域词表 + 子句 RRF）
+
+- `src/utils/rag.js`：字段加权 BM25F、领域词表查询扩展、疑问套话与虚词过滤、多子句拆分 + RRF 融合（k=60），单子句时顺序不变；`tokenize(value,{expand})` 兼容，案例检索与法条关键词工具自动继承词表。
+- 新增 `src/utils/ragLexicon.js`（20 组、246 个触发词、206 个扩展词）；新增分层评测集（难题开发集 47 题、留出集 33 题）、`scripts/rag-eval-hard.mjs`、`scripts/rag-retrieval.test.mjs` 与 `docs/eval/rag-eval-hard-*`。
+- 留出集口语题 Hit@1：旧实现 0.292 → 仅 BM25F 0.292 → 增强 0.875；无依据拒答 5/5；难题集 1.000；覆盖度重排经消融无收益已删除。
+- 验证：lint/format/typecheck 通过；test 56/56；eval:rag、eval:rag:hard、build、build:offline（3.77 MB）、test:offline 通过；离线浏览器口语问题命中第 1 篇并显示 BM25F 来源。未重跑真实模型 eval:qa；公网未重新发布。

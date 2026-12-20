@@ -44,7 +44,8 @@ export const AGENT_TOOLS = [
     type: 'function',
     function: {
       name: 'search_knowledge_base',
-      description: '在本地 18 篇大学生普法知识文章中做 BM25 检索，返回相关片段、文章标题与分类。',
+      description:
+        '在本地 18 篇大学生普法知识文章中做 BM25F 检索（字段加权 + 领域词表查询扩展），返回相关片段、文章标题与分类。',
       parameters: {
         type: 'object',
         properties: {
@@ -159,7 +160,7 @@ function getCivilCodeArticle(args) {
   }
 }
 
-// 关键词检索：用与本地 BM25 相同的分词/查询扩展，按命中的二元、三元词计分；属于词面匹配，不是语义检索。
+// 关键词检索：用与本地 BM25F 检索相同的分词/领域词表扩展，按命中的二元、三元词计分；属于词面匹配，不是语义检索。
 function searchCivilCode(args) {
   const keyword = String(args.keyword || '')
     .trim()

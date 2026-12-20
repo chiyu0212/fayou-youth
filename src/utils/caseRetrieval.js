@@ -103,6 +103,6 @@ export function retrieveCases(query, cases, options = {}) {
     caseCount: cases.length,
     cases: selected,
     elapsedMs: Math.max(0, performance.now() - startedAt),
-    retrievalMode: '案例摘要 BM25 + 中文三元字符匹配（本地检索）'
+    retrievalMode: '案例摘要 BM25 + 领域词表查询扩展（本地词面检索）'
   }
 }
