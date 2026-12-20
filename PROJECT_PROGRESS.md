@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；ESLint + Prettier、构建分包/图表按需、TypeScript 渐进迁移（前端层）与 GitHub Actions CI 已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（多模态语音、AI 安全补强、严格模式/CI 浏览器冒烟等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript 渐进迁移、GitHub Actions CI 与 Markdown 安全渲染 + 浏览器语音输入/朗读均已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（AI 安全过滤/严格模式/CI 浏览器冒烟等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -624,6 +624,26 @@
 **真实提交编号：** `095ceba`（`feat: 渐进启用 TypeScript 并接入 GitHub Actions CI`）；随后另有文档提交记录 CI 结果。
 
 **剩余问题 / 下一步：** 推送后观察 Actions 首次运行结果并修复 Linux 差异；演示视频暂缓；技术文档 PDF 待用户再提；可选：`strict` 收紧与共享核心 TS 迁移、Element Plus 按需引入、多模态语音、安全补强、`.runtime/verify` 清理待确认。
+
+### 2026-12-20｜Markdown 安全渲染与语音多模态（浏览器 Web Speech API）
+**阶段：** 按用户“做 Markdown 渲染 + 语音多模态”，为 Agent 回答增加安全 Markdown 排版、中文语音输入与朗读，并保持无服务器音频依赖与隐私提示。
+
+**依赖与实现：**
+- 新增运行时依赖 `markdown-it@15.1.1`、`dompurify@3.5.1`，开发依赖 `@types/markdown-it`。
+- 新增 `src/utils/markdown.ts`：`MarkdownIt({ html: false, linkify: true, breaks: true })`，为链接统一加 `target="_blank" rel="noopener noreferrer"`，输出经 `DOMPurify.sanitize` 白名单（仅标题/段落/列表/表格/代码/引用/链接等标签与 href/title/target/rel 属性）清洗；非浏览器环境返回空字符串，不输出未经清洗的 HTML。
+- 新增 `src/components/MarkdownContent.vue`：`computed` 调用 `renderMarkdown`，经说明与 `eslint-disable-next-line vue/no-v-html` 后渲染。
+- 新增 `src/composables/useSpeech.ts`：用最小类型声明封装 `SpeechRecognition`/`webkitSpeechRecognition`（zh-CN、interimResults、错误映射 not-allowed/audio-capture/no-speech/network 等）与 `speechSynthesis` 朗读（剥离 Markdown 标记与 `[L#]/[S#]/[C#]` 引用标记、优先 zh-CN 音色、同一回答可开始/停止，组件卸载时中止识别与朗读）；首次语音输入弹提示“音频可能发送给浏览器语音服务、勿口述敏感信息”。
+- `src/views/Agent.vue`：助手消息内容改为 `<MarkdownContent>`（用户消息保持纯文本）；消息操作栏新增“朗读/停止朗读”按钮；输入区麦克风按钮由占位提示改为真实语音输入切换，新增聆听状态与动画、支持/不支持提示；新增 Markdown 排版样式（标题、列表、引用、代码块、表格、移动端横向滚动）与语音按钮样式；提示文案更新为“回答可渲染 Markdown，支持浏览器朗读”。
+- README/CHANGELOG 同步说明与体积数据；CI 继续跑 49 项单测/构建等 6 步。
+
+**验证命令、结果和未测项：**
+- `run.cmd run lint`、`format:check`、`typecheck`：全部通过；`run.cmd test`：49/49；`run.cmd run build`：成功（入口 51.26 kB、其他 vendor 267.68 kB、Agent 路由块 533.91 kB、Element Plus 961.02 kB、ECharts 568.64 kB）；`build:offline`：3.77 MB（gzip 1,141.35 kB）；`test:offline`：通过（`errors: []`、`failedRequests: []`、离线首页 3 canvas）。
+- 浏览器实测（项目内 Chromium + mock Web Speech API，本机 5174）：Markdown 输出 h2/strong/ul/table 与 `target="_blank"` + `rel="noopener noreferrer"` 正常；`<img onerror>`、`<script>` 被转义为文本，`javascript:` 链接不生成 `<a>`，`window.__xss` 未触发；Mock 语音识别（zh-CN）点击麦克风后输入框写入“房东不退押金怎么办”，结束后麦克风态复位；Mock `speechSynthesis` 点击“朗读”按钮后读取中文 88 字（lang=zh-CN）、按钮变“停止朗读”，再次点击恢复“朗读”；中止流式接口回退本地后，助手气泡渲染出 `<p>/<ol>/<li>` Markdown DOM（1618 字），页面无错误。
+- 未测项/边界：未用真实麦克风录音（无音频设备），测试用 Mock 验证浏览器 API 调用链；Chromium 无前缀 `SpeechRecognition` 与 `webkitSpeechRecognition` 均已兼容；Firefox 等不支持语音识别/部分不支持 TTS 时仅提示降级并保留文字；Chrome 的语音识别可能把音频发送给浏览器/系统语音服务（界面已提示），非本服务器 ASR；朗读为系统/浏览器语音合成，音色随设备不同；流式回答未闭合 Markdown 标记在增量阶段按纯文本显示，结束后正常排版；公网演示未在本次改动后重新发布（仍为分包版，如需公网展示 Markdown/语音需重新发布）。
+
+**真实提交编号：** 见随后提交（`feat: Agent 支持 Markdown 渲染与浏览器语音输入/朗读`）。
+
+**剩余问题 / 下一步：** 推送后观察 CI 结果；演示视频暂缓；技术文档 PDF 待用户再提；可选：AI 内容过滤/提示注入防护、`strict` 收紧、Element Plus 按需引入、CI 浏览器 E2E、`.runtime/verify` 清理需确认。
 
 ### 后续更新格式
 

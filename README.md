@@ -45,7 +45,7 @@
 - **TypeScript（渐进启用）**：`tsconfig.json`（`noEmit`、`moduleResolution: Bundler`、`allowJs: true`、`skipLibCheck: true`；当前 `strict: false`，避免一次性改写造成回归风险）+ `src/env.d.ts`。前端层的入口 `src/main.ts`、路由 `src/router/index.ts`、回答状态机 `src/composables/useLegalAgent.ts` 与 `download.ts` / `echarts.ts` / `useCasebook.ts` 已迁移为 `.ts`，全部 19 个带脚本的 `.vue` 组件改为 `<script setup lang="ts">`，并为核心接口（来源、工具调用、回答结果、消息、SSE 事件）定义了类型。共享给 Node 脚本的 `src/data/*.js` 与 `src/utils/{rag,legalPipeline,...}.js` 暂保留 JS 以便 Node 测试直接运行，由 `allowJs` 推断接入；`vue-tsc --noEmit` 类型检查通过。后续可逐步打开 `strict` 并继续迁移共享核心模块。
 - **持续集成（GitHub Actions）**：`.github/workflows/ci.yml` 在 push / PR 到 `main` 及手动触发时运行（Node.js 22，`npm ci` 锁定依赖）——依次执行 `lint` → `format:check` → `typecheck` → `test` → `build` → `build:offline`；并配置并发取消旧任务与只读权限。README 顶部已加 CI 徽章。CI 环境未安装浏览器，不运行浏览器 E2E/离线冒烟；本机与提交前验证仍覆盖 `test:offline`、`test:documents`。
 - **构建分包（Vite/Rollup `manualChunks`）**：把第三方库拆为 `vendor-vue`、`vendor-element-plus`、`vendor-echarts`、`vendor` 并配合原有路由级懒加载；`echarts` 改为按需注册（`src/utils/echarts.ts`：Line/Pie/Bar/EffectScatter + Geo/Grid/Legend/Title/Tooltip + Canvas 渲染器）。
-- **实测变化**（2026-12-20，同一源码）：入口 `index-*.js` 由 1,252.29 kB → 51.17 kB（gzip 20.52 kB），另拆出 Element Plus 961.02 kB、ECharts 568.64 kB（按需注册前整包约 1,036.95 kB 且与业务混合）、Vue 110.40 kB、其他 vendor 131.42 kB；Agent 路由块 528.76 kB（含民法典 1260 条数据）、Dashboard 路由块 596.82 kB（含中国地图 GeoJSON 约 582 kB 原始数据，不影响分包逻辑）。离线单文件由 4.08 MB 降至 3.63 MB（gzip 1,082 kB）。
+- **实测变化**（2026-12-20，同一源码）：入口 `index-*.js` 由 1,252.29 kB → 51.17 kB（gzip 20.52 kB），另拆出 Element Plus 961.02 kB、ECharts 568.64 kB（按需注册前整包约 1,036.95 kB 且与业务混合）、Vue 110.40 kB、其他 vendor 131.42 kB；Agent 路由块 528.76 kB（含民法典 1260 条数据）、Dashboard 路由块 596.82 kB（含中国地图 GeoJSON 约 582 kB 原始数据，不影响分包逻辑）。离线单文件由 4.08 MB 降至 3.63 MB（gzip 1,082 kB）。2026-12-20 晚新增 Markdown 渲染（`markdown-it` + `dompurify`）后：其他 vendor 增至 267.68 kB、Agent 路由块 533.91 kB、入口 51.26 kB，离线单文件 3.77 MB（gzip 1,141 kB）。
 - **边界**：`chunkSizeWarningLimit` 设为 1000，因为 Element Plus 全量 vendor 块仍约 961 kB；未改按需引入 Element Plus。TypeScript 尚未开启严格模式，仅完成前端层迁移。`vendor-echarts` 与 Element Plus 可按浏览器缓存跨路由复用，但首屏仍会加载；如继续压缩体积可再按需引入 Element Plus 组件与图标。第三方厂商块首次加载时间未做独立性能基线测量。
 
 ## 系统架构与 AI 配置
@@ -93,6 +93,7 @@ Vue 3 和 Vue Router 负责页面、交互和导航，Element Plus、ECharts 分
 - 个人中心：资料与通知偏好写入本机、头像本地预览、真实本机统计与最近足迹；明确标注未接入账号登录与身份验证。
 - 法律风险预警：固定示例预警与资讯，页面标注“示例数据”，订阅开关仅保存本地偏好，不发送推送。
 - AI 普法 Agent：多轮对话（SSE 流式逐字显示，模型失败自动回退本地并提示原因）、快捷提问、Agent 任务拆解、民法典条文号精确匹配（官方原文）+ 知识库 + 公开案例摘要三路召回、**本地工具调用（Function Calling）**——模型可自主调用《民法典》条号查询/关键词检索、知识文章检索、公开案例检索四类工具补充资料，回答下方展示工具调用记录、来源引用（法条章节/施行日期/官方链接，案例发布机构/日期/原文定位/链接）、依据不足先追问与结论导出；每轮问答自动保存到本机咨询记录。
+- Markdown 渲染与语音多模态：回答经 `markdown-it`（禁用内嵌 HTML）解析 + `DOMPurify` 白名单清洗后渲染标题/列表/表格/代码块，链接新窗口打开并加 `noopener noreferrer`；支持浏览器 Web Speech API 中文语音输入（Chrome/Edge，麦克风按钮）与回答朗读（语音合成）；首次语音输入提示音频由浏览器语音服务处理、请勿口述敏感信息，不支持或识别失败时明确提示并保留文字输入。
 - 首页数据仪表盘：5 张统计卡（本机咨询/文书/合同/测评次数与真实知识库条目数）、近 30 天本机咨询趋势、咨询分类占比与最近动态均由本机记录实时计算；校园点位地图为固定演示数据并标注。
 - 法律文书生成：5 类模板、结构化信息填写、本地模板拼接、正文编辑、保存 / 更新到本机记录、可打印 HTML 导出。
 - 合同 / 协议智能审查：文本粘贴与 TXT / MD / CSV 上传、本地规则识别风险、高亮定位、修改建议、法律依据、审查记录本机保存（含命中明细）及报告导出；可选「大模型语义补充分析」——仅在用户点击并确认后把合同文本（≤8000 字）发送给已配置模型，模型提示的风险单独标注、单独保存、不计入规则风险与评分，需人工核对；不直接解析 Word / PDF，不保存合同原文。

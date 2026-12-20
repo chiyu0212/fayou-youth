@@ -2,7 +2,9 @@
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import PageHeader from '../components/PageHeader.vue'
+import MarkdownContent from '../components/MarkdownContent.vue'
 import { useLegalAgent } from '../composables/useLegalAgent'
+import { useSpeech } from '../composables/useSpeech'
 import { userProfile } from '../data/mock'
 
 const router = useRouter()
@@ -43,6 +45,8 @@ const {
   openSource,
   copyMessage
 } = useLegalAgent()
+
+const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput, toggleSpeak } = useSpeech(inputText)
 </script>
 
 <template>
@@ -174,8 +178,10 @@ const {
                 </span>
               </div>
               <div class="message-bubble">
-                <div class="message-content">
-                  {{ message.content }}<span v-if="message.streaming" class="streaming-cursor">▍</span>
+                <div class="message-content" :class="{ 'message-content--rich': message.role === 'assistant' }">
+                  <MarkdownContent v-if="message.role === 'assistant' && message.content" :content="message.content" />
+                  <template v-else>{{ message.content }}</template>
+                  <span v-if="message.streaming" class="streaming-cursor">▍</span>
                 </div>
                 <div v-if="message.toolCalls?.length" class="message-tools">
                   <span class="citation-label"
@@ -200,6 +206,16 @@ const {
                   <span v-for="citation in message.citations" :key="citation">{{ citation }}</span>
                 </div>
                 <div v-if="message.role === 'assistant' && !message.streaming" class="message-actions">
+                  <button
+                    type="button"
+                    :class="{ active: speakingId === message.id }"
+                    :title="
+                      ttsSupported ? '朗读本回答（浏览器语音合成，不经过本系统服务器）' : '当前浏览器不支持语音朗读'
+                    "
+                    @click="toggleSpeak(message)"
+                  >
+                    <el-icon><Headset /></el-icon> {{ speakingId === message.id ? '停止朗读' : '朗读' }}
+                  </button>
                   <button type="button" @click="copyMessage(message)">
                     <el-icon><CopyDocument /></el-icon> 复制
                   </button>
@@ -256,12 +272,22 @@ const {
                 </button>
                 <button
                   type="button"
-                  title="语音输入"
-                  @click="ElMessage.info('当前版本未接入语音输入，请使用文字输入')"
+                  class="voice-btn"
+                  :class="{ active: isListening }"
+                  :aria-pressed="isListening"
+                  :title="
+                    inputSupported
+                      ? isListening
+                        ? '停止语音输入'
+                        : '语音输入（中文，使用浏览器语音识别）'
+                      : '当前浏览器不支持语音输入，建议使用最新版 Chrome / Edge'
+                  "
+                  @click="toggleVoiceInput"
                 >
                   <el-icon><Microphone /></el-icon>
                 </button>
-                <span>回答方式会标注为 LLM RAG 或离线检索摘录</span>
+                <span v-if="isListening" class="voice-status">正在聆听，请说话…（再点一次麦克风停止）</span>
+                <span v-else>回答可渲染 Markdown，支持浏览器朗读</span>
               </div>
               <el-button type="primary" size="small" :loading="isThinking" @click="sendMessage">
                 <el-icon v-if="!isThinking"><Promotion /></el-icon>
@@ -792,6 +818,150 @@ const {
   white-space: pre-line;
 }
 
+.message-content--rich {
+  white-space: normal;
+}
+
+.message-content--rich .markdown-body {
+  min-width: 0;
+}
+
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body p {
+  margin: 0 0 8px;
+  line-height: 1.85;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5 {
+  margin: 12px 0 6px;
+  color: #173c2d;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.markdown-body h1 {
+  font-size: 1.22em;
+}
+
+.markdown-body h2 {
+  font-size: 1.14em;
+}
+
+.markdown-body h3 {
+  font-size: 1.06em;
+}
+
+.markdown-body h4,
+.markdown-body h5 {
+  font-size: 1em;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 4px 0 8px;
+  padding-left: 1.45em;
+}
+
+.markdown-body li {
+  margin: 3px 0;
+}
+
+.markdown-body li > p {
+  margin: 0 0 4px;
+}
+
+.markdown-body strong {
+  color: #173c2d;
+  font-weight: 700;
+}
+
+.markdown-body a {
+  color: #127a55;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.markdown-body code {
+  padding: 1px 5px;
+  color: #1d4b39;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.92em;
+  background: #eef6f1;
+  border-radius: 4px;
+}
+
+.markdown-body pre {
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  color: #e8f5ee;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.9em;
+  line-height: 1.6;
+  white-space: pre;
+  background: #10241c;
+  border-radius: 8px;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  background: transparent;
+}
+
+.markdown-body blockquote {
+  margin: 8px 0;
+  padding: 6px 11px;
+  color: #3d5549;
+  background: #f4faf7;
+  border-left: 3px solid var(--primary);
+  border-radius: 0 6px 6px 0;
+}
+
+.markdown-body blockquote p {
+  margin: 0;
+}
+
+.markdown-body hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px dashed #d6e4dc;
+}
+
+.markdown-body table {
+  display: block;
+  max-width: 100%;
+  margin: 8px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.94em;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 5px 8px;
+  border: 1px solid #d6e4dc;
+}
+
+.markdown-body th {
+  color: #224434;
+  font-weight: 700;
+  background: #f1f8f4;
+}
+
 .message-citations {
   display: flex;
   align-items: center;
@@ -949,6 +1119,32 @@ const {
 .composer-toolbar > div button:hover {
   color: var(--primary);
   background: var(--primary-soft);
+}
+
+.composer-toolbar > div button.voice-btn.active {
+  color: #fff;
+  background: #e8615a;
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+
+.voice-status {
+  color: #b64a43 !important;
+  font-weight: 600;
+}
+
+.message-actions button.active {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 97, 90, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(232, 97, 90, 0.12);
+  }
 }
 
 .composer-toolbar > div span {

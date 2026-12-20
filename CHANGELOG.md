@@ -74,3 +74,9 @@
 - 前端专属模块改为 `.ts`（main / router / useLegalAgent / download / echarts / useCasebook），19 个 `.vue` 脚本改为 `lang="ts"`；共享 Node 依赖的 data/utils 保留 JS 由 allowJs 推断；当前 `strict: false`。
 - 新增 `.github/workflows/ci.yml`（lint / format:check / typecheck / test / build / build:offline）与 README CI 徽章。验证：lint、format:check、typecheck 通过；test 49/49；build、build:offline、test:offline 通过。
 - CI 首次运行（GitHub Actions run 50587635021，提交 095ceba）结论 success。
+
+## 2026-12-20｜Markdown 渲染与语音多模态
+
+- 新增 `markdown-it` + `dompurify` 及 `src/utils/markdown.ts`（html:false、链接 target/rel、DOMPurify 白名单清洗）；新增 `MarkdownContent.vue` 并在 Agent 助手消息中使用。
+- 新增 `src/composables/useSpeech.ts`（Web Speech API 中文语音输入 + 回答朗读、错误与不支持降级、隐私提示）并接入 Agent 麦克风与消息“朗读”按钮。
+- 验证：lint/format/typecheck 通过，test 49/49，build、build:offline（3.77 MB）、test:offline 通过；浏览器 Mock 语音测试与 XSS 清洗测试通过（无 alert/脚本注入）。
