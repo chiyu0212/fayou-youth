@@ -43,8 +43,11 @@ jobs:
       - name: TypeScript 类型检查（vue-tsc，strict）
         run: npm run typecheck
 
-      - name: 单元测试、数据校验与覆盖率（67 项，line≥95 / branch≥70 / functions≥85）
+      - name: 单元测试、数据校验与覆盖率（72 项，line≥95 / branch≥70 / functions≥85）
         run: npm run test:coverage
+
+      - name: 安全规则对抗评测（61 例，确定性本地规则）
+        run: npm run eval:safety
 
       - name: 生产构建与构建分包
         run: npm run build

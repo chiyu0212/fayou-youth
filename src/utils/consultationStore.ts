@@ -53,7 +53,8 @@ const MODE_LABELS: Record<string, string> = {
   'llm-tool': 'LLM + 本地工具调用',
   'local-extractive': '离线检索摘录',
   'local-guidance': '本地规则提示',
-  'safety-blocked': '安全拦截（未调用模型）'
+  'safety-blocked': '安全拦截（未调用模型）',
+  'safety-output-filtered': '安全拦截（模型输出已过滤）'
 }
 
 function cleanText(value: unknown, maxLength: number): string {

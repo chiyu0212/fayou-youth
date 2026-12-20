@@ -130,3 +130,10 @@
 - 同步最新 28 个共享 `.ts` 模块与前端/接口脚本到托管目录，保留原 `.env.local` 与四层额度配置并覆盖发布同一链接。
 - 公网 `/api/health` 返回 `safetyFilter: "rule-based-input-filter"`、`rateLimitPersistence: true`；页面 200、`/.env.local` 403；Chromium 打开公网 Agent 页显示 Markdown/语音按钮，无报错、无失败请求。
 - 未在公网发起真实模型问答；技术文档 PDF 与视频仍暂缓。
+
+## 2026-12-20｜P0 输出安全过滤 + P1 首屏自然拆包
+
+- P0：`safety.ts` 新增 `assessOutputSafety()`（系统提示词泄露、自伤方法、毒品/爆炸物步骤与配方、诈骗话术、绕过验证、开盒操作），输入/输出均支持去空白紧凑匹配识别插空格绕过；`legal-api.mjs` 问答与流式统一输出过滤，命中 `safety-output-filtered`、`safety.stage=output`、替换回答并清空引用，`/api/health` 增加 `outputSafetyFilter`；前端新增“安全拦截 · 输出已过滤”徽标、步骤与导出/记录标签。
+- 安全评测：`scripts/safety-eval-set.json`（61 例）、`scripts/safety-eval.mjs`、`eval:safety`；结果 61/61（输入 36/36，输出 25/25），新增 5 项单测（共 72 项），CI quality 增加 `eval:safety`。
+- P1：`vite.config.js` 移除 `vendor-element-plus` 与兜底 `vendor`，仅固定 `vendor-vue`/`vendor-echarts`/`vendor-qrcode`， Element Plus 组件与 94 个图标按路由自然拆包；JS 原始 3,185.0→2,740.4 KiB（-14.0%），首屏 JS encoded 首页 813.4→528.5 KB（-35.0%）、Agent 561.6→319.2 KB（-43.2%）；41 个分块，DCL 下降，FCP 方向不一致。新增 `docs/eval/perf-p1-2026-12-20.md` 与前后 JSON。
+- 验证：`test` 72/72、`test:coverage`（98.83/77.50/92.07）、`eval:safety`、`eval:rag`、`eval:rag:hard`、`lint`/`format:check`/`typecheck`、`build`、`build:offline`（3.47 MB）、`test:offline`、`test:documents`、14 路由与输出过滤 UI Mock 浏览器验证通过；公网未重新发布，PDF/视频暂缓。

@@ -75,6 +75,7 @@ export interface LegalResult {
     category?: string
     categoryLabel?: string
     ruleId?: string
+    stage?: string
   }
   [key: string]: unknown
 }
@@ -545,16 +546,32 @@ export function useLegalAgent() {
     lastGenerationMs.value = Math.round(result.timing?.generationMs ?? 0)
     lastTotalMs.value = Math.round(result.timing?.totalMs ?? 0)
     generationMode.value = result.generation?.mode || 'local-extractive'
-    if (generationMode.value === 'safety-blocked') {
-      steps.value = [
-        { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
-        {
-          title: '安全规则检查',
-          detail: `命中内容安全规则：${result.safety?.categoryLabel || '安全拦截'}（未检索、未调用模型）`,
-          status: 'done'
-        },
-        { title: '生成并回传来源', detail: '安全拦截，直接返回提示，不调用大模型', status: 'done' }
-      ]
+    if (generationMode.value === 'safety-blocked' || generationMode.value === 'safety-output-filtered') {
+      steps.value =
+        generationMode.value === 'safety-output-filtered'
+          ? [
+              { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+              { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
+              {
+                title: '检索本地知识库',
+                detail: '已完成本地检索；为避免误导，输出被过滤后不展示来源与引用',
+                status: 'done'
+              },
+              {
+                title: '生成并回传来源',
+                detail: `模型回答命中输出安全规则：${result.safety?.categoryLabel || '输出风险'}（${result.safety?.ruleId || 'output-filter'}），已替换为安全提示并清空引用`,
+                status: 'done'
+              }
+            ]
+          : [
+              { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+              {
+                title: '安全规则检查',
+                detail: `命中内容安全规则：${result.safety?.categoryLabel || '安全拦截'}（未检索、未调用模型）`,
+                status: 'done'
+              },
+              { title: '生成并回传来源', detail: '安全拦截，直接返回提示，不调用大模型', status: 'done' }
+            ]
     } else {
       steps.value = [
         { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
@@ -598,7 +615,8 @@ export function useLegalAgent() {
         if (last) steps.value.push(last)
       }
     }
-    activeStep.value = generationMode.value === 'safety-blocked' ? 2 : 4
+    activeStep.value =
+      generationMode.value === 'safety-blocked' ? 2 : generationMode.value === 'safety-output-filtered' ? 3 : 4
     isThinking.value = false
     const generation = isLlmMode(generationMode.value) ? 'llm' : 'local'
     if (assistantIndex >= 0) {
@@ -679,9 +697,11 @@ export function useLegalAgent() {
             ? `LLM + 本地工具调用（${apiModeLabel.value}）`
             : generationMode.value === 'safety-blocked'
               ? '安全拦截（未调用模型）'
-              : generationMode.value === 'local-guidance'
-                ? '本地规则提示（未调用模型）'
-                : '离线检索摘录'
+              : generationMode.value === 'safety-output-filtered'
+                ? '安全拦截（模型输出已过滤）'
+                : generationMode.value === 'local-guidance'
+                  ? '本地规则提示（未调用模型）'
+                  : '离线检索摘录'
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
@@ -694,11 +714,13 @@ export function useLegalAgent() {
                 : 'LLM RAG'
             : message.generationMode === 'safety-blocked'
               ? '安全拦截（未调用模型）'
-              : message.generationMode === 'local-guidance'
-                ? '本地规则提示（未调用模型）'
-                : message.generation === 'local'
-                  ? '离线检索摘录'
-                  : ''
+              : message.generationMode === 'safety-output-filtered'
+                ? '安全拦截（模型输出已过滤）'
+                : message.generationMode === 'local-guidance'
+                  ? '本地规则提示（未调用模型）'
+                  : message.generation === 'local'
+                    ? '离线检索摘录'
+                    : ''
         const friendlyMode = mode ? `（${mode}）` : ''
         const toolsText = message.toolCalls?.length
           ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`

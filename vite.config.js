@@ -44,14 +44,14 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
-        // 把体积大且变动少的第三方库拆成独立缓存分块，业务页面路由本身已按需懒加载。
+        // 只固定稳定的基础框架与图表/二维码分块；Element Plus 组件与图标交给 Rollup 按路由依赖自然拆分，
+        // 避免把全部组件和图标强制并入一个首屏公共块。
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
           if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return 'vendor-echarts'
-          if (/[\\/]node_modules[\\/](@element-plus|element-plus)[\\/]/.test(id)) return 'vendor-element-plus'
           if (/[\\/]node_modules[\\/](vue|@vue|vue-router)[\\/]/.test(id)) return 'vendor-vue'
           if (/[\\/]node_modules[\\/](qrcode|qrcode-terminal)[\\/]/.test(id)) return 'vendor-qrcode'
-          return 'vendor'
+          return undefined
         }
       }
     }

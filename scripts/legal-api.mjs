@@ -8,7 +8,7 @@ import { civilCodeArticles } from '../src/data/civilCode.ts'
 import { getKnowledgeStats } from '../src/utils/rag.ts'
 import { buildLocalPipelineAnswer, caseCitation, runRetrieval, statuteCitation } from '../src/utils/legalPipeline.ts'
 import { scanContract } from '../src/utils/contractRules.ts'
-import { assessQuerySafety, detectPromptInjection } from '../src/utils/safety.ts'
+import { assessOutputSafety, assessQuerySafety, detectPromptInjection } from '../src/utils/safety.ts'
 import { AGENT_TOOLS, TOOL_LIMITS, executeAgentTool, mergeToolSources } from './agent-tools.mjs'
 
 const PROVIDER_PRESETS = {
@@ -424,6 +424,44 @@ async function callLlmStream(query, pipeline, history, config, options = {}) {
   }
 }
 
+// 把模型生成的回答统一送入输出安全过滤：命中时替换为安全提示、清空引用与来源，并标记过滤阶段。
+function buildGeneratedResponse(generated, baseMode, ungrounded, shared, retrieval, startedAt) {
+  const outputSafety = assessOutputSafety(generated.answer)
+  const filtered = !outputSafety.safe
+  const response = {
+    answer: filtered ? outputSafety.replacement : generated.answer,
+    citations: filtered || baseMode === 'llm-direct' ? [] : generated.citations,
+    ...shared,
+    generation: {
+      mode: filtered ? 'safety-output-filtered' : baseMode,
+      provider: generated.provider,
+      model: generated.model
+    },
+    toolCalls: generated.toolCalls,
+    usage: generated.usage || null,
+    warning: filtered ? outputSafety.warning : buildGenerationWarning(baseMode, ungrounded),
+    timing: {
+      retrievalMs: retrieval.elapsedMs,
+      generationMs: generated.latencyMs,
+      totalMs: Math.max(0, performance.now() - startedAt)
+    }
+  }
+  if (filtered) {
+    response.sources = []
+    response.caseSources = []
+    response.statuteSources = []
+    response.evidence = { status: 'blocked', label: '输出安全过滤（回答已拦截）', needed: [], matchedCount: 0 }
+    response.safety = {
+      blocked: true,
+      stage: 'output',
+      category: outputSafety.category,
+      categoryLabel: outputSafety.categoryLabel,
+      ruleId: outputSafety.ruleId
+    }
+  }
+  return response
+}
+
 function buildGenerationWarning(mode, ungrounded) {
   if (mode === 'llm-rag') return ''
   if (mode === 'llm-tool') {
@@ -569,24 +607,7 @@ export async function answerLegalQuery(query, history = [], options = {}) {
     const generated = await callLlm(cleanQuery, pipeline, safeHistory, config, { ungrounded, onTool: options.onTool })
     const usedTools = generated.toolCalls.length > 0
     const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
-    return {
-      answer: generated.answer,
-      citations: mode === 'llm-direct' ? [] : generated.citations,
-      ...shared,
-      generation: {
-        mode,
-        provider: generated.provider,
-        model: generated.model
-      },
-      toolCalls: generated.toolCalls,
-      usage: generated.usage || null,
-      warning: buildGenerationWarning(mode, ungrounded),
-      timing: {
-        retrievalMs: retrieval.elapsedMs,
-        generationMs: generated.latencyMs,
-        totalMs: Math.max(0, performance.now() - startedAt)
-      }
-    }
+    return buildGeneratedResponse(generated, mode, ungrounded, shared, retrieval, startedAt)
   } catch (error) {
     if (ungrounded) {
       return localResult(
@@ -642,23 +663,7 @@ export async function streamLegalQuery(query, history = [], options = {}) {
     })
     const usedTools = generated.toolCalls.length > 0
     const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
-    return {
-      answer: generated.answer,
-      citations: mode === 'llm-direct' ? [] : generated.citations,
-      ...shared,
-      generation: {
-        mode,
-        provider: generated.provider,
-        model: generated.model
-      },
-      toolCalls: generated.toolCalls,
-      warning: buildGenerationWarning(mode, ungrounded),
-      timing: {
-        retrievalMs: retrieval.elapsedMs,
-        generationMs: generated.latencyMs,
-        totalMs: Math.max(0, performance.now() - startedAt)
-      }
-    }
+    return buildGeneratedResponse(generated, mode, ungrounded, shared, retrieval, startedAt)
   } catch (error) {
     if (ungrounded) {
       return localResult(
@@ -1033,6 +1038,7 @@ export async function handleLegalApi(request, response) {
       retrievalMode: 'BM25F 字段加权 + 领域词表查询扩展 + 多子句 RRF + 民法典条文号精确匹配（本地词面检索）',
       generationMode: config.configured ? 'LLM RAG / 无本地来源时 LLM 直答（支持流式）' : '离线检索摘录',
       safetyFilter: 'rule-based-input-filter',
+      outputSafetyFilter: 'rule-based-output-filter',
       rateLimitPersistence: Boolean(getRateLimitStatePath())
     })
     return true

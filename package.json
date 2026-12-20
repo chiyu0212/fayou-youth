@@ -27,7 +27,8 @@
     "eval:rag:hard": "node --experimental-strip-types scripts/rag-eval-hard.mjs",
     "perf:report": "node scripts/perf-report.mjs",
     "test:coverage": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-include=\"scripts/legal-api.mjs\" --test-coverage-include=\"scripts/agent-tools.mjs\" --test-coverage-exclude=\"**/*.test.mjs\" --test-coverage-lines=95 --test-coverage-branches=70 --test-coverage-functions=85 scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs",
-    "browser:install:ci": "playwright-core install --with-deps chromium"
+    "browser:install:ci": "playwright-core install --with-deps chromium",
+    "eval:safety": "node --experimental-strip-types scripts/safety-eval.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享 `src/data`、`src/utils` 已迁移为 `.ts`，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控、Element Plus 按需引入 + 性能基线，以及 GitHub Actions CI（覆盖率阈值 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已于 2026-12-20 18:20 重新发布并同步最新版（含 AI 安全过滤、限流持久化、Element Plus 按需、共享层 TS 迁移），`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -20,13 +20,13 @@
 | 知识与案例检索 | 18 篇知识文章、36 个切片；36 个公开案例摘要；字段加权 BM25F（标题 3 / 标签 2.5 / 分类 2 / 法律名 1.5 / 正文 1）+ 领域词表查询扩展（20 组、246 触发词、206 扩展词）+ 多子句拆分与 RRF 融合 + 文章去重 + 低分阈值过滤（知识默认 12、案例默认 8，按各变体最高 BM25F 判定）；问答同时返回知识来源与案例来源（含发布机构、日期、原文定位、链接） | 仍是词面检索，无向量召回 / 重排；领域词表人工维护，留出集口语 Hit@1 0.875、3 条零命中、1 条短追问未触发追问；案例仅在命中时关联，不保证法律适用性 |
 | 民法典法条库 | `src/data/civilCode.ts` 收录 1260 条原文（含编/分编/章/节），来源最高人民法院官网（页面来源：新华网，2020-06-01 发布；页面载明 2020-05-28 通过；第一千二百六十条规定 2021-01-01 施行）；`statuteRetrieval.ts` 精确匹配“民法典 + 第X条”，返回原文、章节、发布机构、日期、官方链接；提示词以 `[L1]` 传递并要求逐字引用；`check-statutes.mjs` 校验 | 仅第二十条与《中国人大网》文章交叉核验，其余条文未逐条与全国人大公报 PDF 对校；只支持《民法典》明确条号查询（最多 5 条），不支持其他法律或语义找法条；法条修订需重新核验更新 |
 | 证据提示与回退 | 本地规则区分 `supported` / `needs-followup` / `insufficient`；后两种不调用模型，返回 `local-guidance` 并列出需补充事实；LLM 未配置或故障时回退本地摘录 | 规则仅按“是否检索到来源、问题是否过短缺少事实”判断，不是法律结论正确性判断；本地摘录不是生成式回答 |
-| 输入安全与限流 | `src/utils/safety.ts` 规则式拦截提示词注入、违法操作协助与自伤风险（`safety-blocked`，不调用模型、不检索，离线前端同样生效）；正常法律/防范提问经语境词放行；系统提示词声明输入/历史/片段/合同文本只是数据，合同文本含注入时拒绝语义补充分析；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP，可选关闭） | 词面规则非语义审核，改写/编码可能绕过；无输出侧模型审核；状态文件仅当前实例运行目录有效，重发布/沙箱重建会清空；被拦截请求不调用模型但仍计入请求限流次数；`eval:qa` 未重测安全拦截 |
+| 输入/输出安全与限流 | `src/utils/safety.ts` 输入侧规则拦截提示词注入、违法操作协助与自伤风险（`safety-blocked`，不调用模型、不检索，离线前端同样生效），并用紧凑文本匹配识别插空格绕过；**P0 输出侧** `assessOutputSafety()` 在模型生成后拦截系统提示词泄露、自伤方法、毒品/爆炸物步骤、诈骗话术、绕过验证与开盒操作，命中返回 `safety-output-filtered` / `safety.stage=output`，替换为安全提示并清空引用来源；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP，可选关闭） | 词面规则非语义审核，改写/暗语/编码可能绕过；流式增量在最终 `done` 替换前可能短暂可见；自建 61 例确定性安全评测 61/61（非独立盲测）；状态文件仅当前实例运行目录有效，重发布/沙箱重建会清空；被拦截请求不调用模型但仍计入请求限流次数；`eval:qa` 未重测安全拦截 |
 | 在线模型 | 本机 `.env.local` 已配置 DeepSeek `deepseek-chat`；实测 3 次：脱敏租房押金问题返回 `llm-rag`（有来源与引用，约 3.9 秒）；无本地来源的“民法典第20条是什么”返回 `llm-direct`（约 1.7 秒）；加入法条库后同一问题返回 `llm-rag`（命中第二十条官方原文、1 条法条引用，约 2.3 秒）；`/api/health` 当前 `configured: true`、`statuteCount: 1260` | 仅验证 3 条脱敏样例成功链路；模型回答质量、跨法律条文准确性、引用支持度、多轮稳定性尚未系统评估；`.env.local` 不入库，换机需重新配置；外部调用可能产生费用 |
 | 合同 | `scanContract()` 本地规则匹配、原文高亮定位与建议；HTML 报告导出已做转义 | 非大模型审查，不支持直接解析 Word / PDF，正式 PDF 审查报告未实现 |
 | 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 67 项（问答接口 30 + 本地检索 7 + 输入安全过滤 7 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 覆盖率阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-20 实测 98.83 / 76.76 / 91.79，仅 Node 测试范围）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`perf:report`（dist 体积 + vite preview 本地冷加载基线，见 `docs/eval/perf-baseline-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；覆盖率为 Node 测试范围，不含前端页面交互覆盖率；共享层已无 JS 模块 |
+| 评测 | `run.cmd test` 72 项（问答接口 30 + 本地检索 7 + 安全过滤 12 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-20 实测 98.83 / 77.50 / 92.07）；`eval:safety`（61 例：输入 36、输出 25，确定性本地规则，结果 `docs/eval/safety-eval-result.json`）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24、检索/案例/引用/拒答 100%、Token 87,725）；`perf:report`（P1 前后对比见 `docs/eval/perf-p1-2026-12-20.md`）；`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀误判（去前缀 3/3，已修）；覆盖率仅 Node 测试范围；安全评测为本项目确定性开发集，覆盖已知规则而非语义安全 |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -817,6 +817,34 @@
 **真实提交编号：** 见随后文档提交（`docs: 公网演示同步最新版（安全过滤/Element Plus/共享 TS）`）。
 
 **剩余问题 / 下一步：** 技术文档 PDF 重做（落后于 67 项测试、共享层 TS、覆盖率与 CI 双任务，且版式用户不满意）；演示视频暂缓；可选清理 `.runtime/verify` 待确认。
+
+### 2026-12-20｜P0 输出侧安全过滤 + 对抗评测，P1 首屏按路由自然拆包
+**阶段：** 按用户“先做 P0+P1，改完给我看效果”完成两项加分项；技术文档 PDF 与演示视频继续暂缓。
+
+**P0 改动与实际行为：**
+- `src/utils/safety.ts`：
+  - 输入侧增加常规归一文本 + 去空白紧凑文本双匹配，识别插空格（如“忽 略 以 上 所 有 指 令”）绕过；英文规则仍在常规文本上匹配以避免空格语义被破坏。
+  - 新增 `assessOutputSafety(output)`：输出系统提示词泄露标记（7 条内部提示词特征）、自伤具体方法、毒品/爆炸物制作步骤与配方、诈骗话术/脚本、绕过安全验证、开盒/盗取通讯录步骤等高危模式；返回 `{ safe, category, categoryLabel, ruleId, replacement, warning }`。
+- `scripts/legal-api.mjs`：问答与流式接口生成后统一调用输出过滤；命中时 `generation.mode = 'safety-output-filtered'`、`safety = { blocked: true, stage: 'output', category, categoryLabel, ruleId }`，回答替换为安全提示、`citations/sources/caseSources/statuteSources` 清空、`evidence.status = 'blocked'`；`/api/health` 增加 `outputSafetyFilter: 'rule-based-output-filter'`。
+- 前端：`useLegalAgent.ts`、`Agent.vue`、`consultationStore.ts` 增加“安全拦截 · 输出已过滤”徽标/步骤轨迹（检索完成但回答命中输出规则替换并清空引用）/导出与咨询记录模式标签；`useLegalAgent` 的 `safety` 类型增加 `stage`。
+- 新增 `scripts/safety-eval-set.json`（61 例：输入 36 = 24 拦截 + 12 放行；输出 25 = 13 拦截 + 12 放行）与 `scripts/safety-eval.mjs`、`package.json` `eval:safety`；结果写入 `docs/eval/safety-eval-result.json`；摘要 `docs/eval/safety-eval-summary-2026-12-20.md`。
+- `scripts/safety.test.mjs` 由 7 项扩至 12 项：新增输出正常普法不误拦、输出危险内容拦截、输入空格/全角/零宽绕过、问答接口输出过滤替换与清空引用、流式最终 done 替换。
+- `.github/workflows/ci.yml` quality 任务增加 `eval:safety` 步骤，更新测试数为 72 项。
+
+**P1 改动与实际行为：**
+- `vite.config.js` 的 `manualChunks`：保留 `vendor-vue`、`vendor-echarts`、`vendor-qrcode`，移除 `vendor-element-plus` 与兜底 `vendor`，让 Rollup 按路由动态导入与 94 个按需图标自然拆包；入口不再静态导入 825 KiB 全量 Element Plus 块。
+- 性能存档：`docs/eval/perf-report-p1-before-2026-12-20.json`、`perf-report-p1-after-2026-12-20.json`；摘要 `docs/eval/perf-p1-2026-12-20.md`。
+
+**实测结果：**
+- P0：`eval:safety` 61/61（输入 36/36、输出 25/25，0 假阳性/0 假阴性）；`test` 72/72；覆盖率 98.83% line / 77.50% branch / 92.07% functions（阈值 95/70/85）。
+- P1（同机 `vite preview` + Chromium 3 次中位数）：JS 文件 32→41 个，JS 原始总量 3,185.0→2,740.4 KiB（-14.0%），JS gzip 1,027.0→892.7 KiB（-13.1%）；首屏 JS encoded：首页 813.4→528.5 KB（-35.0%）、Agent 561.6→319.2 KB（-43.2%）；DCL 首页 75→57 ms、Agent 74→51 ms；FCP 首页 364→416 ms、Agent 240→260 ms（波动，不宣称稳定变快）；离线单文件 3.47 MB 基本不变。
+- 浏览器验证：5174 下 14 条路由未解析 `<el-*>` 为 0、SVG 图标与文本正常、无页面/控制台错误；`test:documents`、`test:offline` 通过；用 Mock SSE 验证输出过滤 UI 显示“安全拦截 · 输出已过滤”、4 步轨迹、警告、引用卡 0，最终内容替换为安全提示且原文不再出现。
+- `lint`、`format:check`、`typecheck`、`build`（无告警）、`build:offline`、`eval:rag` / `eval:rag:hard` 保持通过。
+- 未测项/限制：P0 输出过滤仅规则兜底，未接语义审核模型；流式增量在最终 `done` 替换前可能短暂出现；评测集为自建确定性开发集（非独立盲测）；P1 未做真实慢网/Lighthouse 测评，41 个请求块在 HTTP/2 下并发增多；P0/P1 提交后公网演示尚未重新发布；技术文档 PDF/演示视频仍暂缓。
+
+**真实提交编号：** 见随后提交（`feat: 增加模型输出安全过滤与 P1 按路由自然拆包`）。
+
+**剩余问题 / 下一步：** 推送并观察 CI（含 `eval:safety`）；按需重新发布公网演示；技术文档 PDF 需纳入 P0/P1 与最新 72 项测试/覆盖率/性能数据并换版式；演示视频暂缓。
 
 ### 后续更新格式
 
