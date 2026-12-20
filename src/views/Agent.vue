@@ -53,7 +53,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
   <div class="agent-page">
     <PageHeader
       title="AI 普法 Agent"
-      subtitle="18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文本地检索 + 可配置大模型 API（支持流式生成与本地工具调用）；回答标注 LLM RAG、LLM + 工具调用、LLM 直答（无本地来源）、离线检索摘录或本地规则提示，并按轮保存到本机咨询记录"
+      subtitle="18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文本地检索 + 可配置大模型 API（支持流式生成与本地工具调用）；回答标注 LLM RAG、LLM + 工具调用、LLM 直答（无本地来源）、离线检索摘录、本地规则提示或安全拦截（未调用模型），并按轮保存到本机咨询记录"
       :show-refresh="false"
     >
       <template #extra>
@@ -126,7 +126,9 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                       ? 'LLM 直答'
                       : generationMode === 'llm-tool'
                         ? 'LLM + 工具调用'
-                        : 'RAG'
+                        : generationMode === 'safety-blocked'
+                          ? '安全拦截'
+                          : 'RAG'
                 }}</em></strong
               >
               <span><i :class="apiStatusClass"></i> {{ apiModeLabel }}</span>
@@ -169,11 +171,13 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                         : message.generationMode === 'llm-tool'
                           ? 'LLM + 本地工具调用'
                           : 'LLM RAG'
-                      : message.generationMode === 'local-guidance'
-                        ? '本地规则提示'
-                        : message.generation === 'local'
-                          ? '离线检索'
-                          : 'Agent'
+                      : message.generationMode === 'safety-blocked'
+                        ? '安全拦截 · 未调用模型'
+                        : message.generationMode === 'local-guidance'
+                          ? '本地规则提示'
+                          : message.generation === 'local'
+                            ? '离线检索'
+                            : 'Agent'
                   }}
                 </span>
               </div>

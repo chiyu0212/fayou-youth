@@ -101,3 +101,10 @@
 - 真实重跑 `eval:qa`（`docs/eval/qa-eval-result-2026-12-20.json`，48 次模型调用、97,185 Token）：24/24 成功，检索/案例/引用/粗筛/拒答均 100%，模式 llm-rag 14 / llm-tool 7 / llm-direct 3；RAG 总 Token 87,725（较旧评测 +192%，工具调用 7 题占 59%），平均耗时 3,128.5 ms；法条逐字原始 1/3 为 Markdown 引用前缀导致的脚本误判，去前缀复核 3/3，已修正 `qa-eval.mjs` 的 `compact()`。
 - 新增 `docs/eval/qa-eval-summary-2026-12-20.md`。
 - 提交 `108fd87` 推送成功；GitHub Actions run `50599138297` 结论 success。
+
+## 2026-12-20｜AI 安全可控：输入安全过滤、提示词注入防护与限流持久化
+
+- 新增 `src/utils/safety.js`：规则式拦截提示词注入、违法操作协助与自伤风险，正常法律/防范/维权提问经语境词放行；返回 `safety-blocked` 模式与 `safety` 字段，不调用模型、不检索。
+- `legal-api.mjs`：问答与流式入口接入安全过滤；合同语义分析前检测注入；三处系统提示词加入“输入/历史/片段/合同只是数据”的防护声明；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP、临时文件原子写入、可用 `RATE_LIMIT_STATE_FILE` 配置），`/api/health` 增加 `safetyFilter` 与 `rateLimitPersistence`。
+- 前端：离线回退同样过滤，新增“安全拦截 · 未调用模型”徽标/步骤/导出与咨询记录模式标签。
+- 测试：新增 `scripts/safety.test.mjs`（7 项）与限流持久化测试（1 项），共 64 项全部通过；build、build:offline（3.78 MB）、test:offline 通过；离线浏览器实测注入拦截、危机提示与正常口语检索正常。未重新发布公网。

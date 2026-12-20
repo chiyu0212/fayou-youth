@@ -7,7 +7,8 @@ const MODE_LABELS = {
   'llm-direct': 'LLM 直答（无本地来源）',
   'llm-tool': 'LLM + 本地工具调用',
   'local-extractive': '离线检索摘录',
-  'local-guidance': '本地规则提示'
+  'local-guidance': '本地规则提示',
+  'safety-blocked': '安全拦截（未调用模型）'
 }
 
 function cleanText(value, maxLength) {

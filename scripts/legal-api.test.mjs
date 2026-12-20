@@ -9,6 +9,10 @@ import {
   streamLegalQuery
 } from './legal-api.mjs'
 import { AGENT_TOOLS, executeAgentTool } from './agent-tools.mjs'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
+process.env.NODE_ENV = 'test'
 
 const question = '租房到期，房东不退押金怎么办？'
 // 保留原始 fetch，避免被模型模拟函数拦截本地 SSE 测试请求。
@@ -715,4 +719,54 @@ test('Function Calling：工具轮次达到上限后强制关闭工具，要求�
   assert.equal(result.generation.mode, 'llm-tool')
   assert.equal(result.toolCalls.length, 2)
   assert.ok(result.statuteSources.some((item) => item.articleNumber === 20))
+})
+
+test('限流计数持久化：内存清空后从状态文件恢复额度，状态文件不保存明文 IP', async (t) => {
+  mockModel(t, '', () => {
+    throw new Error('不应发起请求')
+  })
+  const stateFile = `.runtime/tmp/rate-limit-test-${process.pid}-${Date.now()}.json`
+  const previous = {
+    stateFile: process.env.RATE_LIMIT_STATE_FILE,
+    minute: process.env.API_RATE_LIMIT_PER_MINUTE,
+    ipDaily: process.env.API_RATE_LIMIT_PER_IP_DAILY,
+    daily: process.env.API_DAILY_LIMIT,
+    total: process.env.API_TOTAL_LIMIT
+  }
+  process.env.RATE_LIMIT_STATE_FILE = stateFile
+  Object.assign(process.env, {
+    API_RATE_LIMIT_PER_MINUTE: '100',
+    API_RATE_LIMIT_PER_IP_DAILY: '0',
+    API_DAILY_LIMIT: '100',
+    API_TOTAL_LIMIT: '2'
+  })
+  resetRateLimitState()
+  try {
+    await withLegalServer(async (base) => {
+      assert.notEqual(await postQuery(base), 429)
+      assert.notEqual(await postQuery(base), 429)
+      const raw = await readFile(resolve(stateFile), 'utf8')
+      assert.ok(!raw.includes('203.0.113.9'), '状态文件不应保存明文 IP')
+      assert.equal(JSON.parse(raw).totalUsed, 2)
+
+      // 模拟进程重启：清空内存但保留状态文件，下一次请求应读取文件并因总额度用尽被拒绝。
+      resetRateLimitState({ keepPersistedCounts: true })
+      assert.equal(await postQuery(base), 429)
+      assert.equal(await postQuery(base, '/api/contract/analyze'), 429)
+    })
+  } finally {
+    resetRateLimitState()
+    if (previous.stateFile === undefined) delete process.env.RATE_LIMIT_STATE_FILE
+    else process.env.RATE_LIMIT_STATE_FILE = previous.stateFile
+    for (const [key, value] of [
+      ['API_RATE_LIMIT_PER_MINUTE', previous.minute],
+      ['API_RATE_LIMIT_PER_IP_DAILY', previous.ipDaily],
+      ['API_DAILY_LIMIT', previous.daily],
+      ['API_TOTAL_LIMIT', previous.total]
+    ]) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    resetRateLimitState()
+  }
 })

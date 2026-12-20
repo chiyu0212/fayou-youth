@@ -6,6 +6,7 @@ import { downloadText } from '../utils/download'
 import { getKnowledgeStats } from '../utils/rag'
 import { buildLocalPipelineAnswer, runRetrieval } from '../utils/legalPipeline'
 import { consultationStore } from '../utils/consultationStore'
+import { assessQuerySafety } from '../utils/safety'
 
 export interface SourceItem {
   id?: string
@@ -69,6 +70,12 @@ export interface LegalResult {
   retrieval?: { elapsedMs?: number }
   warning?: string
   toolCalls?: ToolCallRecord[]
+  safety?: {
+    blocked?: boolean
+    category?: string
+    categoryLabel?: string
+    ruleId?: string
+  }
   [key: string]: unknown
 }
 
@@ -159,10 +166,11 @@ function buildConsultationRecord(result: LegalResult, query: string) {
       meta: [item.source?.publisher, item.source?.date].filter(Boolean).join(' · ')
     }))
   ]
-  const category =
-    result.sources?.[0]?.category ||
-    result.caseSources?.[0]?.category ||
-    (result.statuteSources?.length ? '法律条文咨询' : '综合法律咨询')
+  const category = result.safety?.blocked
+    ? '安全拦截提示'
+    : result.sources?.[0]?.category ||
+      result.caseSources?.[0]?.category ||
+      (result.statuteSources?.length ? '法律条文咨询' : '综合法律咨询')
   return {
     id: `ZX${Date.now().toString(36).toUpperCase()}`,
     title: query.replace(/\s+/g, ' ').slice(0, 28),
@@ -309,6 +317,27 @@ export function useLegalAgent() {
 
   function localFallback(query: string, history: ChatTurn[]): LegalResult {
     const startedAt = performance.now()
+    const safety = assessQuerySafety(query)
+    if (!safety.allowed) {
+      return {
+        answer: safety.reply || '',
+        citations: [],
+        sources: [],
+        caseSources: [],
+        statuteSources: [],
+        evidence: { status: 'blocked', label: '安全拦截（未检索）', needed: [], matchedCount: 0 },
+        generation: { mode: 'safety-blocked', provider: 'safety-filter', model: 'rule-based-input-filter' },
+        safety: {
+          blocked: true,
+          category: safety.category || '',
+          categoryLabel: safety.categoryLabel || '',
+          ruleId: safety.ruleId || ''
+        },
+        warning: safety.warning || '安全规则拦截：未调用大模型、未检索来源。',
+        toolCalls: [],
+        timing: { retrievalMs: 0, generationMs: 0, totalMs: Math.max(0, performance.now() - startedAt) }
+      }
+    }
     const pipeline = runRetrieval(query, { topK: 5, caseTopK: 3 })
     const answer = buildLocalPipelineAnswer(pipeline)
     const totalMs = Math.max(0, performance.now() - startedAt)
@@ -516,34 +545,46 @@ export function useLegalAgent() {
     lastGenerationMs.value = Math.round(result.timing?.generationMs ?? 0)
     lastTotalMs.value = Math.round(result.timing?.totalMs ?? 0)
     generationMode.value = result.generation?.mode || 'local-extractive'
-    steps.value = [
-      { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
-      { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
-      {
-        title: '检索本地知识库',
-        detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`,
-        status: 'done'
-      },
-      {
-        title: '拼接 RAG 上下文',
-        detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`,
-        status: 'done'
-      },
-      {
-        title: '生成并回传来源',
-        detail:
-          generationMode.value === 'llm-tool'
-            ? `${result.generation.provider} / ${result.generation.model} 调用本地工具 ${result.toolCalls?.length || 0} 次后生成回答（流式接收）`
-            : generationMode.value === 'llm-rag'
-              ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）`
-              : generationMode.value === 'llm-direct'
-                ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）`
-                : generationMode.value === 'local-guidance'
-                  ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}`
-                  : '未配置 LLM，返回本地检索摘录',
-        status: 'done'
-      }
-    ]
+    if (generationMode.value === 'safety-blocked') {
+      steps.value = [
+        { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+        {
+          title: '安全规则检查',
+          detail: `命中内容安全规则：${result.safety?.categoryLabel || '安全拦截'}（未检索、未调用模型）`,
+          status: 'done'
+        },
+        { title: '生成并回传来源', detail: '安全拦截，直接返回提示，不调用大模型', status: 'done' }
+      ]
+    } else {
+      steps.value = [
+        { title: '理解咨询问题', detail: '已记录问题文本与最近对话', status: 'done' },
+        { title: '提取问题要素', detail: extractFactDetail(text, history.length), status: 'done' },
+        {
+          title: '检索本地知识库',
+          detail: `命中法条原文 ${result.statuteSources?.length || 0} 条、知识片段 ${result.sources?.length || 0} 条、关联案例 ${result.caseSources?.length || 0} 个`,
+          status: 'done'
+        },
+        {
+          title: '拼接 RAG 上下文',
+          detail: `构造 ${result.statuteSources?.length || 0} 条法条、${result.sources?.length || 0} 段知识来源、${result.caseSources?.length || 0} 个案例摘要并附加最近 ${history.length} 条对话`,
+          status: 'done'
+        },
+        {
+          title: '生成并回传来源',
+          detail:
+            generationMode.value === 'llm-tool'
+              ? `${result.generation.provider} / ${result.generation.model} 调用本地工具 ${result.toolCalls?.length || 0} 次后生成回答（流式接收）`
+              : generationMode.value === 'llm-rag'
+                ? `${result.generation.provider} / ${result.generation.model} RAG 生成完成（流式接收）`
+                : generationMode.value === 'llm-direct'
+                  ? `${result.generation.provider} / ${result.generation.model} 直接回答（无本地来源，流式接收）`
+                  : generationMode.value === 'local-guidance'
+                    ? `依据不足或需追问：${result.evidence?.label || '本地规则提示'}`
+                    : '未配置 LLM，返回本地检索摘录',
+          status: 'done'
+        }
+      ]
+    }
     if (isLlmMode(generationMode.value)) {
       const toolCount = result.toolCalls?.length || 0
       if (toolCount > 0 && !steps.value.some((item) => item.title === '调用本地工具')) {
@@ -557,7 +598,7 @@ export function useLegalAgent() {
         if (last) steps.value.push(last)
       }
     }
-    activeStep.value = 4
+    activeStep.value = generationMode.value === 'safety-blocked' ? 2 : 4
     isThinking.value = false
     const generation = isLlmMode(generationMode.value) ? 'llm' : 'local'
     if (assistantIndex >= 0) {
@@ -636,9 +677,11 @@ export function useLegalAgent() {
           ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
           : generationMode.value === 'llm-tool'
             ? `LLM + 本地工具调用（${apiModeLabel.value}）`
-            : generationMode.value === 'local-guidance'
-              ? '本地规则提示（未调用模型）'
-              : '离线检索摘录'
+            : generationMode.value === 'safety-blocked'
+              ? '安全拦截（未调用模型）'
+              : generationMode.value === 'local-guidance'
+                ? '本地规则提示（未调用模型）'
+                : '离线检索摘录'
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
@@ -649,11 +692,13 @@ export function useLegalAgent() {
               : message.generationMode === 'llm-tool'
                 ? 'LLM + 本地工具调用'
                 : 'LLM RAG'
-            : message.generationMode === 'local-guidance'
-              ? '本地规则提示（未调用模型）'
-              : message.generation === 'local'
-                ? '离线检索摘录'
-                : ''
+            : message.generationMode === 'safety-blocked'
+              ? '安全拦截（未调用模型）'
+              : message.generationMode === 'local-guidance'
+                ? '本地规则提示（未调用模型）'
+                : message.generation === 'local'
+                  ? '离线检索摘录'
+                  : ''
         const friendlyMode = mode ? `（${mode}）` : ''
         const toolsText = message.toolCalls?.length
           ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`
@@ -662,7 +707,7 @@ export function useLegalAgent() {
       })
       .join('\n\n' + '—'.repeat(30) + '\n\n')
     downloadText(
-      `法佑青年 · AI普法咨询记录\n导出时间：${new Date().toLocaleString('zh-CN')}\n检索方式：BM25 本地知识切片与案例摘要检索\n生成方式：${modeText}\n\n${text}\n\n提示：本结论仅供普法学习参考，不替代专业律师意见。`,
+      `法佑青年 · AI普法咨询记录\n导出时间：${new Date().toLocaleString('zh-CN')}\n检索方式：BM25F 本地知识切片与案例摘要检索\n生成方式：${modeText}\n\n${text}\n\n提示：本结论仅供普法学习参考，不替代专业律师意见。`,
       '法佑青年-法律咨询结论.txt'
     )
     ElMessage.success('咨询结论已导出')
