@@ -1,9 +1,9 @@
 export const CALENDAR_STORE_KEY = 'fayou.calendarReminders.v1'
 const MAX_REMINDERS = 80
 
-function cleanKeys(keys) {
+function cleanKeys(keys: unknown): string[] {
   if (!Array.isArray(keys)) return []
-  const result = []
+  const result: string[] = []
   for (const raw of keys) {
     const key = typeof raw === 'string' ? raw.slice(0, 160) : ''
     if (!key || result.includes(key)) continue
@@ -13,7 +13,7 @@ function cleanKeys(keys) {
   return result
 }
 
-function getBrowserStorage() {
+function getBrowserStorage(): Storage | null {
   try {
     if (typeof localStorage === 'undefined') return null
     const probe = 'fayou.storage.probe'
@@ -26,8 +26,8 @@ function getBrowserStorage() {
 }
 
 // 法律日历提醒只保存订阅的节点键（日期|标题），仅存当前浏览器，不会真正推送通知。
-export function createCalendarStore(storage = getBrowserStorage()) {
-  let memory = []
+export function createCalendarStore(storage: Storage | null = getBrowserStorage()) {
+  let memory: string[] = []
 
   function read() {
     if (!storage) return memory
@@ -40,7 +40,7 @@ export function createCalendarStore(storage = getBrowserStorage()) {
     }
   }
 
-  function write(keys) {
+  function write(keys: unknown): boolean {
     memory = cleanKeys(keys)
     if (!storage) return false
     try {
@@ -58,13 +58,13 @@ export function createCalendarStore(storage = getBrowserStorage()) {
     list() {
       return read()
     },
-    toggle(key) {
+    toggle(key: string) {
       const current = read()
       const next = current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
       const persisted = write(next)
       return { keys: read(), persisted }
     },
-    setKeys(keys) {
+    setKeys(keys: unknown) {
       const persisted = write(keys)
       return { keys: read(), persisted }
     }

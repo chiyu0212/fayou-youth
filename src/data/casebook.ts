@@ -1,7 +1,31 @@
-import { sources } from './caseSources.js'
+import { sources, type CaseSource } from './caseSources.ts'
+
+export interface CaseLesson {
+  topic: string
+  question: string
+  answer: boolean | string
+  why: string
+  task: string
+}
+
+export interface LegalCase {
+  id: number
+  category: string
+  kind: string
+  source: CaseSource
+  locator: string
+  agency?: string
+  docket?: string
+  title: string
+  tags: string[]
+  story: string
+  result: string
+  insight: string
+  lesson: CaseLesson
+}
 
 // 一案一课。locator 是原文内的定位提示，id 仅供站内跳转。只在来源明确披露时填写案号和办案机关。
-export const legalCases = [
+export const legalCases: LegalCase[] = [
   {
     id: 1,
     category: '兼职劳务',
@@ -783,7 +807,7 @@ export const legalCases = [
 
 export const sourceCount = new Set(legalCases.map((item) => item.source.url)).size
 
-export function matchesCase(item, keyword) {
+export function matchesCase(item: LegalCase, keyword: string): boolean {
   const term = keyword.trim().toLowerCase()
   if (!term) return true
   const { source, lesson } = item
@@ -799,7 +823,7 @@ export function matchesCase(item, keyword) {
     item.docket,
     item.locator,
     source.publisher,
-    source.credit,
+    source.credit || '',
     source.title,
     lesson.topic,
     lesson.question,

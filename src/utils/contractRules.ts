@@ -1,6 +1,33 @@
 export const CONTRACT_RULE_VERSION = 'local-rules-v1.0'
 
-export const contractRules = [
+export interface ContractRule {
+  id: string
+  category: string
+  level: string
+  title: string
+  patterns: RegExp[]
+  suggestion: string
+  law: string
+}
+
+export interface ContractRuleFinding {
+  id: number
+  ruleId: string
+  level: string
+  levelText: string
+  title: string
+  clause: string
+  evidence: string
+  keyword: string
+  matchStart: number
+  matchEnd: number
+  suggestion: string
+  law: string
+  category: string
+  source: string
+}
+
+export const contractRules: ContractRule[] = [
   {
     id: 'deposit-no-refund',
     category: '押金与费用',
@@ -145,7 +172,7 @@ export const contractRules = [
   }
 ]
 
-function getClauseAt(text, start, end) {
+function getClauseAt(text: string, start: number, end: number): string {
   const boundaryPattern = /[\n。；]/
   let clauseStart = 0
   let clauseEnd = text.length
@@ -175,11 +202,17 @@ function getClauseAt(text, start, end) {
   return text.slice(clauseStart, clauseEnd).trim()
 }
 
-function regexMatches(text, pattern) {
+interface RegexMatch {
+  start: number
+  end: number
+  text: string
+}
+
+function regexMatches(text: string, pattern: RegExp): RegexMatch[] {
   const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`
   const expression = new RegExp(pattern.source, flags)
-  const matches = []
-  let match
+  const matches: RegexMatch[] = []
+  let match: RegExpExecArray | null
 
   while ((match = expression.exec(text)) !== null) {
     if (match.index === expression.lastIndex) expression.lastIndex += 1
@@ -190,10 +223,17 @@ function regexMatches(text, pattern) {
   return matches
 }
 
-export function scanContract(contractText) {
+export function scanContract(contractText: unknown) {
   const text = String(contractText || '')
   const startedAt = performance.now()
-  const candidates = []
+  interface ContractCandidate {
+    rule: ContractRule
+    matchStart: number
+    matchEnd: number
+    evidence: string
+    clause: string
+  }
+  const candidates: ContractCandidate[] = []
 
   for (const rule of contractRules) {
     for (const pattern of rule.patterns) {
@@ -210,8 +250,8 @@ export function scanContract(contractText) {
   }
 
   candidates.sort((left, right) => left.matchStart - right.matchStart || left.matchEnd - right.matchEnd)
-  const selected = []
-  const seen = new Set()
+  const selected: ContractCandidate[] = []
+  const seen = new Set<string>()
 
   for (const candidate of candidates) {
     const key = `${candidate.rule.id}:${candidate.matchStart}:${candidate.matchEnd}`
@@ -224,11 +264,12 @@ export function scanContract(contractText) {
     selected.push(candidate)
   }
 
-  const findings = selected.map((item, index) => ({
+  const levelLabels: Record<string, string> = { high: '高风险', medium: '中风险', low: '低风险' }
+  const findings: ContractRuleFinding[] = selected.map((item, index) => ({
     id: index + 1,
     ruleId: item.rule.id,
     level: item.rule.level,
-    levelText: { high: '高风险', medium: '中风险', low: '低风险' }[item.rule.level],
+    levelText: levelLabels[item.rule.level] || '',
     title: item.rule.title,
     clause: item.clause,
     evidence: item.evidence,
@@ -251,10 +292,12 @@ export function scanContract(contractText) {
   }
 }
 
-export function calculateContractRisk(findings) {
+export function calculateContractRisk(findings: Array<{ level: string }>) {
   const counts = { high: 0, medium: 0, low: 0, total: findings.length }
   for (const finding of findings) {
-    if (finding.level in counts) counts[finding.level] += 1
+    if (finding.level === 'high') counts.high += 1
+    else if (finding.level === 'medium') counts.medium += 1
+    else if (finding.level === 'low') counts.low += 1
   }
   const penalty = counts.high * 18 + counts.medium * 10 + counts.low * 4
   const densityPenalty = Math.max(0, counts.total - 4) * 2

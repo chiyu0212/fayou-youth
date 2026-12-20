@@ -1,16 +1,92 @@
-import { FILLER_CHARS, QUERY_EXPANSIONS, STOP_WORDS } from './ragLexicon.js'
+import { FILLER_CHARS, QUERY_EXPANSIONS, STOP_WORDS } from './ragLexicon.ts'
+
+export interface KnowledgeArticle {
+  id: string | number
+  title: string
+  category: string
+  content: string
+  summary?: string
+  tags?: string[]
+  law?: string
+  [key: string]: unknown
+}
+
+export interface KnowledgeChunk {
+  id: string
+  articleId: string | number
+  chunkIndex: number
+  title: string
+  category: string
+  law: string
+  tags: string[]
+  text: string
+  excerpt: string
+}
+
+export interface RetrievedSource {
+  id: string
+  articleId: string | number
+  title: string
+  category: string
+  law: string
+  tags: string[]
+  excerpt: string
+  content: string
+  score: number
+  rank: number
+  [key: string]: unknown
+}
+
+export interface KnowledgeRetrievalResult {
+  query: string
+  articleCount: number
+  chunkCount: number
+  topK: number
+  sources: RetrievedSource[]
+  elapsedMs: number
+  retrievalMode: string
+}
+
+export interface QueryAnalysis {
+  base: string
+  expanded: string
+  terms: string[]
+}
+
+interface TokenizeOptions {
+  expand?: boolean
+}
+
+interface RetrieveKnowledgeOptions {
+  expand?: boolean
+  topK?: number
+  minScore?: number
+}
+
+interface KnowledgeIndexDocument {
+  chunk: KnowledgeChunk
+  fields: Record<string, string[]>
+  frequencies: Map<string, number>
+  weightedLength: number
+}
+
+interface KnowledgeIndex {
+  documents: KnowledgeIndexDocument[]
+  documentFrequency: Map<string, number>
+  averageLength: number
+}
 
 const CHUNK_TARGET_LENGTH = 240
 const CHUNK_OVERLAP_LENGTH = 60
 const MAX_SOURCE_COUNT = 5
 
 // BM25F 字段权重：标题/标签/分类命中的片段比正文偶然提到词更相关。
-const FIELD_WEIGHTS = { title: 3, tags: 2.5, category: 2, law: 1.5, text: 1 }
+const FIELD_WEIGHTS: Record<string, number> = { title: 3, tags: 2.5, category: 2, law: 1.5, text: 1 }
 // 多子句问题拆分后用倒数排名融合（RRF）合并各子句排名，避免某一子句的长词压过另一子句。
 const RRF_K = 60
 const QUERY_CLAUSE_SPLIT = /[，,；;。！!？?]+|(?:还有|另外|同时|并且|而且|以及)/
 
-function normalizeText(value) {
+function normalizeText(value: unknown): string {
   return String(value || '')
     .toLowerCase()
     .replace(/[\u3000\s]+/g, ' ')
@@ -21,21 +97,21 @@ function normalizeText(value) {
 const QUESTION_SCAFFOLD_PATTERN =
   /有什么|是什么|有什么用|有什么区别|有哪些|怎么办|怎么样|为什么|怎么|如何|是否|能不能|可不可以|请问|想问一下|麻烦问一下/g
 
-function stripQuestionScaffolds(text) {
+function stripQuestionScaffolds(text: string): string {
   return text.replace(QUESTION_SCAFFOLD_PATTERN, ' ').replace(/\s+/g, ' ').trim()
 }
 
-function isAsciiTerm(term) {
+function isAsciiTerm(term: string): boolean {
   return /^[a-z0-9 ]+$/.test(term)
 }
 
-function matchesTrigger(text, trigger) {
+function matchesTrigger(text: string, trigger: string): boolean {
   if (!trigger) return false
   if (!isAsciiTerm(trigger)) return text.includes(trigger)
   return new RegExp(`(^|[^a-z0-9])${trigger}([^a-z0-9]|$)`).test(text)
 }
 
-function expandQuery(normalizedBase) {
+function expandQuery(normalizedBase: string): string {
   if (!normalizedBase) return ''
   const additions = []
   for (const item of QUERY_EXPANSIONS) {
@@ -44,8 +120,8 @@ function expandQuery(normalizedBase) {
   return additions.length ? `${normalizedBase} ${additions.join(' ')}` : normalizedBase
 }
 
-function rawTokens(text) {
-  const tokens = []
+function rawTokens(text: string): string[] {
+  const tokens: string[] = []
   const latinWords = text.match(/[a-z0-9]+/g) || []
   tokens.push(...latinWords.filter((word) => word.length > 1 && !STOP_WORDS.has(word)))
 
@@ -65,23 +141,23 @@ function rawTokens(text) {
   return tokens
 }
 
-export function tokenize(value, options = {}) {
+export function tokenize(value: unknown, options: TokenizeOptions = {}): string[] {
   const baseText = stripQuestionScaffolds(normalizeText(value))
   const text = options.expand ? expandQuery(baseText) : baseText
   return rawTokens(text)
 }
 
-function isFillerTerm(term) {
+function isFillerTerm(term: string): boolean {
   if (term.length < 2) return false
   return [...term].every((char) => FILLER_CHARS.has(char))
 }
 
 // 查询分析：归一 → 去疑问套话 → 领域词表扩展 → 去重并剔除纯虚词片段。
-export function analyzeQuery(query, options = {}) {
+export function analyzeQuery(query: unknown, options: { expand?: boolean } = {}): QueryAnalysis {
   const base = stripQuestionScaffolds(normalizeText(query))
   const expanded = options.expand === false ? base : expandQuery(base)
-  const terms = []
-  const seen = new Set()
+  const terms: string[] = []
+  const seen = new Set<string>()
   for (const term of rawTokens(expanded)) {
     if (seen.has(term) || isFillerTerm(term)) continue
     seen.add(term)
@@ -90,10 +166,10 @@ export function analyzeQuery(query, options = {}) {
   return { base, expanded, terms }
 }
 
-function splitLongText(text, maxLength) {
+function splitLongText(text: string, maxLength: number): string[] {
   if (text.length <= maxLength) return [text]
   const sentences = text.split(/(?<=[。！？；])/).filter(Boolean)
-  const chunks = []
+  const chunks: string[] = []
   let current = ''
 
   for (const sentence of sentences) {
@@ -116,15 +192,15 @@ function splitLongText(text, maxLength) {
   return chunks
 }
 
-function withOverlap(previous, next) {
+function withOverlap(previous: string, next: string): string {
   if (!previous || next.length >= CHUNK_TARGET_LENGTH) return next
   return `${previous.slice(-CHUNK_OVERLAP_LENGTH)}${next}`
 }
 
-export function buildKnowledgeChunks(articles) {
-  const chunks = []
+export function buildKnowledgeChunks(articles: KnowledgeArticle[]): KnowledgeChunk[] {
+  const chunks: KnowledgeChunk[] = []
   for (const article of articles) {
-    const rawChunks = []
+    const rawChunks: string[] = []
     if (article.summary) rawChunks.push(article.summary.trim())
     const paragraphs = String(article.content || '')
       .split(/\n+/)
@@ -147,7 +223,7 @@ export function buildKnowledgeChunks(articles) {
 
     rawChunks.forEach((chunkText, chunkIndex) => {
       const text = chunkIndex === 0 ? chunkText : withOverlap(rawChunks[chunkIndex - 1], chunkText)
-      chunks.push({
+      const chunk: KnowledgeChunk = {
         id: `kb-${article.id}-${chunkIndex + 1}`,
         articleId: article.id,
         chunkIndex,
@@ -157,22 +233,23 @@ export function buildKnowledgeChunks(articles) {
         tags: article.tags || [],
         text,
         excerpt: text.length > 150 ? `${text.slice(0, 150)}…` : text
-      })
+      }
+      chunks.push(chunk)
     })
   }
   return chunks
 }
 
-function buildIndex(chunks) {
+function buildIndex(chunks: KnowledgeChunk[]): KnowledgeIndex {
   const documents = chunks.map((chunk) => {
-    const fields = {
+    const fields: Record<string, string[]> = {
       title: rawTokens(normalizeText(chunk.title)),
       tags: rawTokens(normalizeText((chunk.tags || []).join(' '))),
       category: rawTokens(normalizeText(chunk.category)),
       law: rawTokens(normalizeText(chunk.law)),
       text: rawTokens(normalizeText(chunk.text))
     }
-    const frequencies = new Map()
+    const frequencies = new Map<string, number>()
     let weightedLength = 0
     for (const [field, tokens] of Object.entries(fields)) {
       const weight = FIELD_WEIGHTS[field]
@@ -182,7 +259,7 @@ function buildIndex(chunks) {
     return { chunk, fields, frequencies, weightedLength }
   })
 
-  const documentFrequency = new Map()
+  const documentFrequency = new Map<string, number>()
   let totalLength = 0
   for (const document of documents) {
     totalLength += document.weightedLength
@@ -198,12 +275,18 @@ function buildIndex(chunks) {
   }
 }
 
-function idfOf(term, documentFrequency, documentCount) {
+function idfOf(term: string, documentFrequency: Map<string, number>, documentCount: number): number {
   const frequencyInDocuments = documentFrequency.get(term) || 0
   return Math.log(1 + (documentCount - frequencyInDocuments + 0.5) / (frequencyInDocuments + 0.5))
 }
 
-function bm25Score(queryTerms, document, documentFrequency, averageLength, documentCount) {
+function bm25Score(
+  queryTerms: string[],
+  document: KnowledgeIndexDocument,
+  documentFrequency: Map<string, number>,
+  averageLength: number,
+  documentCount: number
+): number {
   const k1 = 1.5
   const b = 0.75
   let score = 0
@@ -220,7 +303,7 @@ function bm25Score(queryTerms, document, documentFrequency, averageLength, docum
 }
 
 // “A，还 B”这类多子句问题拆成独立子句分别检索；单子句问题只有一个查询变体。
-function buildQueryVariants(parsed, expand) {
+function buildQueryVariants(parsed: QueryAnalysis, expand: boolean): Array<{ text: string; terms: string[] }> {
   if (!parsed.base) return []
   const variants = [{ text: parsed.base, terms: parsed.terms }]
   const clauses = parsed.base
@@ -237,12 +320,16 @@ function buildQueryVariants(parsed, expand) {
   return variants
 }
 
-export function getKnowledgeStats(articles) {
+export function getKnowledgeStats(articles: KnowledgeArticle[]): { articleCount: number; chunkCount: number } {
   const chunks = buildKnowledgeChunks(articles)
   return { articleCount: articles.length, chunkCount: chunks.length }
 }
 
-export function retrieveKnowledge(query, articles, options = {}) {
+export function retrieveKnowledge(
+  query: unknown,
+  articles: KnowledgeArticle[],
+  options: RetrieveKnowledgeOptions = {}
+): KnowledgeRetrievalResult {
   const startedAt = performance.now()
   const chunks = buildKnowledgeChunks(articles)
   const index = buildIndex(chunks)
@@ -254,13 +341,13 @@ export function retrieveKnowledge(query, articles, options = {}) {
   const documentCount = index.documents.length
 
   // 每个查询变体单独做 BM25F，再按排名倒数融合（RRF）；单变体时顺序与 BM25F 完全一致。
-  const variantScores = variants.map((variant) =>
+  const variantScores: number[][] = variants.map((variant) =>
     index.documents.map((document) =>
       bm25Score(variant.terms, document, index.documentFrequency, index.averageLength, documentCount)
     )
   )
-  const variantRanks = variantScores.map((list) => {
-    const rankMap = new Map()
+  const variantRanks: Array<Map<number, number>> = variantScores.map((list) => {
+    const rankMap = new Map<number, number>()
     list
       .map((score, documentIndex) => ({ score, documentIndex }))
       .sort((left, right) => right.score - left.score || left.documentIndex - right.documentIndex)
@@ -283,8 +370,8 @@ export function retrieveKnowledge(query, articles, options = {}) {
     .sort((left, right) => right.rrf - left.rrf || right.bestBm25 - left.bestBm25)
 
   // 低于阈值的词面重合不足以作为回答依据，宁可不返回，避免把无关片段当成来源。
-  const selected = []
-  const seenArticles = new Set()
+  const selected: RetrievedSource[] = []
+  const seenArticles = new Set<string | number>()
   for (const entry of ranked) {
     if (entry.bestBm25 < minScore || selected.length >= topK) continue
     if (seenArticles.has(entry.chunk.articleId)) continue
@@ -318,7 +405,10 @@ export function retrieveKnowledge(query, articles, options = {}) {
   }
 }
 
-export function buildLocalRetrievalAnswer(retrieval) {
+export function buildLocalRetrievalAnswer(retrieval: KnowledgeRetrievalResult): {
+  answer: string
+  citations: string[]
+} {
   if (!retrieval.sources.length) {
     return {
       answer:

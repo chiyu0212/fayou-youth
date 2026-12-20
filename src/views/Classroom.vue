@@ -2,9 +2,9 @@
 import { ref } from 'vue'
 import PageHeader from '../components/PageHeader.vue'
 import CaseSource from '../components/CaseSource.vue'
-import { legalCases, sourceCount } from '../data/casebook.js'
-import { useCasebook, type CasebookItem } from '../utils/useCasebook.js'
-import { learningStore } from '../utils/learningStore.js'
+import { legalCases, sourceCount } from '../data/casebook.ts'
+import { useCasebook, type CasebookItem } from '../utils/useCasebook.ts'
+import { learningStore } from '../utils/learningStore.ts'
 
 const meta: Record<string, [string, string]> = {
   反诈: ['WarningFilled', 'red'],

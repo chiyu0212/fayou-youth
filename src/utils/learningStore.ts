@@ -1,10 +1,10 @@
 export const LEARNING_STORE_KEY = 'fayou.lessonProgress.v1'
 const MAX_LESSONS = 200
 
-function cleanIds(ids, validIds) {
+function cleanIds(ids: unknown, validIds?: readonly number[]): number[] {
   if (!Array.isArray(ids)) return []
   const valid = Array.isArray(validIds) ? new Set(validIds) : null
-  const result = []
+  const result: number[] = []
   for (const raw of ids) {
     const id = Number(raw)
     if (!Number.isInteger(id) || id <= 0) continue
@@ -15,7 +15,7 @@ function cleanIds(ids, validIds) {
   return result
 }
 
-function getBrowserStorage() {
+function getBrowserStorage(): Storage | null {
   try {
     if (typeof localStorage === 'undefined') return null
     const probe = 'fayou.storage.probe'
@@ -28,10 +28,10 @@ function getBrowserStorage() {
 }
 
 // 普法小课堂学习进度只保存在当前浏览器（按案例 id 记录已学课堂）。
-export function createLearningStore(storage = getBrowserStorage()) {
-  let memory = []
+export function createLearningStore(storage: Storage | null = getBrowserStorage()) {
+  let memory: number[] = []
 
-  function read(validIds) {
+  function read(validIds?: readonly number[]): number[] {
     if (!storage) return cleanIds(memory, validIds)
     try {
       const raw = storage.getItem(LEARNING_STORE_KEY)
@@ -47,10 +47,10 @@ export function createLearningStore(storage = getBrowserStorage()) {
     isPersistent() {
       return Boolean(storage)
     },
-    list(validIds) {
+    list(validIds?: readonly number[]) {
       return read(validIds)
     },
-    toggle(id, validIds) {
+    toggle(id: number, validIds?: readonly number[]) {
       const current = read(validIds)
       const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
       memory = next

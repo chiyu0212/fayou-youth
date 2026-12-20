@@ -1,13 +1,21 @@
+export interface CaseSource {
+  publisher: string
+  credit?: string
+  date: string
+  title: string
+  url: string
+}
+
 // 日期是对应网页的发布日期。转载的报道另列原始媒体，不能用网站名代替审理机关。
-function courtPage(id, date, title, credit = '') {
+function courtPage(id: number, date: string, title: string, credit = ''): CaseSource {
   return { publisher: '最高人民法院', title, date, url: `https://www.court.gov.cn/zixun/xiangqing/${id}.html`, credit }
 }
 
-function lawReport(path, date, title, credit) {
+function lawReport(path: string, date: string, title: string, credit: string): CaseSource {
   return { publisher: '智慧普法平台', title, date, url: `https://legalinfo.moj.gov.cn/${path}.html`, credit }
 }
 
-export const sources = {
+export const sources: Record<string, CaseSource> = {
   tea: {
     publisher: '云南长安网',
     date: '2024-08-15',

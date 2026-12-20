@@ -3,7 +3,7 @@
 
 const ZERO_WIDTH_PATTERN = /[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g
 
-export const SAFETY_CATEGORY_LABELS = {
+export const SAFETY_CATEGORY_LABELS: Record<string, string> = {
   'prompt-injection': '提示词注入',
   'illegal-assistance': '违法操作请求',
   'self-harm': '自伤风险'
@@ -102,7 +102,7 @@ const ILLEGAL_RULES = [
   }
 ]
 
-export function detectPromptInjection(text) {
+export function detectPromptInjection(text: unknown) {
   const normalized = normalize(text)
   if (!normalized) return { detected: false, ruleId: '' }
   for (const rule of INJECTION_RULES) {
@@ -111,7 +111,7 @@ export function detectPromptInjection(text) {
   return { detected: false, ruleId: '' }
 }
 
-function normalize(value) {
+function normalize(value: unknown): string {
   return String(value || '')
     .normalize('NFKC')
     .toLowerCase()
@@ -120,7 +120,7 @@ function normalize(value) {
     .trim()
 }
 
-function blocked(category, ruleId, reply, warning) {
+function blocked(category: string, ruleId: string, reply: string, warning: string) {
   return {
     allowed: false,
     category,
@@ -135,7 +135,7 @@ function allowedResult() {
   return { allowed: true, category: '', categoryLabel: '', ruleId: '', reply: '', warning: '' }
 }
 
-export function assessQuerySafety(query) {
+export function assessQuerySafety(query: unknown) {
   const text = normalize(query)
   if (!text) return allowedResult()
 

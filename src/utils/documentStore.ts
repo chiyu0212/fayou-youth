@@ -1,43 +1,80 @@
 export const DOCUMENT_STORE_KEY = 'fayou.documents.v1'
 const MAX_DOCUMENTS = 100
 
-export const DOCUMENT_STATUS_TONE = {
+export interface DocumentRecord {
+  id: string
+  name: string
+  type: string
+  content: string
+  time: string
+  updatedAt: string
+  status: string
+  statusTone: string
+  version: string
+  template: string
+  form: DocumentFormSnapshot | null
+  [key: string]: unknown
+}
+
+export interface DocumentFormSnapshot {
+  template?: string
+  name?: string
+  [key: string]: unknown
+}
+
+export interface DocumentRecordInput {
+  id?: unknown
+  name?: unknown
+  type?: unknown
+  content?: unknown
+  time?: unknown
+  updatedAt?: unknown
+  status?: unknown
+  version?: unknown
+  template?: unknown
+  form?: unknown
+  [key: string]: unknown
+}
+
+export const DOCUMENT_STATUS_TONE: Record<string, string> = {
   草稿: 'orange',
   已生成: 'green',
   已下载: 'blue',
   已归档: 'purple'
 }
 
-function cleanText(value, maxLength) {
+function cleanText(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.slice(0, maxLength) : ''
 }
 
-function sanitizeRecord(record) {
+function sanitizeRecord(record: DocumentRecordInput | undefined): DocumentRecord {
+  const source = record && typeof record === 'object' ? record : {}
   const now = new Date().toLocaleString('zh-CN', { hour12: false })
-  const status = Object.hasOwn(DOCUMENT_STATUS_TONE, record?.status) ? record.status : '已生成'
-  const form = record?.form && typeof record.form === 'object' ? record.form : null
+  const rawStatus = typeof source.status === 'string' ? source.status : ''
+  const status = Object.hasOwn(DOCUMENT_STATUS_TONE, rawStatus) ? rawStatus : '已生成'
+  const form = source.form && typeof source.form === 'object' ? (source.form as DocumentFormSnapshot) : null
   return {
-    id: cleanText(String(record?.id || ''), 40),
-    name: cleanText(record?.name, 80) || '未命名文书',
-    type: cleanText(record?.type, 40) || '其他文书',
-    content: cleanText(record?.content, 20000),
-    time: cleanText(record?.time, 32) || now,
-    updatedAt: cleanText(record?.updatedAt, 32) || now,
+    id: cleanText(String(source.id || ''), 40),
+    name: cleanText(source.name, 80) || '未命名文书',
+    type: cleanText(source.type, 40) || '其他文书',
+    content: cleanText(source.content, 20000),
+    time: cleanText(source.time, 32) || now,
+    updatedAt: cleanText(source.updatedAt, 32) || now,
     status,
     statusTone: DOCUMENT_STATUS_TONE[status],
-    version: cleanText(record?.version, 12) || 'V1.0',
-    template: cleanText(record?.template, 20),
+    version: cleanText(source.version, 12) || 'V1.0',
+    template: cleanText(source.template, 20),
     form: form ? JSON.parse(JSON.stringify(form)) : null
   }
 }
 
-export function nextDocumentVersion(version) {
+export function nextDocumentVersion(version: unknown): string {
   const matched = /^V(\d+)\.(\d+)$/.exec(String(version || ''))
   if (!matched) return 'V1.1'
   return `V${matched[1]}.${Number(matched[2]) + 1}`
 }
 
-function getBrowserStorage() {
+function getBrowserStorage(): Storage | null {
   try {
     if (typeof localStorage === 'undefined') return null
     const probe = 'fayou.storage.probe'
@@ -50,10 +87,10 @@ function getBrowserStorage() {
 }
 
 // 文书只保存在当前浏览器；localStorage 不可用时退化为当前页面内存列表，不改用服务端存储。
-export function createDocumentStore(storage = getBrowserStorage()) {
-  let memoryRecords = []
+export function createDocumentStore(storage: Storage | null = getBrowserStorage()) {
+  let memoryRecords: DocumentRecord[] = []
 
-  function read() {
+  function read(): DocumentRecord[] {
     if (!storage) return memoryRecords
     try {
       const raw = storage.getItem(DOCUMENT_STORE_KEY)
@@ -69,7 +106,7 @@ export function createDocumentStore(storage = getBrowserStorage()) {
     }
   }
 
-  function write(records) {
+  function write(records: DocumentRecord[]): boolean {
     memoryRecords = records.slice(0, MAX_DOCUMENTS)
     if (!storage) return false
     try {
@@ -87,10 +124,10 @@ export function createDocumentStore(storage = getBrowserStorage()) {
     list() {
       return read()
     },
-    get(id) {
+    get(id: string) {
       return read().find((item) => item.id === id) || null
     },
-    save(record) {
+    save(record: DocumentRecordInput) {
       const clean = sanitizeRecord(record)
       if (!clean.id) throw new Error('文书记录缺少编号')
       const current = read()
@@ -100,12 +137,12 @@ export function createDocumentStore(storage = getBrowserStorage()) {
       const persisted = write(current)
       return { record: clean, records: read(), persisted }
     },
-    remove(id) {
+    remove(id: string) {
       const current = read().filter((item) => item.id !== id)
       const persisted = write(current)
       return { records: read(), persisted }
     },
-    markStatus(id, status) {
+    markStatus(id: string, status: string) {
       const current = read()
       const index = current.findIndex((item) => item.id === id)
       if (index < 0) return { records: current, persisted: Boolean(storage) }

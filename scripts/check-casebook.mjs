@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { sources } from '../src/data/caseSources.js'
-import { legalCases, sourceCount, matchesCase } from '../src/data/casebook.js'
+import { sources } from '../src/data/caseSources.ts'
+import { legalCases, sourceCount, matchesCase } from '../src/data/casebook.ts'
 
 const publications = Object.values(sources)
 assert.equal(sourceCount, publications.length, '有重复或未引用的原文')

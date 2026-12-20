@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { knowledgeArticles } from '../src/data/mock.js'
-import { runRetrieval } from '../src/utils/legalPipeline.js'
-import { analyzeQuery, retrieveKnowledge, tokenize } from '../src/utils/rag.js'
+import { knowledgeArticles } from '../src/data/mock.ts'
+import { runRetrieval } from '../src/utils/legalPipeline.ts'
+import { analyzeQuery, retrieveKnowledge, tokenize } from '../src/utils/rag.ts'
 
 test('查询分析：口语词经领域词表扩展，纯虚词片段被剔除', () => {
   const analyzed = analyzeQuery('老板说月底结账，结果把我微信拉黑了')

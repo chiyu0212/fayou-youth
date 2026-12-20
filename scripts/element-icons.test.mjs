@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import * as icons from '@element-plus/icons-vue'
-import { elementIcons } from '../src/utils/elementIcons.js'
+import { elementIcons } from '../src/utils/elementIcons.ts'
 
 test('Element Plus 图标按需注册覆盖源码中全部静态与动态引用', () => {
   const iconNames = new Set(Object.keys(icons).filter((key) => /^[A-Z]/.test(key)))

@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 import PageHeader from '../components/PageHeader.vue'
 import CaseSource from '../components/CaseSource.vue'
-import { legalCases, sourceCount } from '../data/casebook.js'
-import { useCasebook } from '../utils/useCasebook.js'
+import { legalCases, sourceCount } from '../data/casebook.ts'
+import { useCasebook } from '../utils/useCasebook.ts'
 
 const meta: Record<string, [string, string]> = {
   校园纠纷: ['School', 'blue'],

@@ -1,8 +1,35 @@
-import { knowledgeArticles } from '../data/mock.js'
-import { legalCases } from '../data/casebook.js'
-import { retrieveKnowledge } from './rag.js'
-import { retrieveCases } from './caseRetrieval.js'
-import { retrieveStatutes } from './statuteRetrieval.js'
+import { knowledgeArticles } from '../data/mock.ts'
+import { legalCases } from '../data/casebook.ts'
+import { retrieveKnowledge, type KnowledgeRetrievalResult, type RetrievedSource } from './rag.ts'
+import { retrieveCases, type CaseRetrievalResult, type RetrievedCase } from './caseRetrieval.ts'
+import { retrieveStatutes, type StatuteRetrievalResult, type StatuteSource } from './statuteRetrieval.ts'
+
+export interface EvidenceResult {
+  status: 'supported' | 'needs-followup' | 'insufficient'
+  label: string
+  needed: string[]
+  matchedCount: number
+}
+
+export interface RetrievalPipeline {
+  statuteRetrieval: StatuteRetrievalResult
+  statuteSources: StatuteSource[]
+  knowledge: KnowledgeRetrievalResult
+  caseRetrieval: CaseRetrievalResult
+  caseSources: RetrievedCase[]
+  evidence: EvidenceResult
+}
+
+export interface LocalPipelineAnswer {
+  answer: string
+  citations: string[]
+  mode: 'local-guidance' | 'local-extractive'
+}
+
+interface RetrievalOptions {
+  topK?: number
+  caseTopK?: number
+}
 
 const FOLLOW_UP_FACTS = [
   '事件发生的具体时间',
@@ -12,16 +39,21 @@ const FOLLOW_UP_FACTS = [
 ]
 const MISSING_BASIS_FACTS = [...FOLLOW_UP_FACTS, '争议金额或涉及的具体权利义务']
 
-export function caseCitation(item) {
+export function caseCitation(item: RetrievedCase): string {
   return `案例：${item.title}（${item.source.publisher}，${item.source.date}）`
 }
 
-export function statuteCitation(item) {
+export function statuteCitation(item: StatuteSource): string {
   return `${item.label}（${item.source.publisher}，${item.source.publishDate}）`
 }
 
 // 本地规则只判断“能否检索到来源、问题是否给出基本事实”，不是对法律结论正确性的判断。
-export function assessEvidence(query, knowledgeSources, caseSources, statuteSources = []) {
+export function assessEvidence(
+  query: unknown,
+  knowledgeSources: RetrievedSource[],
+  caseSources: RetrievedCase[],
+  statuteSources: StatuteSource[] = []
+): EvidenceResult {
   const clean = String(query || '').trim()
   const matched = knowledgeSources.length + caseSources.length + statuteSources.length
   if (!matched) {
@@ -48,7 +80,7 @@ export function assessEvidence(query, knowledgeSources, caseSources, statuteSour
   }
 }
 
-export function runRetrieval(query, options = {}) {
+export function runRetrieval(query: unknown, options: RetrievalOptions = {}): RetrievalPipeline {
   const statuteRetrieval = retrieveStatutes(query)
   const knowledge = retrieveKnowledge(query, knowledgeArticles, { topK: options.topK || 5 })
   const caseRetrieval = retrieveCases(query, legalCases, { topK: options.caseTopK || 3 })
@@ -64,14 +96,14 @@ export function runRetrieval(query, options = {}) {
   }
 }
 
-function knowledgeBlock(sources) {
+function knowledgeBlock(sources: RetrievedSource[]): string {
   return sources
     .slice(0, 3)
     .map((source, index) => `${index + 1}. ${source.title}\n${source.content}`)
     .join('\n\n')
 }
 
-function statuteBlock(sources) {
+function statuteBlock(sources: StatuteSource[]): string {
   return sources
     .map((item, index) => {
       return `[L${index + 1}] ${item.label}\n章节：${item.sectionPath || '未标注'}\n条文原文：${item.content}\n来源：${item.source.publisher}，发布 ${item.source.publishDate}；施行 ${item.source.effectiveDate}；原文链接：${item.source.url}`
@@ -79,7 +111,7 @@ function statuteBlock(sources) {
     .join('\n\n')
 }
 
-function caseBlock(sources) {
+function caseBlock(sources: RetrievedCase[]): string {
   return sources
     .map((item, index) => {
       return `[C${index + 1}] ${item.title}（${item.kind}｜来源：${item.source.publisher}，${item.source.date}；原文定位：${item.locator}）\n案情摘要：${item.story}\n处理结果：${item.result}\n行动提示：${item.insight}`
@@ -87,7 +119,7 @@ function caseBlock(sources) {
     .join('\n\n')
 }
 
-export function buildLocalPipelineAnswer(pipeline) {
+export function buildLocalPipelineAnswer(pipeline: RetrievalPipeline): LocalPipelineAnswer {
   const statuteSources = pipeline.statuteSources || []
   const knowledgeSources = pipeline.knowledge.sources
   const caseSources = pipeline.caseSources

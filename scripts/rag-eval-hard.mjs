@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { knowledgeArticles } from '../src/data/mock.js'
-import { runRetrieval } from '../src/utils/legalPipeline.js'
-import { retrieveKnowledge } from '../src/utils/rag.js'
+import { knowledgeArticles } from '../src/data/mock.ts'
+import { runRetrieval } from '../src/utils/legalPipeline.ts'
+import { retrieveKnowledge } from '../src/utils/rag.ts'
 
 // 分层检索评测：难题开发集（rag-eval-hard-set.json，调参时可见）与留出集（rag-eval-holdout-set.json）。
 // 题面由本项目手工编写，不是独立标注的盲测集；指标衡量词面检索 + 词表扩展的相对变化。

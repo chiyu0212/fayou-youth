@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { civilCodeArticles } from '../src/data/civilCode.js'
-import { buildLocalPipelineAnswer, runRetrieval } from '../src/utils/legalPipeline.js'
+import { civilCodeArticles } from '../src/data/civilCode.ts'
+import { buildLocalPipelineAnswer, runRetrieval } from '../src/utils/legalPipeline.ts'
 import { answerLegalQuery, getLlmConfig } from './legal-api.mjs'
 
 // 说明：这是基于现有 18 篇知识文章、民法典法条库与自建题目的开发评测集，

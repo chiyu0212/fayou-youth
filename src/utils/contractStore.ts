@@ -2,66 +2,176 @@ export const CONTRACT_STORE_KEY = 'fayou.contracts.v1'
 const MAX_RECORDS = 100
 const MAX_FINDINGS = 120
 
-export const CONTRACT_STATUS_TONE = {
+export const CONTRACT_STATUS_TONE: Record<string, string> = {
   已完成: 'green',
   已导出: 'blue'
 }
 
-function cleanText(value, maxLength) {
+export interface ContractFindingRecord {
+  id: number
+  source: string
+  ruleId: string
+  level: string
+  levelText: string
+  title: string
+  clause: string
+  evidence: string
+  risk: string
+  suggestion: string
+  law: string
+  [key: string]: unknown
+}
+
+export interface ContractLlmMeta {
+  provider: string
+  model: string
+  time: string
+  latencyMs: number
+  warning: string
+  [key: string]: unknown
+}
+
+export interface ContractRecord {
+  id: string
+  name: string
+  time: string
+  updatedAt: string
+  risks: number
+  high: number
+  medium: number
+  low: number
+  score: number
+  durationMs: number
+  rules: number
+  ruleVersion: string
+  status: string
+  statusTone: string
+  findings: ContractFindingRecord[]
+  llmFindings: ContractFindingRecord[]
+  llmMeta: ContractLlmMeta | null
+  laws: string[]
+  [key: string]: unknown
+}
+
+export interface ContractRecordInput {
+  id?: unknown
+  name?: unknown
+  time?: unknown
+  updatedAt?: unknown
+  risks?: unknown
+  high?: unknown
+  medium?: unknown
+  low?: unknown
+  score?: unknown
+  durationMs?: unknown
+  rules?: unknown
+  ruleVersion?: unknown
+  status?: unknown
+  findings?: unknown
+  llmFindings?: unknown
+  llmMeta?: unknown
+  laws?: unknown
+  [key: string]: unknown
+}
+
+export interface ContractReportFinding {
+  id?: string | number
+  level?: string
+  levelText?: string
+  title?: string
+  clause?: string
+  evidence?: string
+  risk?: string
+  suggestion?: string
+  law?: string
+  ruleId?: string
+  [key: string]: unknown
+}
+
+export interface ContractReportRecord {
+  id: string
+  name: string
+  time: string
+  risks: number
+  high: number
+  medium: number
+  low: number
+  score: number
+  rules?: number
+  ruleVersion?: string
+  findings?: ContractReportFinding[]
+  llmFindings?: ContractReportFinding[]
+  llmMeta?: Partial<ContractLlmMeta> | null
+}
+
+export interface ContractLlmPayload {
+  findings?: unknown
+  provider?: string
+  model?: string
+  latencyMs?: number
+  warning?: string
+}
+
+function cleanText(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.slice(0, maxLength) : ''
 }
 
-function sanitizeFinding(item) {
+function sanitizeFinding(item: unknown): ContractFindingRecord {
+  const source = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
+  const rawLevel = typeof source.level === 'string' ? source.level : ''
   return {
-    id: Number(item?.id) || 0,
-    source: item?.source === 'llm-semantic' ? 'llm-semantic' : 'rule-engine',
-    ruleId: cleanText(item?.ruleId, 40),
-    level: ['high', 'medium', 'low'].includes(item?.level) ? item.level : 'low',
-    levelText: cleanText(item?.levelText, 10) || '低风险',
-    title: cleanText(item?.title, 120),
-    clause: cleanText(item?.clause, 400),
-    evidence: cleanText(item?.evidence, 400),
-    risk: cleanText(item?.risk, 200),
-    suggestion: cleanText(item?.suggestion, 600),
-    law: cleanText(item?.law, 200)
+    id: Number(source.id) || 0,
+    source: source.source === 'llm-semantic' ? 'llm-semantic' : 'rule-engine',
+    ruleId: cleanText(source.ruleId, 40),
+    level: ['high', 'medium', 'low'].includes(rawLevel) ? rawLevel : 'low',
+    levelText: cleanText(source.levelText, 10) || '低风险',
+    title: cleanText(source.title, 120),
+    clause: cleanText(source.clause, 400),
+    evidence: cleanText(source.evidence, 400),
+    risk: cleanText(source.risk, 200),
+    suggestion: cleanText(source.suggestion, 600),
+    law: cleanText(source.law, 200)
   }
 }
 
 // 只保留审查结论与命中明细；不保存合同原文，除非用户主动导出。
-function sanitizeRecord(record) {
+function sanitizeRecord(record: ContractRecordInput | undefined): ContractRecord {
+  const source = record && typeof record === 'object' ? record : {}
   const now = new Date().toLocaleString('zh-CN', { hour12: false })
-  const status = Object.hasOwn(CONTRACT_STATUS_TONE, record?.status) ? record.status : '已完成'
-  const findings = Array.isArray(record?.findings) ? record.findings.slice(0, MAX_FINDINGS).map(sanitizeFinding) : []
-  const llmFindings = Array.isArray(record?.llmFindings) ? record.llmFindings.slice(0, 8).map(sanitizeFinding) : []
-  const llmMeta =
-    record?.llmMeta && typeof record.llmMeta === 'object'
-      ? {
-          provider: cleanText(record.llmMeta.provider, 40),
-          model: cleanText(record.llmMeta.model, 80),
-          time: cleanText(record.llmMeta.time, 32),
-          latencyMs: Math.round(Number(record.llmMeta.latencyMs) || 0),
-          warning: cleanText(record.llmMeta.warning, 200)
-        }
-      : null
-  const laws = Array.isArray(record?.laws)
-    ? [...new Set(record.laws.map((item) => cleanText(item, 200)).filter(Boolean))].slice(0, 60)
+  const rawStatus = typeof source.status === 'string' ? source.status : ''
+  const status = Object.hasOwn(CONTRACT_STATUS_TONE, rawStatus) ? rawStatus : '已完成'
+  const findings = Array.isArray(source.findings) ? source.findings.slice(0, MAX_FINDINGS).map(sanitizeFinding) : []
+  const llmFindings = Array.isArray(source.llmFindings) ? source.llmFindings.slice(0, 8).map(sanitizeFinding) : []
+  const rawMeta =
+    source.llmMeta && typeof source.llmMeta === 'object' ? (source.llmMeta as Record<string, unknown>) : null
+  const llmMeta: ContractLlmMeta | null = rawMeta
+    ? {
+        provider: cleanText(rawMeta.provider, 40),
+        model: cleanText(rawMeta.model, 80),
+        time: cleanText(rawMeta.time, 32),
+        latencyMs: Math.round(Number(rawMeta.latencyMs) || 0),
+        warning: cleanText(rawMeta.warning, 200)
+      }
+    : null
+  const laws = Array.isArray(source.laws)
+    ? [...new Set(source.laws.map((item) => cleanText(item, 200)).filter(Boolean))].slice(0, 60)
     : []
-  const high = Number(record?.high) || 0
-  const medium = Number(record?.medium) || 0
-  const low = Number(record?.low) || 0
+  const high = Number(source.high) || 0
+  const medium = Number(source.medium) || 0
+  const low = Number(source.low) || 0
   return {
-    id: cleanText(String(record?.id || ''), 40),
-    name: cleanText(record?.name, 120) || '未命名合同',
-    time: cleanText(record?.time, 32) || now,
-    updatedAt: cleanText(record?.updatedAt, 32) || now,
-    risks: Number(record?.risks) || findings.length,
+    id: cleanText(String(source.id || ''), 40),
+    name: cleanText(source.name, 120) || '未命名合同',
+    time: cleanText(source.time, 32) || now,
+    updatedAt: cleanText(source.updatedAt, 32) || now,
+    risks: Number(source.risks) || findings.length,
     high,
     medium,
     low,
-    score: Math.max(0, Math.min(100, Math.round(Number(record?.score) || 0))),
-    durationMs: Number(record?.durationMs) || 0,
-    rules: Number(record?.rules) || 0,
-    ruleVersion: cleanText(record?.ruleVersion, 32),
+    score: Math.max(0, Math.min(100, Math.round(Number(source.score) || 0))),
+    durationMs: Number(source.durationMs) || 0,
+    rules: Number(source.rules) || 0,
+    ruleVersion: cleanText(source.ruleVersion, 32),
     status,
     statusTone: CONTRACT_STATUS_TONE[status],
     findings,
@@ -71,7 +181,7 @@ function sanitizeRecord(record) {
   }
 }
 
-function getBrowserStorage() {
+function getBrowserStorage(): Storage | null {
   try {
     if (typeof localStorage === 'undefined') return null
     const probe = 'fayou.storage.probe'
@@ -84,10 +194,10 @@ function getBrowserStorage() {
 }
 
 // 合同审查记录只保存在当前浏览器；localStorage 不可用时退化为当前页面内存列表。
-export function createContractStore(storage = getBrowserStorage()) {
-  let memoryRecords = []
+export function createContractStore(storage: Storage | null = getBrowserStorage()) {
+  let memoryRecords: ContractRecord[] = []
 
-  function read() {
+  function read(): ContractRecord[] {
     if (!storage) return memoryRecords
     try {
       const raw = storage.getItem(CONTRACT_STORE_KEY)
@@ -103,7 +213,7 @@ export function createContractStore(storage = getBrowserStorage()) {
     }
   }
 
-  function write(records) {
+  function write(records: ContractRecord[]): boolean {
     memoryRecords = records.slice(0, MAX_RECORDS)
     if (!storage) return false
     try {
@@ -121,10 +231,10 @@ export function createContractStore(storage = getBrowserStorage()) {
     list() {
       return read()
     },
-    get(id) {
+    get(id: string) {
       return read().find((item) => item.id === id) || null
     },
-    save(record) {
+    save(record: ContractRecordInput) {
       const clean = sanitizeRecord(record)
       if (!clean.id) throw new Error('合同审查记录缺少编号')
       const current = read()
@@ -134,13 +244,13 @@ export function createContractStore(storage = getBrowserStorage()) {
       const persisted = write(current)
       return { record: clean, records: read(), persisted }
     },
-    remove(id) {
+    remove(id: string) {
       const current = read().filter((item) => item.id !== id)
       const persisted = write(current)
       return { records: read(), persisted }
     },
     // 保存大模型语义补充结果；与规则命中分开存放，不改变规则风险统计。
-    setLlmFindings(id, payload = {}) {
+    setLlmFindings(id: string, payload: ContractLlmPayload = {}) {
       const current = read()
       const index = current.findIndex((item) => item.id === id)
       if (index < 0) return { record: null, records: current, persisted: Boolean(storage) }
@@ -158,7 +268,7 @@ export function createContractStore(storage = getBrowserStorage()) {
       const persisted = write(current)
       return { record: current[index], records: read(), persisted }
     },
-    markExported(id) {
+    markExported(id: string) {
       const current = read()
       const index = current.findIndex((item) => item.id === id)
       if (index < 0) return { records: current, persisted: Boolean(storage) }
@@ -172,7 +282,7 @@ export function createContractStore(storage = getBrowserStorage()) {
 export const contractStore = createContractStore()
 
 // 生成可导出的纯文本审查报告；记录未保存合同原文，只含命中明细与汇总。
-export function formatContractReport(record) {
+export function formatContractReport(record: ContractReportRecord) {
   const lines = [
     '法佑青年 · 合同规则审查报告',
     '',

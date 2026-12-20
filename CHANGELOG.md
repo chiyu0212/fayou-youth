@@ -117,3 +117,10 @@
 - 体积：JS 3,297.6→3,185.6 KiB（-3.4%）、CSS 574.8→371.1 KiB（-35.4%）、离线单文件 3.78→3.47 MB（gzip -4.8%）；首屏本地传输 JS/CSS 减少，合成加载耗时无稳定方向性变化。
 - 验证：test 65/65、lint/typecheck/format、build（无告警）、build:offline、test:offline、test:documents 与 14 路由浏览器检查通过。新增 `docs/eval/perf-baseline-2026-12-20.md` 与前后 JSON。
 - 提交 `5174ef4` 推送成功；GitHub Actions run `50604777166` 结论 success（test 65/65、lint/format/typecheck/build/build:offline）。
+
+## 2026-12-20｜共享层 TypeScript 全量迁移 + CI 覆盖率与浏览器冒烟
+
+- 19 个 `src/data/*.js`、`src/utils/*.js` 全部迁移为 `.ts` 并补齐严格类型，`src/` 下无 JS 模块；`tsconfig` 开启 `allowImportingTsExtensions`；Node 脚本改用 `--experimental-strip-types` 运行（Node 22.14.0，CI 固定同版本）。
+- 新增 `scripts/contract-rules.test.mjs`（2 项）使测试达 67 项；新增 `test:coverage`（Node 内置覆盖率，阈值 line ≥95 / branch ≥70 / functions ≥85，实测 98.83 / 76.76 / 91.79）。
+- CI 新增 `browser` 任务（安装 Chromium 系统依赖 → 离线构建与冒烟 → 启动 5174 开发服务运行文书/本机记录冒烟）；`quality` 改用 `test:coverage`。
+- 验证：lint/format/typecheck 通过，test 67/67，覆盖率通过，build/build:offline（3.47 MB）/test:offline/test:documents 通过；公网未发布，技术文档 PDF 与视频仍暂缓。

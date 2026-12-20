@@ -1,8 +1,8 @@
-import { civilCodeArticles, CIVIL_CODE_SOURCE } from '../src/data/civilCode.js'
-import { knowledgeArticles } from '../src/data/mock.js'
-import { legalCases } from '../src/data/casebook.js'
-import { tokenize, retrieveKnowledge } from '../src/utils/rag.js'
-import { retrieveCases } from '../src/utils/caseRetrieval.js'
+import { civilCodeArticles, CIVIL_CODE_SOURCE } from '../src/data/civilCode.ts'
+import { knowledgeArticles } from '../src/data/mock.ts'
+import { legalCases } from '../src/data/casebook.ts'
+import { tokenize, retrieveKnowledge } from '../src/utils/rag.ts'
+import { retrieveCases } from '../src/utils/caseRetrieval.ts'
 
 const articleMap = new Map(civilCodeArticles.map((item) => [item.number, item]))
 

@@ -1,39 +1,69 @@
 export const QUIZ_STORE_KEY = 'fayou.quizAttempts.v1'
 const MAX_ATTEMPTS = 50
 
-function cleanText(value, maxLength) {
+export interface QuizWrong {
+  questionId: number
+  selected: string[]
+  correct: string[]
+}
+
+export interface QuizAttempt {
+  id: string
+  time: string
+  score: number
+  total: number
+  correctCount: number
+  elapsedSeconds: number
+  wrong: QuizWrong[]
+  [key: string]: unknown
+}
+
+export interface QuizAttemptInput {
+  id?: unknown
+  time?: unknown
+  score?: unknown
+  total?: unknown
+  correctCount?: unknown
+  elapsedSeconds?: unknown
+  wrong?: unknown
+  [key: string]: unknown
+}
+
+function cleanText(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.slice(0, maxLength) : ''
 }
 
-function sanitizeWrong(item) {
-  const cleanList = (list, max) =>
+function sanitizeWrong(item: unknown): QuizWrong {
+  const source = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
+  const cleanList = (list: unknown, max: number): string[] =>
     Array.isArray(list)
       ? [...new Set(list.map((value) => cleanText(String(value), 4)).filter(Boolean))].slice(0, max)
       : []
   return {
-    questionId: Number(item?.questionId) || 0,
-    selected: cleanList(item?.selected, 8),
-    correct: cleanList(item?.correct, 8)
+    questionId: Number(source.questionId) || 0,
+    selected: cleanList(source.selected, 8),
+    correct: cleanList(source.correct, 8)
   }
 }
 
 // 只保存成绩、用时与错题选项，不保存任何身份信息。
-function sanitizeAttempt(record) {
+function sanitizeAttempt(record: QuizAttemptInput | undefined): QuizAttempt {
+  const source = record && typeof record === 'object' ? record : {}
   const now = new Date().toLocaleString('zh-CN', { hour12: false })
-  const total = Math.max(0, Number(record?.total) || 0)
-  const correctCount = Math.max(0, Math.min(total, Number(record?.correctCount) || 0))
+  const total = Math.max(0, Number(source.total) || 0)
+  const correctCount = Math.max(0, Math.min(total, Number(source.correctCount) || 0))
   return {
-    id: cleanText(String(record?.id || ''), 40),
-    time: cleanText(record?.time, 32) || now,
-    score: Math.max(0, Math.min(100, Math.round(Number(record?.score) || 0))),
+    id: cleanText(String(source.id || ''), 40),
+    time: cleanText(source.time, 32) || now,
+    score: Math.max(0, Math.min(100, Math.round(Number(source.score) || 0))),
     total,
     correctCount,
-    elapsedSeconds: Math.max(0, Math.round(Number(record?.elapsedSeconds) || 0)),
-    wrong: Array.isArray(record?.wrong) ? record.wrong.slice(0, 30).map(sanitizeWrong) : []
+    elapsedSeconds: Math.max(0, Math.round(Number(source.elapsedSeconds) || 0)),
+    wrong: Array.isArray(source.wrong) ? source.wrong.slice(0, 30).map(sanitizeWrong) : []
   }
 }
 
-function getBrowserStorage() {
+function getBrowserStorage(): Storage | null {
   try {
     if (typeof localStorage === 'undefined') return null
     const probe = 'fayou.storage.probe'
@@ -46,10 +76,10 @@ function getBrowserStorage() {
 }
 
 // 普法测评档案只保存在当前浏览器；存储不可用时退化为当前页面内存。
-export function createQuizStore(storage = getBrowserStorage()) {
-  let memory = []
+export function createQuizStore(storage: Storage | null = getBrowserStorage()) {
+  let memory: QuizAttempt[] = []
 
-  function read() {
+  function read(): QuizAttempt[] {
     if (!storage) return memory
     try {
       const raw = storage.getItem(QUIZ_STORE_KEY)
@@ -65,7 +95,7 @@ export function createQuizStore(storage = getBrowserStorage()) {
     }
   }
 
-  function write(records) {
+  function write(records: QuizAttempt[]): boolean {
     memory = records.slice(0, MAX_ATTEMPTS)
     if (!storage) return false
     try {
@@ -83,7 +113,7 @@ export function createQuizStore(storage = getBrowserStorage()) {
     list() {
       return read()
     },
-    save(attempt) {
+    save(attempt: QuizAttemptInput) {
       const clean = sanitizeAttempt(attempt)
       if (!clean.id) throw new Error('测评记录缺少编号')
       const current = read()
@@ -93,7 +123,7 @@ export function createQuizStore(storage = getBrowserStorage()) {
       const persisted = write(current)
       return { record: clean, records: read(), persisted }
     },
-    remove(id) {
+    remove(id: string) {
       const current = read().filter((item) => item.id !== id)
       const persisted = write(current)
       return { records: read(), persisted }

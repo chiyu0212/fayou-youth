@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
-    "test": "node scripts/check-casebook.mjs && node scripts/check-statutes.mjs && node --test scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs",
+    "test": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs",
     "build": "vite build",
     "build:offline": "vite build --config vite.config.offline.js && node scripts/copy-offline.mjs",
     "serve:offline": "node scripts/serve-offline.mjs",
@@ -16,16 +16,18 @@
     "test:offline": "node scripts/test-offline.mjs",
     "runtime:check": "node scripts/check-runtime.mjs",
     "test:documents": "node scripts/test-documents.mjs",
-    "eval:rag": "node scripts/rag-eval.mjs",
-    "eval:qa": "node scripts/qa-eval.mjs",
+    "eval:rag": "node --experimental-strip-types scripts/rag-eval.mjs",
+    "eval:qa": "node --experimental-strip-types scripts/qa-eval.mjs",
     "docs:pdf": "node docs/technical/build-pdf.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{js,ts,vue,css}\" \"scripts/**/*.mjs\" \"eslint.config.js\" \"vite.config*.js\" \"tsconfig.json\"",
     "format:check": "prettier --check \"src/**/*.{js,ts,vue,css}\" \"scripts/**/*.mjs\" \"eslint.config.js\" \"vite.config*.js\" \"tsconfig.json\"",
     "typecheck": "vue-tsc --noEmit",
-    "eval:rag:hard": "node scripts/rag-eval-hard.mjs",
-    "perf:report": "node scripts/perf-report.mjs"
+    "eval:rag:hard": "node --experimental-strip-types scripts/rag-eval-hard.mjs",
+    "perf:report": "node scripts/perf-report.mjs",
+    "test:coverage": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-include=\"scripts/legal-api.mjs\" --test-coverage-include=\"scripts/agent-tools.mjs\" --test-coverage-exclude=\"**/*.test.mjs\" --test-coverage-lines=95 --test-coverage-branches=70 --test-coverage-functions=85 scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs",
+    "browser:install:ci": "playwright-core install --with-deps chromium"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

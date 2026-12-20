@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'node:http'
-import { assessQuerySafety, detectPromptInjection } from '../src/utils/safety.js'
+import { assessQuerySafety, detectPromptInjection } from '../src/utils/safety.ts'
 import {
   analyzeContractSemantics,
   answerLegalQuery,

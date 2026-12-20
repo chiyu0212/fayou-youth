@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DOCUMENT_STORE_KEY, createDocumentStore, nextDocumentVersion } from '../src/utils/documentStore.js'
+import { DOCUMENT_STORE_KEY, createDocumentStore, nextDocumentVersion } from '../src/utils/documentStore.ts'
 
 function createMemoryStorage() {
   const data = new Map()

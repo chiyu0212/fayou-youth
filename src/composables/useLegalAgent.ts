@@ -10,9 +10,9 @@ import { assessQuerySafety } from '../utils/safety'
 
 export interface SourceItem {
   id?: string
-  articleId?: string
+  articleId?: string | number
   articleNumber?: number
-  caseId?: string
+  caseId?: string | number
   title?: string
   category?: string
   label?: string

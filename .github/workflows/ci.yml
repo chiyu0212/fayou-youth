@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   quality:
-    name: 规范检查 / 类型检查 / 测试 / 构建
+    name: 规范检查 / 类型检查 / 测试覆盖率 / 构建
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -25,10 +25,10 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 Node.js 22
+      - name: 安装 Node.js 22.14.0
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.14.0
           cache: npm
 
       - name: 安装锁定依赖
@@ -40,14 +40,62 @@ jobs:
       - name: Prettier 格式检查
         run: npm run format:check
 
-      - name: TypeScript 类型检查（vue-tsc）
+      - name: TypeScript 类型检查（vue-tsc，strict）
         run: npm run typecheck
 
-      - name: 单元测试与数据校验（49 项）
-        run: npm test
+      - name: 单元测试、数据校验与覆盖率（67 项，line≥95 / branch≥70 / functions≥85）
+        run: npm run test:coverage
 
       - name: 生产构建与构建分包
         run: npm run build
 
       - name: 离线单文件构建
         run: npm run build:offline
+
+  browser:
+    name: 浏览器冒烟（离线单文件 / 文书与本机记录）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: true
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.runtime/browsers
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js 22.14.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+
+      - name: 安装锁定依赖
+        run: npm ci
+
+      - name: 安装 Chromium 与系统依赖
+        run: npm run browser:install:ci
+
+      - name: 构建离线单文件
+        run: npm run build:offline
+
+      - name: 离线单文件浏览器冒烟
+        run: npm run test:offline
+
+      - name: 启动开发服务并运行文书与本机记录浏览器冒烟
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 5174 --strictPort > "$RUNNER_TEMP/dev-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:5174/api/health > /dev/null; then
+              echo "dev server ready"
+              break
+            fi
+            if [ "$i" -eq 40 ]; then
+              echo "dev server did not become ready"
+              cat "$RUNNER_TEMP/dev-server.log"
+              exit 1
+            fi
+            sleep 1
+          done
+          npm run test:documents

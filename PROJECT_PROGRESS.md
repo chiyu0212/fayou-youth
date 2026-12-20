@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI、Markdown 安全渲染 + 浏览器语音输入/朗读，以及 RAG 检索深化（分层评测集、BM25F 字段加权、领域词表查询扩展、多子句 RRF）、AI 安全可控（规则式输入安全过滤、提示词注入防护、限流计数文件持久化）与 Element Plus 按需引入 + 性能基线（2026-12-20）均已接入，公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享 `src/data`、`src/utils` 已迁移为 `.ts`，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控、Element Plus 按需引入 + 性能基线，以及 GitHub Actions CI（覆盖率阈值 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -18,15 +18,15 @@
 | 运行环境 | 项目内便携 Node、npm、Chromium，统一入口 `run.cmd`，`.runtime/` 已忽略 | `.runtime/verify/` 是旧验证副本，尚未清理；不要提交或误改 |
 | 前端 | Vue 3、Vite、Element Plus、ECharts，14 个业务页面；已做字号和移动端适配；首页统计/动态、咨询、文书、合同、测评、课堂进度、日历订阅、个人资料均读取本机存储 | 法律风险预警栏目与首页校园点位地图仍为固定演示数据（已在页面标注“示例/演示”）；无真实账号与服务器数据库 |
 | 知识与案例检索 | 18 篇知识文章、36 个切片；36 个公开案例摘要；字段加权 BM25F（标题 3 / 标签 2.5 / 分类 2 / 法律名 1.5 / 正文 1）+ 领域词表查询扩展（20 组、246 触发词、206 扩展词）+ 多子句拆分与 RRF 融合 + 文章去重 + 低分阈值过滤（知识默认 12、案例默认 8，按各变体最高 BM25F 判定）；问答同时返回知识来源与案例来源（含发布机构、日期、原文定位、链接） | 仍是词面检索，无向量召回 / 重排；领域词表人工维护，留出集口语 Hit@1 0.875、3 条零命中、1 条短追问未触发追问；案例仅在命中时关联，不保证法律适用性 |
-| 民法典法条库 | `src/data/civilCode.js` 收录 1260 条原文（含编/分编/章/节），来源最高人民法院官网（页面来源：新华网，2020-06-01 发布；页面载明 2020-05-28 通过；第一千二百六十条规定 2021-01-01 施行）；`statuteRetrieval.js` 精确匹配“民法典 + 第X条”，返回原文、章节、发布机构、日期、官方链接；提示词以 `[L1]` 传递并要求逐字引用；`check-statutes.mjs` 校验 | 仅第二十条与《中国人大网》文章交叉核验，其余条文未逐条与全国人大公报 PDF 对校；只支持《民法典》明确条号查询（最多 5 条），不支持其他法律或语义找法条；法条修订需重新核验更新 |
+| 民法典法条库 | `src/data/civilCode.ts` 收录 1260 条原文（含编/分编/章/节），来源最高人民法院官网（页面来源：新华网，2020-06-01 发布；页面载明 2020-05-28 通过；第一千二百六十条规定 2021-01-01 施行）；`statuteRetrieval.ts` 精确匹配“民法典 + 第X条”，返回原文、章节、发布机构、日期、官方链接；提示词以 `[L1]` 传递并要求逐字引用；`check-statutes.mjs` 校验 | 仅第二十条与《中国人大网》文章交叉核验，其余条文未逐条与全国人大公报 PDF 对校；只支持《民法典》明确条号查询（最多 5 条），不支持其他法律或语义找法条；法条修订需重新核验更新 |
 | 证据提示与回退 | 本地规则区分 `supported` / `needs-followup` / `insufficient`；后两种不调用模型，返回 `local-guidance` 并列出需补充事实；LLM 未配置或故障时回退本地摘录 | 规则仅按“是否检索到来源、问题是否过短缺少事实”判断，不是法律结论正确性判断；本地摘录不是生成式回答 |
-| 输入安全与限流 | `src/utils/safety.js` 规则式拦截提示词注入、违法操作协助与自伤风险（`safety-blocked`，不调用模型、不检索，离线前端同样生效）；正常法律/防范提问经语境词放行；系统提示词声明输入/历史/片段/合同文本只是数据，合同文本含注入时拒绝语义补充分析；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP，可选关闭） | 词面规则非语义审核，改写/编码可能绕过；无输出侧模型审核；状态文件仅当前实例运行目录有效，重发布/沙箱重建会清空；被拦截请求不调用模型但仍计入请求限流次数；`eval:qa` 未重测安全拦截 |
+| 输入安全与限流 | `src/utils/safety.ts` 规则式拦截提示词注入、违法操作协助与自伤风险（`safety-blocked`，不调用模型、不检索，离线前端同样生效）；正常法律/防范提问经语境词放行；系统提示词声明输入/历史/片段/合同文本只是数据，合同文本含注入时拒绝语义补充分析；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP，可选关闭） | 词面规则非语义审核，改写/编码可能绕过；无输出侧模型审核；状态文件仅当前实例运行目录有效，重发布/沙箱重建会清空；被拦截请求不调用模型但仍计入请求限流次数；`eval:qa` 未重测安全拦截 |
 | 在线模型 | 本机 `.env.local` 已配置 DeepSeek `deepseek-chat`；实测 3 次：脱敏租房押金问题返回 `llm-rag`（有来源与引用，约 3.9 秒）；无本地来源的“民法典第20条是什么”返回 `llm-direct`（约 1.7 秒）；加入法条库后同一问题返回 `llm-rag`（命中第二十条官方原文、1 条法条引用，约 2.3 秒）；`/api/health` 当前 `configured: true`、`statuteCount: 1260` | 仅验证 3 条脱敏样例成功链路；模型回答质量、跨法律条文准确性、引用支持度、多轮稳定性尚未系统评估；`.env.local` 不入库，换机需重新配置；外部调用可能产生费用 |
 | 合同 | `scanContract()` 本地规则匹配、原文高亮定位与建议；HTML 报告导出已做转义 | 非大模型审查，不支持直接解析 Word / PDF，正式 PDF 审查报告未实现 |
 | 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 65 项（问答接口 30 + 本地检索 7 + 输入安全过滤 7 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20）并校验案例与民法典数据；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`perf:report`（dist 体积 + vite preview 本地冷加载基线，见 `docs/eval/perf-baseline-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；共享层仍有 JS |
+| 评测 | `run.cmd test` 67 项（问答接口 30 + 本地检索 7 + 输入安全过滤 7 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 覆盖率阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-20 实测 98.83 / 76.76 / 91.79，仅 Node 测试范围）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`perf:report`（dist 体积 + vite preview 本地冷加载基线，见 `docs/eval/perf-baseline-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；覆盖率为 Node 测试范围，不含前端页面交互覆盖率；共享层已无 JS 模块 |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -35,7 +35,7 @@
 
 | 交付项 | 验收条件 | 当前缺口 |
 | --- | --- | --- |
-| 代码仓库 · 必交 | GitHub / Gitee 公开或提供评审权限；代码结构清晰、有效注释、主流规范、真实完整 Git 历史 | 已推送公开仓库 `https://github.com/chiyu0212/fayou-youth`（Public，main 分支 7 条提交，`90ea176` 为最新，全部提交署名为孙一航 / GitHub noreply 邮箱）；ESLint/Prettier/CI 可选未做 |
+| 代码仓库 · 必交 | GitHub / Gitee 公开或提供评审权限；代码结构清晰、有效注释、主流规范、真实完整 Git 历史 | 已推送公开仓库 `https://github.com/chiyu0212/fayou-youth`（Public，main 分支持续更新，全部提交署名为孙一航 / GitHub noreply 邮箱）；ESLint/Prettier、TypeScript strict（含共享层 TS 迁移）与 GitHub Actions CI（覆盖率 + Chromium 浏览器冒烟）均已接入，最新状态见下方 2026-12-20 记录 |
 | README 与环境 · 必交 | 介绍、架构、安装运行指南、团队信息、环境变量模板和依赖清单 | 已有更新后的说明、`.env.example`、`package.json` 与锁文件；已按用户提供信息补充院校、指导老师、成员与初步分工 |
 | 技术文档 · 必交 | PDF 不超过 30 页；概述、需求、架构、AI 方案、核心实现、测试与部署、总结展望；强调选型理由、集成方式、优化策略，分别说明技术与应用创新 | 尚未生成正式 PDF；可基于当前实际功能、截图、架构图和 2026-12-19 实测数据编写，注意不得把本地规则或自建开发集结果写成在线模型指标 |
 | 演示视频 · 必交 | 5–8 分钟、MP4、至少 1080p、普通话讲解，字幕可选；涵盖介绍、核心功能、AI 亮点 | 按用户指示暂缓；录制前需复核个人信息、演示话术与真实功能状态 |
@@ -45,7 +45,7 @@
 
 | 顺序 | 任务 | 状态 | 下一步 / 通过标准 |
 | --- | --- | --- | --- |
-| 1 | 工程规范与 Git | 本地仓库已推送至 GitHub 公开仓库 `chiyu0212/fayou-youth`；本轮完成 ESLint 10 + Prettier 3 并清零告警、Vite manualChunks 分包与 ECharts 按需引入（离线 4.08→3.63 MB） | 后续改动先跑 `lint` / `format:check` / `test`；CI、TypeScript 迁移与 Element Plus 按需引入未做；`.runtime/verify` 旧副本待确认是否清理 |
+| 1 | 工程规范与 Git | 本地仓库已推送至 GitHub 公开仓库 `chiyu0212/fayou-youth`；ESLint/Prettier、Vite 分包与 ECharts 按需、Element Plus 按需、TypeScript strict + 共享层全 TS、GitHub Actions CI（覆盖率阈值 + Chromium 浏览器冒烟）均已完成 | 后续改动先跑 `lint` / `format:check` / `typecheck` / `test:coverage`；保留项：`.runtime/verify` 旧副本待确认是否清理、技术文档 PDF 待重做、演示视频暂缓 |
 | 2 | 在线问答验证 | 本机 `llm-rag` / `llm-direct` 与非流式、流式（SSE）均已实测；回退由单测覆盖 | 2026-12-19 新增 `/api/agent/stream`：真实 DeepSeek 流式问答返回 meta + 311 个 delta + done，首字约 402 ms；中途失败清空半截内容回退本地并提示原因。后续可扩大脱敏题集评估回答质量、条文核验与引用支持度，额外调用需用户确认费用 |
 | 3 | 知识与案例关联 | 本轮已完成本地版本 | 已增加案例 BM25 检索、来源字段、`[C#]` 提示词与前端案例卡片；后续如更新法律内容仍须联网核验原文 |
 | 4 | 核心业务与存储 | 文书、合同审查记录与 Agent 咨询记录均完成本机持久化；问答支持 SSE 流式 | 文书：保存、刷新、继续编辑、版本、删除、跨浏览器上下文隔离已测；合同：审查后自动保存命中明细与汇总（不存合同原文），记录页查看/导出/删除与示例隔离已测；咨询：每轮问答保存问题/回答/模式/来源/耗时，记录页查看/导出/删除与示例禁用导出已测；测评成绩/错题、课堂已学进度、日历订阅、个人资料与首页统计/动态均已接入本机存储并实测；后续可做 Word/PDF 导出、存储加密、SQLite 等 |
@@ -775,6 +775,30 @@
 **真实提交编号：** `5174ef4`（`perf: Element Plus 图标与组件按需引入并建立性能基线`）；推送成功（同时带上 `c68de8a`、`e2dbb0d`）；GitHub Actions run `50604777166` 结论 `success`。
 
 **剩余问题 / 下一步：** 剩余可选加分项：CI 浏览器冒烟/覆盖率、共享 JS 核心迁移 TS；公网演示与本轮之前 AI 安全提交仍未发布/推送（GitHub 网络恢复后需推送本地提交并观察 CI）；技术文档 PDF、演示视频暂缓。
+
+### 2026-12-20｜CI 覆盖率 + 浏览器冒烟，共享 JS 核心全部迁移 TypeScript
+**阶段：** 按用户“接着做 CI 浏览器冒烟与覆盖率、共享 JS 核心迁移 TypeScript”完成两项；技术文档 PDF 与演示视频继续暂缓。
+
+**改动文件与实际行为：**
+- 共享层 TS 迁移：将剩余 19 个 `src/data/*.js`、`src/utils/*.js` 全部 `git mv` 为 `.ts`（`civilCode`、`casebook`、`caseSources`、`mock`；`rag`、`ragLexicon`、`legalPipeline`、`statuteRetrieval`、`caseRetrieval`、`contractRules`、`contractStore`、`documentStore`、`consultationStore`、`learningStore`、`profileStore`、`quizStore`、`calendarStore`、`safety`、`elementIcons`）；`src/` 下已无 `.js` 模块。
+- 类型与导入：新增 `CivilCodeSource`/`CivilCodeArticle`、`CaseSource`/`LegalCase`/`CaseLesson`、`ProfileData`、`ContractRecord`/`ContractFindingRecord`/`ContractLlmMeta`/`ContractReportRecord`、`DocumentRecord`/`DocumentFormSnapshot`、`ConsultationRecord`、`QuizAttempt`、`KnowledgeArticle`/`KnowledgeRetrievalResult`/`RetrievedSource`、`RetrievedCase`、`StatuteSource`、`ContractRule`/`ContractRuleFinding`、`RetrievalPipeline` 等接口；全部脚本与前端导入路径显式 `.ts`（`src/utils/useCasebook.ts` 的 `CasebookItem` 改为 `LegalCase` 别名），`tsconfig.json` 增加 `allowImportingTsExtensions: true`；`strict: true` 下清零新增的 231 个类型错误（含 `asRecord` 式输入容错与存储记录索引签名）。
+- Node 运行方式：`package.json` 中 `test`、`test:coverage`、`eval:rag`、`eval:qa`、`eval:rag:hard` 改为 `node --experimental-strip-types ...`（Node 22.14.0 实测；仅使用可擦除类型语法，未使用 enum/namespace）；清理 `test` 脚本中重复的 `element-icons.test.mjs` 条目。
+- 覆盖率：新增 `test:coverage`（`node --experimental-strip-types --test --experimental-test-coverage`），限定 `src/**/*.ts`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs` 并排除 `**/*.test.mjs`，阈值 line ≥95 / branch ≥70 / functions ≥85；新增 `scripts/contract-rules.test.mjs`（2 项：示例合同命中与定位、评分边界），纳入 `test` 与 `test:coverage`，测试共 67 项。
+- CI：`.github/workflows/ci.yml` 固定 `node-version: 22.14.0`；`quality` 任务依次 `lint → format:check → typecheck → test:coverage → build → build:offline`；新增 `browser` 任务：`npm run browser:install:ci`（`playwright-core install --with-deps chromium`，`PLAYWRIGHT_BROWSERS_PATH` 指向 `.runtime/browsers`）→ `build:offline` → `test:offline`，随后后台启动 `npm run dev -- --host 127.0.0.1 --port 5174 --strictPort`、轮询 `/api/health` 后运行 `test:documents`，并 `trap` 清理服务进程。`package.json` 新增 `browser:install:ci`。
+- 文档：README 同步 TS/共享层迁移、Node 类型剥离、覆盖率/阈值数字与 CI 双任务；AGENTS 入口表旧 `.js` 路径改 `.ts`；更新本文件与 CHANGELOG。
+
+**验证命令、结果和未测项：**
+- `run.cmd run lint`、`format:check`、`typecheck`：通过（typecheck 0 error）。
+- `run.cmd test`：67/67 通过（原 65 项 + 合同规则 2 项）；`run.cmd run test:coverage`：67/67 通过，**line 98.83% / branch 76.76% / functions 91.79%**（阈值 95 / 70 / 85）。
+- `run.cmd run eval:rag`、`run.cmd run eval:rag:hard`：通过（旧 18 题与难题/留出集指标不变：留出集口语 Hit@1 0.875、拒答 5/5、短追问 1/2；仅运行耗时等数值刷新，结果 JSON 差异为噪声，未改算法）。
+- `run.cmd run build`：成功（无告警；`index` 53.13 kB、`vendor-element-plus` 845.23 kB、`Agent` 549.03 kB、离线前构建分块正常）；`run.cmd run build:offline`：3.47 MB；`run.cmd run test:offline`：通过（`errors: []`、`failedRequests: []`、离线首页 3 canvas）。
+- 本机启动 5174 开发服务后 `run.cmd run test:documents`：`ok: true`，文书保存/编辑/版本递增/删除、合同记录诚实性、390px 溢出 0、问答案例跳转正常，`errors: []`；测试后已停止临时服务。
+- CI 尚未在本次提交后运行（待推送后观察 `quality` 与 `browser` 两个 Linux 任务；本机为 Windows + 便携 Chromium，Linux 系统依赖与浏览器安装路径需以 CI 日志为准）。
+- 未测项/限制：`eval:qa` 未重跑（不消耗模型额度）；公网演示未重新发布（仍缺 AI 安全过滤、Element Plus 按需与共享 TS 迁移）；覆盖率仅 Node 测试范围，不含前端交互覆盖率；CI 浏览器任务仅两条冒烟，非 14 路由全量回归。
+
+**真实提交编号：** 见随后提交（`feat: 共享层迁移 TypeScript，CI 增加覆盖率与 Chromium 浏览器冒烟`）。
+
+**剩余问题 / 下一步：** 推送并观察两个 CI 任务；公网演示按需重新发布；技术文档 PDF 需按最新 67 项测试、共享层 TS、覆盖率与 CI 双任务重做（当前版式用户不满意，仍未动）；演示视频暂缓；可选清理 `.runtime/verify` 需用户确认。
 
 ### 后续更新格式
 

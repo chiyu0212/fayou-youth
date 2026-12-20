@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { LEARNING_STORE_KEY, createLearningStore } from '../src/utils/learningStore.js'
-import { QUIZ_STORE_KEY, createQuizStore } from '../src/utils/quizStore.js'
-import { CALENDAR_STORE_KEY, createCalendarStore } from '../src/utils/calendarStore.js'
-import { PROFILE_STORE_KEY, createProfileStore } from '../src/utils/profileStore.js'
+import { LEARNING_STORE_KEY, createLearningStore } from '../src/utils/learningStore.ts'
+import { QUIZ_STORE_KEY, createQuizStore } from '../src/utils/quizStore.ts'
+import { CALENDAR_STORE_KEY, createCalendarStore } from '../src/utils/calendarStore.ts'
+import { PROFILE_STORE_KEY, createProfileStore } from '../src/utils/profileStore.ts'
 
 function createMemoryStorage() {
   const data = new Map()

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { knowledgeArticles } from '../src/data/mock.js'
-import { retrieveKnowledge } from '../src/utils/rag.js'
-import { runRetrieval, buildLocalPipelineAnswer } from '../src/utils/legalPipeline.js'
+import { knowledgeArticles } from '../src/data/mock.ts'
+import { retrieveKnowledge } from '../src/utils/rag.ts'
+import { runRetrieval, buildLocalPipelineAnswer } from '../src/utils/legalPipeline.ts'
 
 // 本地开发回归集：按现有 18 篇知识文章和 36 个案例手工标注，不是独立盲测集，不能外推为线上准确率。
 const cases = JSON.parse(await readFile(new URL('./rag-eval-set.json', import.meta.url), 'utf8'))

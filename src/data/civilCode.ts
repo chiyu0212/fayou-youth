@@ -6,7 +6,37 @@
 // 交叉核验：中国人大网 2020-11-04 文章引用第二十条，与本库第二十条文本一致（2026-12-19）。
 // 该文件由官方页面解析生成，仅去除页面排版空白与目录；如官方文本更新，请重新核对并更新本库。
 
-export const CIVIL_CODE_SOURCE = {
+export interface CivilCodeCrossCheck {
+  publisher: string
+  url: string
+  publishDate: string
+  scope: string
+}
+
+export interface CivilCodeSource {
+  law: string
+  shortName: string
+  publisher: string
+  url: string
+  publishDate: string
+  adoptedAt: string
+  effectiveDate: string
+  verifiedAt: string
+  crossCheck: CivilCodeCrossCheck
+  articleCount: number
+}
+
+export interface CivilCodeArticle {
+  number: number
+  chinese: string
+  part: string
+  subpart: string
+  chapter: string
+  section: string
+  content: string
+}
+
+export const CIVIL_CODE_SOURCE: CivilCodeSource = {
   law: '中华人民共和国民法典',
   shortName: '民法典',
   publisher: '最高人民法院官网（页面来源：新华网）',
@@ -24,7 +54,7 @@ export const CIVIL_CODE_SOURCE = {
   articleCount: 1260
 }
 
-export const civilCodeArticles = [
+export const civilCodeArticles: CivilCodeArticle[] = [
   {
     number: 1,
     chinese: '一',

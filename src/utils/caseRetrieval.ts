@@ -1,8 +1,51 @@
-import { tokenize } from './rag.js'
+import { tokenize } from './rag.ts'
+import type { LegalCase } from '../data/casebook.ts'
 
 const MAX_CASE_COUNT = 3
 
-function buildCaseDocuments(cases) {
+interface CaseDocument {
+  item: LegalCase
+  tokens: string[]
+}
+
+export interface RetrievedCase {
+  id: string
+  caseId: number
+  title: string
+  category: string
+  kind: string
+  agency: string
+  locator: string
+  source: {
+    publisher: string
+    credit: string
+    title: string
+    date: string
+    url: string
+  }
+  story: string
+  result: string
+  insight: string
+  excerpt: string
+  score: number
+  rank: number
+  [key: string]: unknown
+}
+
+export interface CaseRetrievalResult {
+  query: unknown
+  caseCount: number
+  cases: RetrievedCase[]
+  elapsedMs: number
+  retrievalMode: string
+}
+
+interface CaseRetrievalOptions {
+  topK?: number
+  minScore?: number
+}
+
+function buildCaseDocuments(cases: LegalCase[]): CaseDocument[] {
   return cases.map((item) => ({
     item,
     tokens: tokenize(
@@ -23,8 +66,14 @@ function buildCaseDocuments(cases) {
   }))
 }
 
-function scoreCase(queryTerms, document, documentFrequency, averageLength, documentCount) {
-  const frequencies = new Map()
+function scoreCase(
+  queryTerms: string[],
+  document: CaseDocument,
+  documentFrequency: Map<string, number>,
+  averageLength: number,
+  documentCount: number
+): number {
+  const frequencies = new Map<string, number>()
   for (const term of document.tokens) frequencies.set(term, (frequencies.get(term) || 0) + 1)
 
   const k1 = 1.5
@@ -41,16 +90,20 @@ function scoreCase(queryTerms, document, documentFrequency, averageLength, docum
   return score
 }
 
-function caseExcerpt(item) {
+function caseExcerpt(item: LegalCase): string {
   const text = `案情：${item.story} 处理结果：${item.result}`
   return text.length > 170 ? `${text.slice(0, 170)}…` : text
 }
 
 // 只在公开案例摘要内做词法检索；命中的来源、日期和原文定位随结果返回，供人工核对。
-export function retrieveCases(query, cases, options = {}) {
+export function retrieveCases(
+  query: unknown,
+  cases: LegalCase[],
+  options: CaseRetrievalOptions = {}
+): CaseRetrievalResult {
   const startedAt = performance.now()
   const documents = buildCaseDocuments(cases)
-  const documentFrequency = new Map()
+  const documentFrequency = new Map<string, number>()
   let totalLength = 0
   for (const document of documents) {
     totalLength += document.tokens.length

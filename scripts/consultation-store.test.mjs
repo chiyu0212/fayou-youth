@@ -4,7 +4,7 @@ import {
   CONSULTATION_STORE_KEY,
   consultationModeLabel,
   createConsultationStore
-} from '../src/utils/consultationStore.js'
+} from '../src/utils/consultationStore.ts'
 
 function createMemoryStorage() {
   const data = new Map()

@@ -305,7 +305,7 @@ export const knowledgeArticles = [
 ]
 
 // 首页与知识库复用同一份分类统计，文章增删时不需要另改展示数字。
-export const knowledgeCategoryCounts = knowledgeArticles.reduce((counts, { category }) => {
+export const knowledgeCategoryCounts = knowledgeArticles.reduce<Record<string, number>>((counts, { category }) => {
   counts[category] = (counts[category] || 0) + 1
   return counts
 }, {})

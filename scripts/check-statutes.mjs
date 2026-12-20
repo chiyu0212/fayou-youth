@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { CIVIL_CODE_SOURCE, civilCodeArticles } from '../src/data/civilCode.js'
+import { CIVIL_CODE_SOURCE, civilCodeArticles } from '../src/data/civilCode.ts'
 
 const HOT_ARTICLE_20 = '不满八周岁的未成年人为无民事行为能力人，由其法定代理人代理实施民事法律行为。'
 

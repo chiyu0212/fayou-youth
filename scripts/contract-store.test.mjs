@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { CONTRACT_STORE_KEY, createContractStore, formatContractReport } from '../src/utils/contractStore.js'
+import { CONTRACT_STORE_KEY, createContractStore, formatContractReport } from '../src/utils/contractStore.ts'
 
 function createMemoryStorage() {
   const data = new Map()
