@@ -456,7 +456,7 @@ function prepareQuery(query, history, options = {}) {
     answer: localAnswer.answer,
     citations: localAnswer.citations,
     ...shared,
-    generation: { mode: generationMode, provider: 'local', model: 'BM25 retrieval' },
+    generation: { mode: generationMode, provider: 'local', model: 'BM25F retrieval' },
     warning,
     timing: {
       retrievalMs: retrieval.elapsedMs,
@@ -895,7 +895,7 @@ export async function handleLegalApi(request, response) {
       chunkCount: knowledgeStats.chunkCount,
       caseCount: legalCases.length,
       statuteCount: civilCodeArticles.length,
-      retrievalMode: 'BM25 + 中文三元字符匹配 + 民法典条文号精确匹配（本地检索）',
+      retrievalMode: 'BM25F 字段加权 + 领域词表查询扩展 + 多子句 RRF + 民法典条文号精确匹配（本地词面检索）',
       generationMode: config.configured ? 'LLM RAG / 无本地来源时 LLM 直答（支持流式）' : '离线检索摘录'
     })
     return true

@@ -31,7 +31,7 @@
 | `.\run.cmd test` | 校验案例及课程数据、民法典 1260 条及来源元数据；测试问答与合同语义接口（29 项，含无密钥本地摘录/缺依据/追问、模拟模型成功/失败回退、案例关联、法条精确命中与 `[L1]` 引用、已配置时模型直答与追问、通用问题误命中修复、SSE 流式分片/回退/路由、Function Calling 本地工具调用/流式工具增量/工具不支持回退/轮次上限、合同语义分析解析/限额/失败、用量回传）、文书本机存储（5 项）、合同审查记录存储（6 项，含模型语义补充分字段保存与导出）、咨询记录存储（4 项）与其余本机存储（学习/测评/日历/资料 5 项），、本地检索（7 项：口语同义词表扩展、虚词剔除、BM25F 字段加权、多场景命中、无依据拒答、短追问、多子句 RRF 融合），共 56 项。不会调用外部模型 |
 | `.\run.cmd run eval:rag` | 在原有 18 题开发回归集上对比检索基线与优化方案，输出命中率、案例命中、引用结构一致性、拒答、追问与耗时 |
 | `.\run.cmd run eval:rag:hard` | 在自建难题开发集（36 口语 + 3 多意图 + 5 无依据 + 3 短追问）与留出集（24 + 2 + 5 + 2）上输出 BM25F-only 与增强检索的消融对比（Hit@1/3/5、MRR、nDCG@5、拒答、追问、延迟），写入 `docs/eval/rag-eval-hard-result.json`；摘要见 `docs/eval/rag-eval-hard-summary-2026-12-20.md`。不是独立盲测，也不评估大模型生成答案 |
-| `.\run.cmd run eval:qa` | 真实调用已配置模型，在 24 题开发评测集上对比「本地检索摘录 / 模型直答基线 / RAG」：检索命中、引用可追溯率、法条原文逐字率、无依据问题保守提示率、耗时与 Token 用量；原始结果写入 `docs/eval/qa-eval-result.json`，摘要见 `docs/eval/qa-eval-summary-2026-12-19.md`。会消耗模型额度，且不是独立盲测或人工准确性评审 |
+| `.\run.cmd run eval:qa` | 真实调用已配置模型，在 24 题开发评测集上对比「本地检索摘录 / 模型直答基线 / RAG」：检索命中、引用可追溯率、法条原文逐字率、无依据问题保守提示率、耗时与 Token 用量；默认写入 `docs/eval/qa-eval-result.json`（可用 `QA_EVAL_OUT` 指定文件名）；最新重跑（2026-12-20，含 RAG 深化与 Function Calling）见 `docs/eval/qa-eval-result-2026-12-20.json` 与 `docs/eval/qa-eval-summary-2026-12-20.md`：24/24 成功，检索/案例/引用/拒答 100%，Token 87,725（工具调用占约 59%，较旧评测 +192%）。会消耗模型额度，且不是独立盲测或人工准确性评审 |
 | `.\run.cmd run test:documents` | 需先启动 5174 开发服务（见上）。用项目内 Chromium 验证文书保存、刷新保留、继续编辑、版本递增、删除、浏览器上下文隔离、手机宽度不横向溢出及问答案例跳转 |
 | `.\run.cmd run build` | 输出生产用前端到 `dist/`，不包含 Node API |
 | `.\run.cmd run preview` | 本地预览生产静态页面，不启动模型接口 |
@@ -114,7 +114,7 @@ Vue 3 和 Vue Router 负责页面、交互和导航，Element Plus、ECharts 分
 
 ## 在线演示（可选加分项）
 
-- 公网地址：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（需带 `sharecode` 参数打开；托管由 WorkBuddy 在线发布提供，应用可在「设置—数据管理—应用」管理）。2026-12-20 已同步 ESLint/Prettier 修复、ECharts 按需引入与构建分包配置；公网首页 3 个 canvas、风险页 2 个 canvas 正常。
+- 公网地址：`https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`（需带 `sharecode` 参数打开；托管由 WorkBuddy 在线发布提供，应用可在「设置—数据管理—应用」管理）。2026-12-20 已多次同步：ESLint/Prettier、ECharts 按需与分包、Markdown/语音、TypeScript strict、RAG 深化（BM25F + 领域词表 + 子句 RRF）均已发布；`/api/health` 的 `retrievalMode` 已显示 BM25F 检索模式，页面 200、`/.env.local` 403。
 - 该托管实例以源码运行 Vite 服务并挂载同一套 `/api/*` 接口，**服务端配置了 DeepSeek 密钥（仅存在于托管实例的 `.env.local`，不入库、不下发前端、已实测 `/.env.local` 返回 403）**：`/api/health` 返回 `configured: true`，Agent 支持真实 `llm-rag` / `llm-tool`（流式展示本地工具调用记录）/ `llm-direct` 流式回答，合同审查支持“语义补充分析”。
 - 为防止密钥被滥用，托管实例的服务端限流已收紧（环境变量控制，默认值见 `scripts/legal-api.mjs`）：每 IP 每分钟 4 次、每 IP 每日 12 次、全局每日 120 次、实例总额度 240 次；超限统一返回 HTTP 429，前端会自动回退到本地检索/法条匹配并显示原因，不会编造回答。需要调整额度时修改部署实例的 `.env.local` 后重新发布。
 - 访问者的咨询、合同、文书等记录仍只保存在各自浏览器 `localStorage`，不会上传服务器；示例记录为所有人共享的静态演示数据；无需登录和测试账号。

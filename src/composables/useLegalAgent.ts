@@ -322,7 +322,7 @@ export function useLegalAgent() {
       caseRetrieval: pipeline.caseRetrieval,
       statuteRetrieval: pipeline.statuteRetrieval,
       evidence: pipeline.evidence,
-      generation: { mode: answer.mode, provider: 'local', model: 'BM25 retrieval' },
+      generation: { mode: answer.mode, provider: 'local', model: 'BM25F retrieval' },
       warning: canUseApi()
         ? 'API 服务不可用，已回退到本地检索。'
         : '当前以文件方式打开页面，无法连接服务端 API，已使用本地检索摘录。',

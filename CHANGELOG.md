@@ -94,3 +94,9 @@
 - 留出集口语题 Hit@1：旧实现 0.292 → 仅 BM25F 0.292 → 增强 0.875；无依据拒答 5/5；难题集 1.000；覆盖度重排经消融无收益已删除。
 - 验证：lint/format/typecheck 通过；test 56/56；eval:rag、eval:rag:hard、build、build:offline（3.77 MB）、test:offline 通过；离线浏览器口语问题命中第 1 篇并显示 BM25F 来源。未重跑真实模型 eval:qa；公网未重新发布。
 - 提交 `c302bec` 推送成功；GitHub Actions run `50594433817` 结论 success。
+
+## 2026-12-20｜公网同步 RAG 深化版本 + 重跑 eval:qa
+
+- 公网重新发布同一链接（保留 `.env.local` 与额度）：同步最新源码，`/api/health` 的 `retrievalMode` 与本地回退 `model` 从旧 BM25 文案改为 BM25F / 领域词表 / 子句 RRF 描述；页面 200、env 403、公网 Agent 页显示“BM25F 检索”。
+- 真实重跑 `eval:qa`（`docs/eval/qa-eval-result-2026-12-20.json`，48 次模型调用、97,185 Token）：24/24 成功，检索/案例/引用/粗筛/拒答均 100%，模式 llm-rag 14 / llm-tool 7 / llm-direct 3；RAG 总 Token 87,725（较旧评测 +192%，工具调用 7 题占 59%），平均耗时 3,128.5 ms；法条逐字原始 1/3 为 Markdown 引用前缀导致的脚本误判，去前缀复核 3/3，已修正 `qa-eval.mjs` 的 `compact()`。
+- 新增 `docs/eval/qa-eval-summary-2026-12-20.md`。

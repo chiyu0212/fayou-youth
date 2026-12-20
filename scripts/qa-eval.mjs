@@ -28,8 +28,11 @@ function percentile(values, p) {
   return sorted[index]
 }
 
+// 去除空白与 Markdown 引用块前缀（> 不属于回答正文），避免逐字比对被排版符号误判。
 function compact(text) {
-  return String(text || '').replace(/\s+/g, '')
+  return String(text || '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/\s+/g, '')
 }
 
 function evaluate(item, record, method) {

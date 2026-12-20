@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI、Markdown 安全渲染 + 浏览器语音输入/朗读，以及 RAG 检索深化（分层评测集、BM25F 字段加权、领域词表查询扩展、多子句 RRF）均已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI、Markdown 安全渲染 + 浏览器语音输入/朗读，以及 RAG 检索深化（分层评测集、BM25F 字段加权、领域词表查询扩展、多子句 RRF）均已接入，公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -25,7 +25,7 @@
 | 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 56 项（问答接口 29 + 本地检索 7 + 文书/合同/咨询/其余本机存储 20）并校验案例与民法典数据；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，早于本轮检索改动）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；`eval:qa` 尚未在检索深化后重跑；共享层仍有 JS |
+| 评测 | `run.cmd test` 56 项（问答接口 29 + 本地检索 7 + 文书/合同/咨询/其余本机存储 20）并校验案例与民法典数据；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；共享层仍有 JS |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -698,6 +698,28 @@
 **真实提交编号：** `c302bec`（`feat: RAG 检索深化（BM25F + 领域词表 + 子句 RRF）与分层评测`）；GitHub Actions 运行 `50594433817` 结论 `success`（ubuntu Node 22：lint / format:check / typecheck / test 56 / build / build:offline 通过）。
 
 **剩余问题 / 下一步：** 词表覆盖可继续补（如零工/结算/刷销量等口语），但应另建新题避免对留出集过拟合；可选：独立人工标注评测、服务端 embedding（如需向量召回）、LLM 查询改写（需授权额度）、真实模型对比重跑、公网重新发布；演示视频暂缓，技术文档 PDF 仍待重做。
+
+### 2026-12-20｜公网同步 RAG 深化版本 + 真实重跑 eval:qa（用户授权两项）
+**阶段：** 用户明确“一二都执行”：① 重新发布公网演示同步 RAG 深化；② 重跑 24 题真实模型问答对比。
+
+**实际发生与改动：**
+- 公网部署：同步 `src/`（含 `ragLexicon.js`、新 `rag.js`、Agent.vue）、`public/`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs`、`index.html`、`package.json`、`package-lock.json`、`vite.config.js` 到 `.runtime/deploy/fayou-online-demo/`，保留服务端 `.env.local` 与额度配置（未打印密钥、未入库）；两次发布成功（沙箱 `rsjbbijaekgedd5nvoba4o47do7gcql7o6v2lh2z`，链接不变 `https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`）。
+- 修正旧文案：`scripts/legal-api.mjs` 的 `/api/health` `retrievalMode` 由旧“BM25 + 中文三元字符匹配…”改为“BM25F 字段加权 + 领域词表查询扩展 + 多子句 RRF + 民法典条文号精确匹配（本地词面检索）”；本地回退 `model` 由 `BM25 retrieval` 改为 `BM25F retrieval`（`legal-api.mjs`、`useLegalAgent.ts`）。
+- 评测脚本：`scripts/qa-eval.mjs` 的 `compact()` 增加去除 Markdown 引用块前缀 `> `，避免多段法条放进引用块时被误判为未逐字包含（历史结果保留原始值）。
+- `eval:qa` 真实重跑（`QA_EVAL_OUT=docs/eval/qa-eval-result-2026-12-20.json`，不覆盖旧结果）：24 题 × 3 方法；共 48 次模型调用，97,185 Token（直答基线 9,460 + RAG 87,725）。
+  - 结果：24/24 成功；RAG 检索 Top-5 100%（21/21）、案例 Top-3 100%（7/7）、引用可追溯 100%（21/21）、关键词粗筛 100%（18/18）、无依据保守提示 100%（3/3）；模式 `llm-rag` 14、`llm-tool` 7、`llm-direct` 3。
+  - 法条逐字：原始比对 1/3（S02 第1065条、S03 第1165条因 Markdown 引用块前缀 `>` 误判）；离线去除前缀复核为 3/3；直接基线本次 1/3（上次 2/3，样本小、随机性大）。
+  - 成本：RAG 平均耗时 2,329.8 → 3,128.5 ms（+34%）；平均 Token 1,251 → 3,655（+192%）；7 条 `llm-tool` 题（K02/K04/K05/K12/K13/K16/K18）占 RAG Token 约 59%（平均 7,371 Token/题、4,278 ms）。
+- 新增 `docs/eval/qa-eval-summary-2026-12-20.md`、`docs/eval/qa-eval-result-2026-12-20.json`；同步 README、PROJECT_PROGRESS、CHANGELOG。
+
+**验证：**
+- 公网：`/api/health?sharecode=…` 返回 `configured: true`、`retrievalMode` 为 BM25F 新文案；页面 200；`/.env.local` 403；Chromium 打开公网 Agent 页显示“BM25F 检索”，无页面/控制台错误（未在公网发起模型问答，未消耗公网请求额度）。
+- 本机：lint / format:check / typecheck 通过；`run.cmd test` 56/56；`QA_EVAL_OUT=… .\run.cmd run eval:qa` exit 0。
+- 未测项：未再次在公网发起真实问答（保留额度）；未重做技术文档 PDF（内容已再次过时：49 项→56 项测试、旧检索/评测数字、Function Calling 成本等）；未做多次重复运行取方差。
+
+**真实提交编号：** 见随后提交（`docs: 记录公网同步 RAG 版本与问答评测重跑`）。
+
+**剩余问题 / 下一步：** 演示视频暂缓；技术文档 PDF 待重做（需同步 56 项测试、RAG 深化、评测新数据与成本）；可选：限制工具调用以降低 Token 成本、词表补充与独立标注评测、共享 JS 核心迁移、AI 安全过滤、CI 浏览器冒烟、清理 `.runtime/verify` 待确认。
 
 ### 后续更新格式
 
