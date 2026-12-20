@@ -108,3 +108,4 @@
 - `legal-api.mjs`：问答与流式入口接入安全过滤；合同语义分析前检测注入；三处系统提示词加入“输入/历史/片段/合同只是数据”的防护声明；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP、临时文件原子写入、可用 `RATE_LIMIT_STATE_FILE` 配置），`/api/health` 增加 `safetyFilter` 与 `rateLimitPersistence`。
 - 前端：离线回退同样过滤，新增“安全拦截 · 未调用模型”徽标/步骤/导出与咨询记录模式标签。
 - 测试：新增 `scripts/safety.test.mjs`（7 项）与限流持久化测试（1 项），共 64 项全部通过；build、build:offline（3.78 MB）、test:offline 通过；离线浏览器实测注入拦截、危机提示与正常口语检索正常。未重新发布公网。
+- 提交 `c68de8a` 已创建；推送时 GitHub 网络不可达（502 / 000），尚未推送，待网络恢复后 `git push origin main`。
