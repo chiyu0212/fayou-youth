@@ -1,4 +1,4 @@
-export function downloadText(content, filename) {
+export function downloadText(content: string, filename: string): void {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -10,7 +10,7 @@ export function downloadText(content, filename) {
   URL.revokeObjectURL(url)
 }
 
-export function downloadHtml(content, filename, title = '法佑青年导出文件') {
+export function downloadHtml(content: string, filename: string, title = '法佑青年导出文件'): void {
   const safeTitle = escapeHtml(title)
   const safeContent = escapeHtml(content)
   const html = `<!doctype html>
@@ -44,11 +44,11 @@ export function downloadHtml(content, filename, title = '法佑青年导出文�
   URL.revokeObjectURL(url)
 }
 
-export function formatCount(value) {
+export function formatCount(value: unknown): string {
   return Number(value).toLocaleString('zh-CN')
 }
 
-export function escapeHtml(text) {
+export function escapeHtml(text: unknown): string {
   return String(text)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

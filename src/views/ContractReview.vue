@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
@@ -146,7 +146,7 @@ async function handleFileChange(event) {
   }
 }
 
-function buildCurrentRecord(id) {
+function buildCurrentRecord(id?: string) {
   const snapshot = findings.value.map((item) => ({ ...item }))
   const risk = calculateContractRisk(snapshot)
   return {

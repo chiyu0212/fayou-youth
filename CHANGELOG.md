@@ -67,3 +67,9 @@
 ## 2026-12-20｜公网演示重新发布（同步分包版本）
 
 - 同步最新源码与 Vite 配置到托管目录（保留 .env.local 与额度），重新发布同一链接；health configured true、/.env.local 403、首页 3 canvas、风险页 2 canvas，无页面/控制台错误；未触发真实模型调用。
+
+## 2026-12-20｜TypeScript 渐进迁移与 GitHub Actions CI
+
+- 安装 `typescript`、`vue-tsc`、`typescript-eslint`；新增 `tsconfig.json`、`src/env.d.ts` 与 `typecheck` 脚本；ESLint 支持 TS/Vue 解析。
+- 前端专属模块改为 `.ts`（main / router / useLegalAgent / download / echarts / useCasebook），19 个 `.vue` 脚本改为 `lang="ts"`；共享 Node 依赖的 data/utils 保留 JS 由 allowJs 推断；当前 `strict: false`。
+- 新增 `.github/workflows/ci.yml`（lint / format:check / typecheck / test / build / build:offline）与 README CI 徽章。验证：lint、format:check、typecheck 通过；test 49/49；build、build:offline、test:offline 通过。

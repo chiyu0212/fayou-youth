@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -48,7 +48,7 @@ watch(
 )
 
 const typeStats = computed(() => {
-  const counts = {}
+  const counts: Record<string, number> = {}
   records.value.forEach((record) => {
     counts[record.type] = (counts[record.type] || 0) + 1
   })

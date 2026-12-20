@@ -7,6 +7,120 @@ import { getKnowledgeStats } from '../utils/rag'
 import { buildLocalPipelineAnswer, runRetrieval } from '../utils/legalPipeline'
 import { consultationStore } from '../utils/consultationStore'
 
+export interface SourceItem {
+  id?: string
+  articleId?: string
+  articleNumber?: number
+  caseId?: string
+  title?: string
+  category?: string
+  label?: string
+  content?: string
+  sectionPath?: string
+  source?: {
+    publisher?: string
+    publishDate?: string
+    effectiveDate?: string
+    date?: string
+    url?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
+export interface ToolCallRecord {
+  name: string
+  label?: string
+  args?: Record<string, unknown>
+  ok?: boolean
+  summary?: string
+  durationMs?: number
+}
+
+export interface EvidenceInfo {
+  status?: string
+  label?: string
+  matchedCount?: number
+  needed?: string[]
+}
+
+export interface GenerationInfo {
+  mode: string
+  provider: string
+  model: string
+}
+
+export interface TimingInfo {
+  retrievalMs?: number
+  generationMs?: number
+  totalMs?: number
+  [key: string]: unknown
+}
+
+export interface LegalResult {
+  answer: string
+  citations?: string[]
+  sources?: SourceItem[]
+  caseSources?: SourceItem[]
+  statuteSources?: SourceItem[]
+  evidence?: EvidenceInfo
+  generation: GenerationInfo
+  timing?: TimingInfo
+  retrieval?: { elapsedMs?: number }
+  warning?: string
+  toolCalls?: ToolCallRecord[]
+  [key: string]: unknown
+}
+
+interface AgentMessage {
+  id: number
+  role: 'user' | 'assistant'
+  time: string
+  content: string
+  citations?: string[]
+  warning?: string
+  toolCalls?: ToolCallRecord[]
+  generationMode?: string
+  generation?: 'system' | 'llm' | 'local'
+  streaming?: boolean
+}
+
+interface AgentStep {
+  title: string
+  detail: string
+  status: 'pending' | 'running' | 'done'
+}
+
+interface ChatTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+interface SseEvent {
+  type?: string
+  sources?: SourceItem[]
+  caseSources?: SourceItem[]
+  statuteSources?: SourceItem[]
+  evidence?: EvidenceInfo
+  timing?: { retrievalMs?: number }
+  plannedMode?: string
+  streaming?: boolean
+  call?: ToolCallRecord
+  text?: string
+  result?: LegalResult
+  message?: string
+}
+
+interface ApiHealthState {
+  reachable: boolean
+  configured: boolean
+  provider: string
+  model: string
+  articleCount: number
+  chunkCount: number
+  [key: string]: unknown
+}
+
 const localStats = getKnowledgeStats(knowledgeArticles)
 
 const quickPrompts = [
@@ -21,13 +135,13 @@ function nowTime() {
   return new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatDateTime(date) {
-  const pad = (value) => String(value).padStart(2, '0')
+function formatDateTime(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
 // 把一次问答整理为可保存的本机咨询记录（来源只存标题与出处，不存模型原文之外的隐藏信息）。
-function buildConsultationRecord(result, query) {
+function buildConsultationRecord(result: LegalResult, query: string) {
   const sources = [
     ...(result.statuteSources || []).map((item) => ({
       type: 'statute',
@@ -67,7 +181,7 @@ function buildConsultationRecord(result, query) {
   }
 }
 
-function initialSteps() {
+function initialSteps(): AgentStep[] {
   return [
     { title: '理解咨询问题', detail: '等待用户输入问题', status: 'pending' },
     { title: '提取问题要素', detail: '尚未提取时间、金额、主体等要素', status: 'pending' },
@@ -81,29 +195,29 @@ function initialSteps() {
   ]
 }
 
-function isLlmMode(mode) {
-  return ['llm-rag', 'llm-direct', 'llm-tool'].includes(mode)
+function isLlmMode(mode: string | undefined): boolean {
+  return mode !== undefined && ['llm-rag', 'llm-direct', 'llm-tool'].includes(mode)
 }
 
 export function useLegalAgent() {
   const route = useRoute()
-  const inputText = ref(route.query.q || '')
-  const chatRef = ref(null)
+  const inputText = ref(typeof route.query.q === 'string' ? route.query.q : '')
+  const chatRef = ref<HTMLElement | null>(null)
   const isThinking = ref(false)
   const sessionRounds = ref(0)
   const currentQuery = ref('')
   const activeStep = ref(0)
-  const knowledgeSources = ref([])
-  const caseSources = ref([])
-  const statuteSources = ref([])
+  const knowledgeSources = ref<SourceItem[]>([])
+  const caseSources = ref<SourceItem[]>([])
+  const statuteSources = ref<SourceItem[]>([])
   const evidenceLabel = ref('')
   const sourceVisible = ref(false)
-  const selectedSource = ref(null)
-  const lastTotalMs = ref(null)
-  const lastRetrievalMs = ref(null)
-  const lastGenerationMs = ref(null)
+  const selectedSource = ref<SourceItem | null>(null)
+  const lastTotalMs = ref<number | null>(null)
+  const lastRetrievalMs = ref<number | null>(null)
+  const lastGenerationMs = ref<number | null>(null)
   const generationMode = ref('unknown')
-  const apiHealth = ref({
+  const apiHealth = ref<ApiHealthState>({
     reachable: false,
     configured: false,
     provider: 'local',
@@ -111,7 +225,7 @@ export function useLegalAgent() {
     articleCount: localStats.articleCount,
     chunkCount: localStats.chunkCount
   })
-  let requestController = null
+  let requestController: AbortController | null = null
   let sessionToken = 0
 
   const articleCount = computed(() => apiHealth.value.articleCount || localStats.articleCount)
@@ -122,7 +236,7 @@ export function useLegalAgent() {
   })
   const apiStatusClass = computed(() => (apiHealth.value.configured ? 'connected' : 'local'))
 
-  const messages = ref([
+  const messages = ref<AgentMessage[]>([
     {
       id: 1,
       role: 'assistant',
@@ -133,7 +247,7 @@ export function useLegalAgent() {
     }
   ])
 
-  const steps = ref(initialSteps())
+  const steps = ref<AgentStep[]>(initialSteps())
   const activeTip = computed(() => {
     const tips = ['正在理解问题', '正在提取问题要素', '正在检索本地知识库', '正在拼接 RAG 上下文', '正在生成回答']
     return tips[Math.min(activeStep.value, tips.length - 1)]
@@ -149,8 +263,8 @@ export function useLegalAgent() {
     try {
       const response = await fetch('/api/health', { signal: AbortSignal.timeout(8000) })
       if (!response.ok) throw new Error(`健康检查 HTTP ${response.status}`)
-      const payload = await response.json()
-      apiHealth.value = { ...payload, reachable: true }
+      const payload = (await response.json()) as Partial<ApiHealthState>
+      apiHealth.value = { ...apiHealth.value, ...payload, reachable: true }
     } catch {
       apiHealth.value = { ...apiHealth.value, reachable: false, configured: false }
     }
@@ -162,13 +276,13 @@ export function useLegalAgent() {
     })
   }
 
-  function pickPrompt(text) {
+  function pickPrompt(text: string) {
     inputText.value = text
     ElMessage.success('已填入问题，可直接发送')
   }
 
-  function extractFactDetail(query, historyLength) {
-    const detail = []
+  function extractFactDetail(query: string, historyLength: number): string {
+    const detail: string[] = []
     const amount = query.match(/(?:人民币)?\s*(\d+(?:\.\d+)?)\s*(?:元|块|万)/)
     const time = query.match(/(?:\d{1,4}\s*年)?\s*\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?|\d+\s*天|\d+\s*周|\d+\s*个月/)
     if (amount) detail.push(`金额 ${amount[1]}${amount[0].includes('万') ? ' 万' : ' 元'}`)
@@ -178,12 +292,12 @@ export function useLegalAgent() {
     return detail.join(' · ')
   }
 
-  function openSource(source) {
+  function openSource(source: SourceItem) {
     selectedSource.value = source
     sourceVisible.value = true
   }
 
-  async function copyMessage(message) {
+  async function copyMessage(message: AgentMessage) {
     const content = `${message.content}${message.citations?.length ? `\n\n参考来源：${message.citations.join('、')}` : ''}`
     try {
       await navigator.clipboard.writeText(content)
@@ -193,7 +307,7 @@ export function useLegalAgent() {
     }
   }
 
-  function localFallback(query, history) {
+  function localFallback(query: string, history: ChatTurn[]): LegalResult {
     const startedAt = performance.now()
     const pipeline = runRetrieval(query, { topK: 5, caseTopK: 3 })
     const answer = buildLocalPipelineAnswer(pipeline)
@@ -219,7 +333,7 @@ export function useLegalAgent() {
   async function sendMessage() {
     const text = inputText.value.trim()
     if (!text || isThinking.value) return
-    const history = messages.value
+    const history: ChatTurn[] = messages.value
       .filter(
         (message) =>
           ['user', 'assistant'].includes(message.role) && message.generation !== 'system' && !message.streaming
@@ -252,7 +366,7 @@ export function useLegalAgent() {
 
     const token = sessionToken
     let assistantIndex = -1
-    function assistantEntry() {
+    function assistantEntry(): AgentMessage {
       if (assistantIndex < 0) {
         messages.value.push({
           id: Date.now() + 1,
@@ -271,7 +385,7 @@ export function useLegalAgent() {
       return messages.value[assistantIndex]
     }
 
-    let result
+    let result: LegalResult
     if (canUseApi()) {
       requestController = new AbortController()
       const timeout = setTimeout(() => requestController?.abort(), 95000)
@@ -289,14 +403,14 @@ export function useLegalAgent() {
         const contentType = response.headers.get('content-type') || ''
         if (!response.body || !contentType.includes('text/event-stream')) {
           // 兼容未启用流式输出的服务端：退回普通 JSON 响应。
-          const payload = await response.json().catch(() => null)
+          const payload = (await response.json().catch(() => null)) as LegalResult | null
           if (!payload?.answer) throw new Error('API 未返回回答内容')
           result = payload
         } else {
           const reader = response.body.getReader()
           const decoder = new TextDecoder()
           let buffer = ''
-          let doneResult = null
+          let doneResult: LegalResult | null = null
           while (true) {
             const { done, value } = await reader.read()
             if (done) break
@@ -307,7 +421,7 @@ export function useLegalAgent() {
               buffer = buffer.slice(separatorIndex + 2)
               const dataLine = frame.split('\n').find((line) => line.startsWith('data:'))
               if (!dataLine) continue
-              let event
+              let event: SseEvent
               try {
                 event = JSON.parse(dataLine.slice(5).trim())
               } catch {
@@ -368,7 +482,7 @@ export function useLegalAgent() {
                   scrollToBottom()
                 }
               } else if (event.type === 'done') {
-                doneResult = event.result
+                doneResult = event.result || null
               } else if (event.type === 'error') {
                 throw new Error(event.message || '服务端流式返回失败')
               }
@@ -379,8 +493,9 @@ export function useLegalAgent() {
         }
       } catch (error) {
         if (token === sessionToken && assistantIndex >= 0) messages.value[assistantIndex].content = ''
+        const err = error instanceof Error ? error : new Error(String(error))
         result = localFallback(text, history)
-        result.warning = `${result.warning}${error.name === 'AbortError' ? ' 请求超时。' : ` ${error.message}`}`
+        result.warning = `${result.warning ?? ''}${err.name === 'AbortError' ? ' 请求超时。' : ` ${err.message}`}`
         apiHealth.value = { ...apiHealth.value, reachable: false, configured: false }
       } finally {
         clearTimeout(timeout)
@@ -475,7 +590,7 @@ export function useLegalAgent() {
     scrollToBottom()
   }
 
-  function handleKeydown(event) {
+  function handleKeydown(event: KeyboardEvent) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       sendMessage()

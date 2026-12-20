@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；已完成 ESLint + Prettier + 构建分包/图表按需加载并同步重新发布公网演示（2026-12-20），技术文档 PDF 用户反馈版式不满意暂不完善；剩余演示视频（暂缓）与可选规范（TypeScript/CI、多模态语音交互等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测与 Agent Function Calling 已完成；ESLint + Prettier、构建分包/图表按需、TypeScript 渐进迁移（前端层）与 GitHub Actions CI 已接入（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（多模态语音、AI 安全补强、严格模式/CI 浏览器冒烟等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -603,6 +603,27 @@
 **真实提交编号：** 见随后文档提交。
 
 **剩余问题 / 下一步：** 演示视频暂缓；技术文档 PDF 版式与现状均待用户再提；可选工程项（TypeScript/CI、Element Plus 按需、多模态、安全补强、清理 `.runtime/verify` 需确认）。
+
+### 2026-12-20｜TypeScript 渐进迁移与 GitHub Actions CI
+**阶段：** 按用户“把 TypeScript 和 CI 也同步上”，完成前端层 TypeScript 化与 CI 工作流。
+
+**依赖与配置：**
+- 新增 devDependencies：`typescript@6.0.3`、`vue-tsc@3.4.3`、`typescript-eslint@8.76.0`；`eslint.config.js` 改用 `tseslint.config` 扁平配置：JS 推荐 + typescript-eslint 推荐 + Vue 推荐，`.vue` 的 `<script>` 委托 TypeScript 解析器，TS/Vue 关闭 `no-undef` 避免类型名误报；Prettier 最后覆盖格式规则。
+- 新增 `tsconfig.json`（`noEmit`、`target ES2022`、`moduleResolution Bundler`、`strict: false`、`allowJs: true`、`checkJs: false`、`skipLibCheck: true`，`include: src/**/*.{ts,d.ts,vue}`）、`src/env.d.ts`（Vite 客户端类型与 `.vue` 模块声明）；`package.json` 增加 `typecheck: vue-tsc --noEmit`，format/format:check 加入 `ts` 与 `tsconfig.json` 范围。
+- 迁移为 TypeScript 的前端专属模块：`src/main.ts`（原 main.js；`index.html` 入口改 `/src/main.ts`）、`src/router/index.ts`、`src/utils/download.ts`、`src/utils/echarts.ts`、`src/utils/useCasebook.ts`、`src/composables/useLegalAgent.ts`；所有 19 个带脚本 `.vue` 改为 `<script setup lang="ts">`。
+- 类型设计：`useLegalAgent.ts` 显式定义 `SourceItem`、`ToolCallRecord`、`EvidenceInfo`、`GenerationInfo`、`LegalResult`、`AgentMessage`、`AgentStep`、`SseEvent`、`ApiHealthState`；`useCasebook.ts` 定义 `CasebookItem`；`download.ts` 补全参数返回类型。修复实际类型问题：`buildCurrentRecord(id?: string)`（原调用无参）、`selected`/`featured` 判空、`counts: Record<string, number>`、`registerMap` 的 GeoJSON 断言、模板 `item.source?.url`。
+- 保留共享层 JS：`src/data/*.js` 与 `src/utils/{rag,legalPipeline,statuteRetrieval,caseRetrieval,contractRules,stores...}.js` 仍被 `scripts/*.mjs` 直接导入，未改扩展名；由 `allowJs` 推断类型。`strict` 保留 false，后续逐步收紧并迁移共享核心。
+- 新增 `.github/workflows/ci.yml`：push / PR（main）与 workflow_dispatch；ubuntu-latest、Node 22、`npm ci`，依次 `lint`、`format:check`、`typecheck`、`test`、`build`、`build:offline`；权限只读、concurrency 取消旧任务。README 顶部加 CI 徽章并补充 TS / CI 说明。
+
+**验证命令、结果和未测项：**
+- `run.cmd run lint`：通过；`run.cmd run format:check`：通过；`run.cmd run typecheck`：通过（0 error，strict 未开）。
+- `run.cmd test`：49/49 通过；`run.cmd run build`：成功（分包结构与上一轮一致，index 约 51 kB，无警告）；`run.cmd run build:offline`：3.63 MB；`run.cmd run test:offline`：通过，`errors: []`、`failedRequests: []`、离线首页 3 canvas。
+- `run.cmd ci --dry-run`：npm 报告可安装依赖，锁文件一致。
+- 浏览器端未额外重跑 `test:documents`/工具调用真实模型；Vue 仅改 `<script setup>` 语言与少量判空/断言、事件函数语义不变；构建与离线冒烟覆盖主要运行时。未测项：GitHub Actions Linux 环境实际运行结果待推送后查看；`strict: true` 下仍有约 300 个类型错误（主要集中在模板推断与旧 JS store），未强行开启；CI 不含浏览器 E2E；公网演示未在 TypeScript/CI 改动后重新发布（当前公网仍是分包版，如需同步新前端再发布）。
+
+**真实提交编号：** 见随后提交（`feat: 渐进启用 TypeScript 并接入 GitHub Actions CI`）。
+
+**剩余问题 / 下一步：** 推送后观察 Actions 首次运行结果并修复 Linux 差异；演示视频暂缓；技术文档 PDF 待用户再提；可选：`strict` 收紧与共享核心 TS 迁移、Element Plus 按需引入、多模态语音、安全补强、`.runtime/verify` 清理待确认。
 
 ### 后续更新格式
 

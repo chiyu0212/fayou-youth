@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
 import PageHeader from '../components/PageHeader.vue'
 import CaseSource from '../components/CaseSource.vue'
@@ -39,7 +39,7 @@ const {
 const featured = legalCases.find((item) => item.id === 5)
 const choice = ref(null)
 const lessonIds = legalCases.map((item) => item.id)
-const completed = ref(learningStore.list(lessonIds))
+const completed = ref<Array<string | number>>(learningStore.list(lessonIds))
 
 function toggleCompleted(item) {
   if (!item) return
@@ -236,13 +236,13 @@ function toggleCompleted(item) {
       <template #footer>
         <div class="lesson-buttons">
           <el-button size="small" @click="toggleFavorite(selected)">{{
-            favorites.has(selected?.id) ? '移出清单' : '加入清单'
+            selected && favorites.has(selected.id) ? '移出清单' : '加入清单'
           }}</el-button>
           <el-button
             size="small"
-            :type="completed.includes(selected?.id) ? 'default' : 'primary'"
+            :type="selected && completed.includes(selected.id) ? 'default' : 'primary'"
             @click="toggleCompleted(selected)"
-            >{{ completed.includes(selected?.id) ? '取消已学' : '标记已学' }}</el-button
+            >{{ selected && completed.includes(selected.id) ? '取消已学' : '标记已学' }}</el-button
           >
           <el-button size="small" @click="$router.push({ name: 'cases', query: { id: selected.id } })"
             >查看对应案例</el-button

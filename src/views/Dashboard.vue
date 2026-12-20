@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import echarts from '../utils/echarts'
@@ -13,7 +13,7 @@ import { documentStore } from '../utils/documentStore'
 import { profileStore } from '../utils/profileStore'
 import { quizStore } from '../utils/quizStore'
 
-echarts.registerMap('china', chinaMap)
+echarts.registerMap('china', chinaMap as unknown as Parameters<typeof echarts.registerMap>[1])
 
 const router = useRouter()
 const timeRange = ref('近30天')

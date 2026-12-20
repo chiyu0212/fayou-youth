@@ -1,9 +1,10 @@
 import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
+import tseslint from 'typescript-eslint'
 import prettier from 'eslint-config-prettier/flat'
 
-export default [
+export default tseslint.config(
   {
     ignores: [
       'node_modules/**',
@@ -21,30 +22,20 @@ export default [
     ]
   },
   js.configs.recommended,
+  ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
-  beautifyNoFormatOverrides(),
-  prettier,
+  // 让 .vue 中的 <script setup lang="ts"> 交给 TypeScript 解析器处理。
   {
-    files: ['**/*.{js,mjs,vue}'],
+    files: ['**/*.vue'],
     languageOptions: {
-      ecmaVersion: 'latest',
-      sourceType: 'module',
-      globals: {
-        ...globals.browser,
-        ...globals.node
+      parserOptions: {
+        parser: tseslint.parser
       }
-    },
-    rules: {
-      'vue/multi-word-component-names': 'off',
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
-      'no-empty': ['error', { allowEmptyCatch: true }]
     }
-  }
-]
-
-// 仅调整与 Vue 模板风格相关的少量规则，避免与项目现有组件约定冲突；放在 prettier 之前生效。
-function beautifyNoFormatOverrides() {
-  return {
+  },
+  // 与 Prettier 冲突的格式规则由 eslint-config-prettier 关闭，仍保留 Vue 模板的既有写法。
+  {
+    files: ['**/*.vue'],
     rules: {
       'vue/max-attributes-per-line': 'off',
       'vue/singleline-html-element-content-newline': 'off',
@@ -54,5 +45,35 @@ function beautifyNoFormatOverrides() {
       'vue/html-closing-bracket-newline': 'off',
       'vue/first-attribute-linebreak': 'off'
     }
+  },
+  prettier,
+  {
+    files: ['**/*.{js,mjs,ts,vue}'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+        ...globals.node
+      }
+    }
+  },
+  {
+    files: ['**/*.{js,mjs}'],
+    rules: {
+      'vue/multi-word-component-names': 'off',
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
+  },
+  {
+    files: ['**/*.{ts,vue}'],
+    rules: {
+      'vue/multi-word-component-names': 'off',
+      // TypeScript 自己检查未定义标识符；关闭 no-undef 以免把类型名当成未定义变量。
+      'no-undef': 'off',
+      '@typescript-eslint/no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
   }
-}
+)

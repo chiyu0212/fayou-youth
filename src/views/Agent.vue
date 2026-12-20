@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import PageHeader from '../components/PageHeader.vue'
@@ -348,7 +348,7 @@ const {
                   ><el-icon><Files /></el-icon> {{ item.source.publisher }} · 发布 {{ item.source.publishDate }} · 施行
                   {{ item.source.effectiveDate }}</span
                 >
-                <a :href="item.source.url" target="_blank" rel="noopener noreferrer"
+                <a :href="item.source?.url" target="_blank" rel="noopener noreferrer"
                   >查看官方来源 <el-icon><Right /></el-icon
                 ></a>
               </div>
