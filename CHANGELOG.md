@@ -109,3 +109,10 @@
 - 前端：离线回退同样过滤，新增“安全拦截 · 未调用模型”徽标/步骤/导出与咨询记录模式标签。
 - 测试：新增 `scripts/safety.test.mjs`（7 项）与限流持久化测试（1 项），共 64 项全部通过；build、build:offline（3.78 MB）、test:offline 通过；离线浏览器实测注入拦截、危机提示与正常口语检索正常。未重新发布公网。
 - 提交 `c68de8a` 已创建；推送时 GitHub 网络不可达（502 / 000），尚未推送，待网络恢复后 `git push origin main`。
+
+## 2026-12-20｜Element Plus 按需引入 + 性能基线
+
+- 安装 `unplugin-vue-components@32.1.0`；`vite.config.js`、`vite.config.offline.js` 注册组件解析器（展开 `[...ElementPlusResolver({ importStyle: false })]`）；`src/main.ts` 移除全量 Element Plus 引入与全量 CSS，改为在 `main.css` 前统一引入 22 条组件样式入口。
+- 新增 `src/utils/elementIcons.js`（94 个按需图标替代 293 个全量）、`scripts/element-icons.test.mjs`（1 项，测试共 65 项）、`scripts/perf-report.mjs`（`perf:report`）。
+- 体积：JS 3,297.6→3,185.6 KiB（-3.4%）、CSS 574.8→371.1 KiB（-35.4%）、离线单文件 3.78→3.47 MB（gzip -4.8%）；首屏本地传输 JS/CSS 减少，合成加载耗时无稳定方向性变化。
+- 验证：test 65/65、lint/typecheck/format、build（无告警）、build:offline、test:offline、test:documents 与 14 路由浏览器检查通过。新增 `docs/eval/perf-baseline-2026-12-20.md` 与前后 JSON。

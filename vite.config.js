@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, normalizePath } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { handleLegalApi } from './scripts/legal-api.mjs'
 
 const runtimeFiles = normalizePath(fileURLToPath(new URL('./.runtime/', import.meta.url))) + '**'
@@ -24,7 +26,12 @@ function legalApiPlugin() {
 const deployPort = Number(process.env.PORT) || 0
 
 export default defineConfig({
-  plugins: [vue(), legalApiPlugin()],
+  plugins: [
+    vue(),
+    // Element Plus 模板组件按需自动引入；组件 CSS 在 src/main.ts 统一于 main.css 之前引入，保持自定义覆盖样式顺序。
+    Components({ dts: false, resolvers: [...ElementPlusResolver({ importStyle: false })] }),
+    legalApiPlugin()
+  ],
   server: {
     host: deployPort ? '0.0.0.0' : '127.0.0.1',
     ...(deployPort ? { allowedHosts: true } : {}),

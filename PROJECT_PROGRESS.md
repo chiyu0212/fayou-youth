@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI、Markdown 安全渲染 + 浏览器语音输入/朗读，以及 RAG 检索深化（分层评测集、BM25F 字段加权、领域词表查询扩展、多子句 RRF）与 AI 安全可控（规则式输入安全过滤、提示词注入防护、限流计数文件持久化）均已接入，公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑（2026-12-20）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（已开启 strict 并清零 286 个严格类型错误）、GitHub Actions CI、Markdown 安全渲染 + 浏览器语音输入/朗读，以及 RAG 检索深化（分层评测集、BM25F 字段加权、领域词表查询扩展、多子句 RRF）、AI 安全可控（规则式输入安全过滤、提示词注入防护、限流计数文件持久化）与 Element Plus 按需引入 + 性能基线（2026-12-20）均已接入，公网演示已同步 RAG 深化版、`eval:qa` 已真实重跑；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）与可选（共享 JS 核心 TS 迁移、AI 安全过滤/提示注入、CI 浏览器冒烟、Element Plus 按需等）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -26,7 +26,7 @@
 | 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 64 项（问答接口 30 + 本地检索 7 + 输入安全过滤 7 + 文书/合同/咨询/其余本机存储 20）并校验案例与民法典数据；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；共享层仍有 JS |
+| 评测 | `run.cmd test` 65 项（问答接口 30 + 本地检索 7 + 输入安全过滤 7 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20）并校验案例与民法典数据；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题，含消融/拒答/追问/延迟）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24 成功、检索/案例/引用/拒答 100%、Token 87,725，详见 `docs/eval/qa-eval-summary-2026-12-20.md`）、`perf:report`（dist 体积 + vite preview 本地冷加载基线，见 `docs/eval/perf-baseline-2026-12-20.md`）、`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀导致的脚本误判（去前缀后 3/3，脚本已修正）；共享层仍有 JS |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -744,6 +744,37 @@
 **真实提交编号：** `c68de8a`（`feat: 增加输入安全过滤、提示词注入防护与限流计数持久化`）；推送时 GitHub 网络报错（`CONNECT tunnel failed, response 502` / `github:000`），截至存档时尚未推送（本地 `main` 领先 `origin/main` 1 个提交），网络恢复后执行 `git push origin main` 即可，CI 尚未运行。
 
 **剩余问题 / 下一步：** 公网演示未发布新版本（需要时重新发布）；技术文档 PDF、演示视频暂缓；其他可选加分项：Element Plus 按需引入 + 性能基线、CI 浏览器冒烟/覆盖率、共享 JS 核心迁移 TS、向量检索（无证据支持）。安全规则可继续补充同义改写与误杀测试集，但需避免过度拦截正常法律问题。
+
+### 2026-12-20｜Element Plus 按需引入 + 性能基线
+**阶段：** 用户选择剩余加分项中的“Element Plus 按需引入 + 性能基线”；技术文档 PDF 与演示视频继续暂缓。
+
+**改动文件与实际行为：**
+- 依赖：安装 devDependency `unplugin-vue-components@32.1.0`（锁文件更新）。
+- `vite.config.js` / `vite.config.offline.js`：均注册 `Components({ dts:false, resolvers:[...ElementPlusResolver({ importStyle:false })] })`。**关键坑**：新版 `ElementPlusResolver()` 返回 [组件解析器, 指令解析器] 数组，直接放进 `resolvers:[...]` 会嵌套不生效，导致模板 `<el-*>` 全部未解析（离线版发送按钮等失效）；用展开语法后正常。
+- `src/main.ts`：移除全量 `import ElementPlus`、`element-plus/dist/index.css` 与 `app.use(ElementPlus)`；改为在 `main.css` 之前统一 import 22 条组件样式入口（20 个模板组件 + base + message/message-box，组件样式自身会带入依赖样式），保持自定义 `.el-*` 覆盖顺序。保留 `ElMessage`/`ElMessageBox` 的显式 JS 导入（未引入 AutoImport 插件，避免生成 d.ts 维护面）。
+- 图标按需：新增 `src/utils/elementIcons.js`，显式导入源码实际引用的 94 个图标（模板标签 + 字符串动态图标，如 sidebar/template/meta 的 `'WarningFilled'` 等），替换 `import * as ElementPlusIconsVue` 全量注册 293 个。
+- 新增 `scripts/element-icons.test.mjs`（1 项，纳入 `run.cmd test`）：扫描 src 中 PascalCase 标签与字符串，校验所有 Element Plus 图标均已注册、无未知名称、注册数小于全量；`test` 脚本更新，共 65 项。
+- 新增 `scripts/perf-report.mjs` 与 `package.json` `perf:report`：统计 dist 的 JS/CSS 原始与 gzip(level 9) 体积，并以项目内 Chromium 对 `vite preview` 的首页、Agent 页各做 3 次无缓存冷加载（FCP / DCL / load / JS/CSS encoded/decoded）。支持 `--out`，默认写 `docs/eval/perf-report.json`。
+- 新增 `docs/eval/perf-baseline-2026-12-20.md`、`docs/eval/perf-report-before-2026-12-20.json`、`docs/eval/perf-report-after-2026-12-20.json`。
+
+**实测结果（同一源码，改造前 → 改造后）：**
+- JS 产物总量：3,297.6 → 3,185.6 KiB（-112.0 KiB，-3.4%）；gzip 1,056.6 → 1,027.0 KiB（-29.6 KiB，-2.8%）。
+- CSS 产物总量：574.8 → 371.1 KiB（-203.7 KiB，-35.4%）；gzip 92.8 → 65.6 KiB（-29.3%）。
+- `vendor-element-plus.js`：938.5 → 825.4 KiB（-12.1%；gzip 287.4→256.7 KiB，-10.7%）；`vendor-element-plus.css` 约 361.3→152.8 kB（-57.7%）。
+- 离线单文件：3.78 MB → 3.47 MB（3,956.53→3,638.60 kB；gzip 1,143.62→1,088.37 kB，-55.25 kB/-4.8%）。
+- 首屏本地 `vite preview` 3 次中位数：首页 JS encoded 843.3→813.4 KB、CSS 54.4→26.9 KB，FCP 556→596 ms、DCL 140→155 ms（噪声范围）；Agent JS 591.5→561.5 KB、CSS 56.9→29.4 KB，FCP 388→364 ms、DCL 138→119 ms。**传输负载下降确定，合成加载耗时无稳定方向性提升，不宣称显著变快**。
+- 尝试取消 `vendor-element-plus` 独立分包让 Rollup 自然拆包：合并为 `vendor` 1,112 KiB（触发 >1000 告警），首屏 JS encoded 814.3 KB 无改善，已回退。
+
+**验证命令、结果与未测项：**
+- `run.cmd test`：**65/65** 通过；`lint`、`typecheck`、`format:check` 通过。
+- `build`（无告警）、`build:offline`（3.47 MB）、`test:offline` 通过（`errors: []`、`failedRequests: []`、离线首页 3 canvas）。
+- `test:documents`（5174 开发服务 + Chromium）：`ok: true`，文书保存/更新/删除、合同记录诚实性、移动端 390px 溢出 0、案例跳转正常，`errors: []`。期间重建过 Vite 预构建缓存（旧 `.vite` 被 sandbox 删除拦截，移至 `.runtime/tmp`）。
+- 浏览器逐页回归（dev 5174）：14 条业务路由均打开，未解析 `<el-*>` 数量全部 0，均有 SVG 图标；`main.css` 覆盖生效（`.el-button` 计算高度 35px/圆角 8px、`.el-dialog` 圆角 16px、`.el-message-box` 圆角 14px、`ElMessage` 提示条正常显示“回复内容已复制”）；390px 下首页/Agent/合同/知识库横向溢出 0；无页面/控制台错误。
+- 未测项：真实网络限速/Lighthouse 评分；`vendor-element-plus` 仍约 825 KiB 未按组件异步拆包；未重新发布公网；技术文档 PDF 未更新。
+
+**真实提交编号：** 见随后提交（`perf: Element Plus 图标与组件按需引入并建立性能基线`）。
+
+**剩余问题 / 下一步：** 剩余可选加分项：CI 浏览器冒烟/覆盖率、共享 JS 核心迁移 TS；公网演示与本轮之前 AI 安全提交仍未发布/推送（GitHub 网络恢复后需推送本地提交并观察 CI）；技术文档 PDF、演示视频暂缓。
 
 ### 后续更新格式
 

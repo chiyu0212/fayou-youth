@@ -1,0 +1,178 @@
+{
+  "note": "本机 dist 产物体积 + vite preview 下 Chromium 冷加载中位数（3 次）；仅用于同机前后对比，不是 Lighthouse 评分或线上真实网络数据。",
+  "assets": {
+    "generatedAt": "2026-12-20T08:26:46.712Z",
+    "fileCount": 53,
+    "indexHtmlBytes": 1642,
+    "js": {
+      "count": 32,
+      "rawBytes": 3376776,
+      "gzipBytes": 1081952
+    },
+    "css": {
+      "count": 17,
+      "rawBytes": 588580,
+      "gzipBytes": 95045
+    },
+    "topFiles": [
+      {
+        "file": "assets/vendor-element-plus-CTLxGZt-.js",
+        "rawKB": 938.5,
+        "gzipKB": 287.4
+      },
+      {
+        "file": "assets/Dashboard-5FVQl5lZ.js",
+        "rawKB": 583,
+        "gzipKB": 199.1
+      },
+      {
+        "file": "assets/vendor-echarts-CwAWQaMn.js",
+        "rawKB": 555.3,
+        "gzipKB": 186.2
+      },
+      {
+        "file": "assets/Agent-xVvQyMvR.js",
+        "rawKB": 536.2,
+        "gzipKB": 116.7
+      },
+      {
+        "file": "assets/vendor-element-plus-CM6NoYC6.css",
+        "rawKB": 352.8,
+        "gzipKB": 46.6
+      },
+      {
+        "file": "assets/vendor-D9gKWH68.js",
+        "rawKB": 261.4,
+        "gzipKB": 99.8
+      },
+      {
+        "file": "assets/vendor-vue-BHKJRoqT.js",
+        "rawKB": 107.8,
+        "gzipKB": 41.9
+      },
+      {
+        "file": "assets/index-D54EiGsH.js",
+        "rawKB": 50.1,
+        "gzipKB": 20.1
+      },
+      {
+        "file": "assets/casebook-YtktZyJS.js",
+        "rawKB": 48.1,
+        "gzipKB": 20.6
+      },
+      {
+        "file": "assets/ContractReview-BCOgIpDq.js",
+        "rawKB": 27.2,
+        "gzipKB": 9.7
+      }
+    ]
+  },
+  "firstLoad": {
+    "home": {
+      "route": "/#/",
+      "median": {
+        "domContentLoadedMs": 140,
+        "loadMs": 169,
+        "firstContentfulPaintMs": 556,
+        "resourceCount": 16,
+        "jsCount": 13,
+        "jsEncodedKB": 843.3,
+        "jsDecodedKB": 2510.5,
+        "cssCount": 3,
+        "cssEncodedKB": 54.4,
+        "cssDecodedKB": 382.8
+      },
+      "samples": [
+        {
+          "domContentLoadedMs": 204,
+          "loadMs": 244,
+          "firstContentfulPaintMs": 0,
+          "resourceCount": 16,
+          "jsCount": 13,
+          "jsEncodedKB": 843.3,
+          "jsDecodedKB": 2510.5,
+          "cssCount": 3,
+          "cssEncodedKB": 54.4,
+          "cssDecodedKB": 382.8
+        },
+        {
+          "domContentLoadedMs": 140,
+          "loadMs": 169,
+          "firstContentfulPaintMs": 580,
+          "resourceCount": 16,
+          "jsCount": 13,
+          "jsEncodedKB": 843.3,
+          "jsDecodedKB": 2510.5,
+          "cssCount": 3,
+          "cssEncodedKB": 54.4,
+          "cssDecodedKB": 382.8
+        },
+        {
+          "domContentLoadedMs": 132,
+          "loadMs": 159,
+          "firstContentfulPaintMs": 556,
+          "resourceCount": 16,
+          "jsCount": 13,
+          "jsEncodedKB": 843.3,
+          "jsDecodedKB": 2510.5,
+          "cssCount": 3,
+          "cssEncodedKB": 54.4,
+          "cssDecodedKB": 382.8
+        }
+      ]
+    },
+    "agent": {
+      "route": "/#/agent",
+      "median": {
+        "domContentLoadedMs": 138,
+        "loadMs": 156,
+        "firstContentfulPaintMs": 388,
+        "resourceCount": 13,
+        "jsCount": 9,
+        "jsEncodedKB": 591.5,
+        "jsDecodedKB": 1947.4,
+        "cssCount": 3,
+        "cssEncodedKB": 56.9,
+        "cssDecodedKB": 397.6
+      },
+      "samples": [
+        {
+          "domContentLoadedMs": 153,
+          "loadMs": 175,
+          "firstContentfulPaintMs": 420,
+          "resourceCount": 13,
+          "jsCount": 9,
+          "jsEncodedKB": 591.5,
+          "jsDecodedKB": 1947.4,
+          "cssCount": 3,
+          "cssEncodedKB": 56.9,
+          "cssDecodedKB": 397.6
+        },
+        {
+          "domContentLoadedMs": 131,
+          "loadMs": 148,
+          "firstContentfulPaintMs": 372,
+          "resourceCount": 13,
+          "jsCount": 9,
+          "jsEncodedKB": 591.5,
+          "jsDecodedKB": 1947.4,
+          "cssCount": 3,
+          "cssEncodedKB": 56.9,
+          "cssDecodedKB": 397.6
+        },
+        {
+          "domContentLoadedMs": 138,
+          "loadMs": 156,
+          "firstContentfulPaintMs": 388,
+          "resourceCount": 13,
+          "jsCount": 9,
+          "jsEncodedKB": 591.5,
+          "jsDecodedKB": 1947.4,
+          "cssCount": 3,
+          "cssEncodedKB": 56.9,
+          "cssDecodedKB": 397.6
+        }
+      ]
+    }
+  }
+}
