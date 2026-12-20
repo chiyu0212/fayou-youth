@@ -73,3 +73,4 @@
 - 安装 `typescript`、`vue-tsc`、`typescript-eslint`；新增 `tsconfig.json`、`src/env.d.ts` 与 `typecheck` 脚本；ESLint 支持 TS/Vue 解析。
 - 前端专属模块改为 `.ts`（main / router / useLegalAgent / download / echarts / useCasebook），19 个 `.vue` 脚本改为 `lang="ts"`；共享 Node 依赖的 data/utils 保留 JS 由 allowJs 推断；当前 `strict: false`。
 - 新增 `.github/workflows/ci.yml`（lint / format:check / typecheck / test / build / build:offline）与 README CI 徽章。验证：lint、format:check、typecheck 通过；test 49/49；build、build:offline、test:offline 通过。
+- CI 首次运行（GitHub Actions run 50587635021，提交 095ceba）结论 success。

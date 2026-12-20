@@ -619,9 +619,9 @@
 - `run.cmd run lint`：通过；`run.cmd run format:check`：通过；`run.cmd run typecheck`：通过（0 error，strict 未开）。
 - `run.cmd test`：49/49 通过；`run.cmd run build`：成功（分包结构与上一轮一致，index 约 51 kB，无警告）；`run.cmd run build:offline`：3.63 MB；`run.cmd run test:offline`：通过，`errors: []`、`failedRequests: []`、离线首页 3 canvas。
 - `run.cmd ci --dry-run`：npm 报告可安装依赖，锁文件一致。
-- 浏览器端未额外重跑 `test:documents`/工具调用真实模型；Vue 仅改 `<script setup>` 语言与少量判空/断言、事件函数语义不变；构建与离线冒烟覆盖主要运行时。未测项：GitHub Actions Linux 环境实际运行结果待推送后查看；`strict: true` 下仍有约 300 个类型错误（主要集中在模板推断与旧 JS store），未强行开启；CI 不含浏览器 E2E；公网演示未在 TypeScript/CI 改动后重新发布（当前公网仍是分包版，如需同步新前端再发布）。
+- 浏览器端未额外重跑 `test:documents`/工具调用真实模型；Vue 仅改 `<script setup>` 语言与少量判空/断言、事件函数语义不变；构建与离线冒烟覆盖主要运行时。GitHub Actions 首次运行（run `50587635021`，提交 `095ceba`）已完成，结论 **success**（lint / format:check / typecheck / test / build / build:offline 六步在 ubuntu-latest 全部通过）；未测项：`strict: true` 下仍有约 300 个类型错误（主要集中在模板推断与旧 JS store），未强行开启；CI 不含浏览器 E2E；公网演示未在 TypeScript/CI 改动后重新发布（当前公网仍是分包版，如需同步新前端再发布）。
 
-**真实提交编号：** 见随后提交（`feat: 渐进启用 TypeScript 并接入 GitHub Actions CI`）。
+**真实提交编号：** `095ceba`（`feat: 渐进启用 TypeScript 并接入 GitHub Actions CI`）；随后另有文档提交记录 CI 结果。
 
 **剩余问题 / 下一步：** 推送后观察 Actions 首次运行结果并修复 Linux 差异；演示视频暂缓；技术文档 PDF 待用户再提；可选：`strict` 收紧与共享核心 TS 迁移、Element Plus 按需引入、多模态语音、安全补强、`.runtime/verify` 清理待确认。
 
