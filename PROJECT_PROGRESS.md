@@ -945,6 +945,28 @@
 
 **剩余问题 / 下一步：** 等 CI 结果并记录；公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
 
+### 2026-12-21｜纯 CSS 布局与视觉层次打磨
+**阶段：** 按用户“不改变现有页面结构和功能，使用 CSS 美化整体布局（容器宽度、模块间距、对齐、字体层级、色彩、留白与响应式）”执行，仅修改 `src/styles/main.css`。
+
+**改动文件与实际行为：**
+- `src/styles/main.css`：
+  - 新增布局变量 `--content-max-width: 1560px`、`--content-gutter: 28px`、`--shadow-xs`；`.page-content` 最大宽度 1560px、内边距 `24px 28px 42px`；`.topbar` 内边距 `max(28px, calc((100% - 1560px) / 2 + 28px))` 与内容区左右严格对齐；`.app-shell` 增加极淡绿色径向渐变背景增强层次。
+  - 排版与层级：`.page-heading` 下边距 20→22px、标题 `text-wrap: balance` + `letter-spacing: -0.015em`、新增 `.page-heading__copy { min-width: 0; flex: 0 1 auto; }`（修复曾用 `flex-basis: 520px` 在移动端纵向布局被当成高度的回归）；`.panel-head` 20/22px、`.panel-body` 22px；`.toolbar` / `.pagination-bar` 水平 18px 并统一 `--shadow-xs`；`.stat-grid` 间距 14px/下边距 16px；`.section-grid`、`.card-grid` 间距 16px。
+  - 色彩与可读性：表格表头颜色 `#7b8881` → `var(--muted)`、letter-spacing 0.2px；`.stat-card__value`、表格单元格与 `.agent-metric strong` / `.record-stat strong` / `.doc-record-stat strong` 使用 `font-variant-numeric: tabular-nums`。
+  - 响应式：≤980px `.page-content` 内边距 20px 18px 30px、`.page-heading` 下边距 18px、`.panel-head` 18px、`.panel-body` 14px 18px 18px；≤700px `.page-content` 内边距 18px 12px 28px、标题区下边距 16px、`.page-heading__copy` 宽度 100% 且 `flex: 0 0 auto`、`.page-heading__actions` 取消左边距自动撑开并左对齐。
+- 未修改任何 Vue 模板、TypeScript/脚本、数据与接口；页面结构、功能与路由保持不变。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test:ui` 16 项全部 true、`errors: []`（含 390px 无横向溢出）。
+- 全路由审计：14 条路由在 1440px 与 390px 下无页面横向溢出、未解析 `<el-*>` 为 0、无控制台/页面错误；表格内部横向滚动为原有 Element Plus 行为。
+- 容器对齐实测：1280 / 1440 / 1920 / 2560px 下 `page-content` 内容左边缘与顶栏 breadcrumb 左边缘差值均为 **0**；1920/2560px 下内容宽度稳定为 1560px（内宽 1504px）；各宽度无页面横向溢出。
+- `build` 通过、`build:offline` 3.48 MB、`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- 未测项/限制：未在 Firefox/Safari 实测（仅 Chromium）；未做真实手机设备测试（390px 模拟）；未引入打印样式；`test:documents` 本轮未在本机重跑（由 CI browser 任务覆盖）；公网演示尚未同步。
+
+**真实提交编号：** `bb196c5`（`style: 优化页面容器宽度、间距层级与响应式留白`）；GitHub Actions run `50837769085` 两个任务均 **success**：`quality`（44s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m17s：离线单文件冒烟、`test:documents`、`test:ui` 16 项）。
+
+**剩余问题 / 下一步：** 等待并记录 CI；公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
+
 ### 后续更新格式
 
 每次只记录实际发生的变化，更新上方对应状态，并在本节追加：

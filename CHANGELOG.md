@@ -168,3 +168,11 @@
 - 健壮性与边界：`legal-api.mjs` 增加 `numberFromEnv` 避免非法温度/Token/限流环境变量变成 `NaN`；限流改为全部检查通过后才计数，每分钟超限的拒绝请求不再消耗单 IP 日额度；`readJsonBody` 增加 settle 保护并修复超大请求体因提前 `destroy` 无法返回 413（现返回 `{"error":"请求体过大"}` 与 HTTP 413）；`useLegalAgent.ts` 增加输入法组合态屏蔽回车、会话切换后丢弃过期请求、局部捕获 AbortController 与超时清理、后续对话历史排除已停止的未完成回答。
 - 测试：`legal-api.test.mjs` 在现有测试内补充“分钟超限不消耗日额度”“非法 LLM_TEMPERATURE 回退默认值”；`local-stores.test.mjs` 补充 `getBrowserStorage` 无全局对象/可用/写入失败三分支；`test-ui.mjs` 扩至 16 项，新增 `imeGuard` 与停止后下一轮请求历史断言。
 - 验证：`format:check` / `lint` / `typecheck`、`test` 72/72、`test:coverage`（99.07% line / 78.04% branch / 91.47% functions）、`test:ui` 16 项全过、`build`、`build:offline`（3.48 MB）、`test:offline` 通过；本机接口实测非法 JSON 返回 400、超 1MB JSON 返回 413。
+
+## 2026-12-21｜纯 CSS 布局与视觉层次打磨
+
+- 容器与对齐：`:root` 新增 `--content-max-width: 1560px`、`--content-gutter: 28px`、`--shadow-xs`；`.page-content` 最大宽度 1560px 并居中，`.topbar` 左右内边距用 `max(28px, calc((100% - 1560px) / 2 + 28px))` 与内容区对齐；`.app-shell` 增加极淡绿色径向背景。
+- 间距与层级：`.page-heading` 下边距 20→22px，副标题/标题区补充 `text-wrap: balance` 与字距微调；`.panel-head` 内边距 18/20→20/22px、`.panel-body` 20→22px；`.toolbar` / `.pagination-bar` 水平内边距 16→18px 并补 `--shadow-xs`；`.stat-grid` 间距 13→14px、下边距 15→16px；`.section-grid`、`.card-grid` 间距统一 16px；`.stat-card__value`、表格单元格与指标数值启用 `tabular-nums`。
+- 颜色与可读性：表格表头文字由 `#7b8881` 改为 `var(--muted)`，字母间距 0.3→0.2px。
+- 响应式：≤980px 页面内边距统一 20px 18px 30px，面板头尾 18px，标题区下边距 18px；≤700px 页面内边距 18px 12px 28px，标题区下边距 16px，操作区取消 `margin-left:auto` 并与标题纵向排列；修复 `.page-heading__copy` 在纵向布局下的 flex 尺寸异常。
+- 仅修改 `src/styles/main.css`，未改任何 Vue 模板、脚本、接口或结构。
