@@ -1,10 +1,10 @@
 # 法佑青年 · 大学生普法 Agent｜开发进度与交接
 
-**更新日期：2026-12-20（上海时间）** · [开发规则](AGENTS.md) · [项目运行说明](README.md)
+**更新日期：2026-12-21（上海时间）** · [开发规则](AGENTS.md) · [项目运行说明](README.md)
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入且 run `50633074316` 双任务 success（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，界面与交互细节打磨（停止生成/Esc、Ctrl/⌘+K 搜索、侧栏真实服务状态、静态页隐藏无效刷新、焦点可达性与 404 回首页，新增 `test:ui` 浏览器回归），以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入且 run `50633074316` 双任务 success（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -845,6 +845,30 @@
 **真实提交编号：** `e32c647`（`feat: 增加模型输出安全过滤与 P1 按路由自然拆包`），已推送 `origin/main`；GitHub Actions run `50633074316` 两个任务均 **success**：`quality`（lint / format:check / typecheck / test 72 项含 `eval:safety` 61/61 / test:coverage / build / build:offline）与 `browser`（Linux 安装 Chromium、离线单文件冒烟、启动 5174 后 `test:documents`）。
 
 **剩余问题 / 下一步：** 按需重新发布公网演示（当前公网仍缺 P0 输出过滤与 P1 自然拆包）；技术文档 PDF 需纳入 P0/P1 与最新 72 项测试/覆盖率/性能数据并换版式；演示视频暂缓；可选清理 `.runtime/verify` 待用户确认。
+
+### 2026-12-21｜界面与交互细节打磨
+**阶段：** 用户选择“界面与交互细节”方向；演示视频与技术文档继续暂缓。
+
+**改动文件与实际行为：**
+- `src/composables/useLegalAgent.ts` / `src/views/Agent.vue`：新增 `stopGeneration()` 与生成中“停止生成”按钮（Esc 也可中止）；中止后清理流式状态，标记 `generationMode: 'stopped'`，回答徽标显示“已停止生成 · 未完成”，不完整回答不写入咨询记录；新增 `watch(route.query.q)`，已在 Agent 页再次使用全局搜索时同步输入框；移除未接入存储的“有帮助/需完善”、附件与“更多设置”占位按钮；`elementIcons.ts` 增加 `CircleClose`。
+- `src/layouts/AppLayout.vue`：Ctrl/⌘+K 聚焦全局搜索（按平台显示 `Ctrl K` / `⌘ K`）、Esc 清空；通知按钮移除常驻红点并如实提示未接入；侧栏状态改为请求 `/api/health` 的真实结果（`服务运行正常` / `离线本地模式` / `正在检查服务`），离线单文件跳过请求；“法律问题随时问”卡片改为可点击按钮跳转 Agent；新增“跳到主要内容”链接与 `main` 焦点目标；折叠按钮补 `aria-expanded`，导航与搜索补无障碍标签。
+- `src/components/PageHeader.vue` 与 `ContractReview` / `DocumentGenerator` / `Knowledge` / `LegalCalendar` / `RiskWarning`：移除 650ms 人为等待，刷新提示改为“当前页面数据已刷新”；5 个无实际刷新动作的静态页隐藏刷新按钮。
+- `src/router/index.ts`：未知路由兜底重定向首页。
+- `src/styles/main.css`：补充 `:focus-visible` 焦点轮廓、跳转链接、侧栏入口按钮与离线状态点样式、`prefers-reduced-motion` 降级。
+- 新增 `scripts/test-ui.mjs` 与 `package.json` `test:ui`；`.github/workflows/ci.yml` 的 `browser` 任务在 `test:documents` 后运行 `test:ui`，任务名同步更新。
+- 文档：README、AGENTS、CHANGELOG 同步上述交互与测试脚本。
+
+**验证命令、结果和未测项：**
+- `run.cmd run lint`（0 error / 0 warning）、`format:check`、`typecheck` 通过；`run.cmd test` 72/72；`run.cmd run test:coverage` 72/72，line 98.83% / branch 77.50% / functions 92.07%。
+- `run.cmd run build`（41 个 JS 分块，无告警）与 `build:offline`（3.47 MB）通过。
+- `run.cmd run test:offline` 通过（`errors: []`、`failedRequests: []`，离线首页 3 canvas）；`run.cmd run test:documents` 通过（`errors: []`、手机文书与 Agent 页溢出 0、问答案例跳转正常）。
+- `run.cmd run test:ui` 通过：`searchShortcut`、`searchWhileOnAgent`、`noticeHonest`、`serviceStatusAndEntry`、`refreshHonest`、`unknownRouteRedirect`、`stopGeneration`、`mobileNoOverflow` 全部为 true，`errors: []`。
+- 全路由审计：14 条路由在 1440px 与 390px 下页面无横向溢出、未解析 `<el-*>` 为 0、无控制台/页面错误（表格内部横向滚动为原有 Element Plus 行为）。
+- 未测项/限制：停止生成仅用挂起 `/api/agent/stream` 的浏览器 Mock 验证，未在真实模型慢响应下实测；真实模型长回答中途停止的计费仍可能产生；`test:ui` 只在 Chromium 测，未覆盖 Firefox/Safari；焦点轮廓、减少动效与跳转链接已实现但未做专业无障碍审计；公网演示尚未重新发布本轮界面改动。
+
+**真实提交编号：** `38ca06b`（`feat: 打磨界面与交互细节（停止生成、快捷键、真实状态与可访问性）`）；GitHub Actions run `50786103626` 两个任务均 **success**：`quality`（lint / format:check / typecheck / test:coverage 72 项 98.83% line / 77.50% branch / 92.07% functions / eval:safety 61 例 / build / build:offline）与 `browser`（Chromium 安装、离线单文件冒烟、5174 后 `test:documents` 与 `test:ui`）。
+
+**剩余问题 / 下一步：** 公网演示按需重新发布；技术文档 PDF 与演示视频暂缓；可选继续打磨方向包括文件与导出闭环（合同 Word/PDF 解析、文书导出 Word）或 AI 回答质量。
 
 ### 后续更新格式
 

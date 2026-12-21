@@ -138,3 +138,10 @@
 - P1：`vite.config.js` 移除 `vendor-element-plus` 与兜底 `vendor`，仅固定 `vendor-vue`/`vendor-echarts`/`vendor-qrcode`， Element Plus 组件与 94 个图标按路由自然拆包；JS 原始 3,185.0→2,740.4 KiB（-14.0%），首屏 JS encoded 首页 813.4→528.5 KB（-35.0%）、Agent 561.6→319.2 KB（-43.2%）；41 个分块，DCL 下降，FCP 方向不一致。新增 `docs/eval/perf-p1-2026-12-20.md` 与前后 JSON。
 - 验证：`test` 72/72、`test:coverage`（98.83/77.50/92.07）、`eval:safety`、`eval:rag`、`eval:rag:hard`、`lint`/`format:check`/`typecheck`、`build`、`build:offline`（3.47 MB）、`test:offline`、`test:documents`、14 路由与输出过滤 UI Mock 浏览器验证通过；公网未重新发布，PDF/视频暂缓。
 - 提交与 CI：`e32c647` 已推送 `origin/main`；GitHub Actions run `50633074316` 的 `quality`（含 `eval:safety`）与 `browser` 任务均 success（2026-12-20）。
+
+## 2026-12-21｜界面与交互细节打磨
+
+- Agent：新增“停止生成”按钮与 Esc 中止；未完成回答标记“已停止生成 · 未完成”、不写入咨询记录；移除未接入存储的帮助反馈、附件与更多设置占位按钮；已在 Agent 页再次全局搜索时同步更新输入框。
+- 全局框架：Ctrl/⌘+K 聚焦全局搜索（按平台显示快捷键、Esc 清空）；通知按钮移除常驻红点并如实提示未接入；侧栏状态读取 `/api/health` 真实结果，Agent 入口改为可点击按钮；新增跳转主内容链接、`:focus-visible` 焦点轮廓与 `prefers-reduced-motion` 支持；未知路由重定向首页。
+- 刷新诚实性：静态页隐藏无实际动作的刷新按钮；`PageHeader` 去掉人为 650ms 等待，刷新提示改为“当前页面数据已刷新”。
+- 测试与 CI：新增 `scripts/test-ui.mjs` 与 `test:ui`（浏览器验证搜索快捷键、真实状态、刷新、路由、停止生成与 390px 溢出），CI `browser` 任务在 `test:documents` 后运行。

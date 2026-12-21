@@ -31,7 +31,7 @@ Set-Location -LiteralPath 'D:\大学生普法Agent'
 | 修改学习/测评/日历/个人资料存储 | 运行 `.\run.cmd test`；相关页面在 390px 宽度下无横向溢出，所有“保存/提醒/订阅”必须真实写入 localStorage 或如实提示不可用，不得只弹成功提示。 |
 | 修改文书、合同或咨询记录存储 | 运行 `.\run.cmd test`；启动 5174 开发服务后运行 `.\run.cmd run test:documents`（默认访问 `http://127.0.0.1:5174`，可传入其他地址）。该脚本会写入并清理测试浏览器上下文中的本机记录。合同与咨询存储另有单测 `scripts/contract-store.test.mjs`、`scripts/consultation-store.test.mjs`；离线冒烟 `test:offline` 覆盖咨询记录、合同审查保存与记录页。 |
 | 修改问答流式接口 | 运行 `.\run.cmd test`（含 SSE 解析、无密钥本地返回、模型失败回退与 `/api/agent/stream` 路由测试）；真实模型流式调用需重启 5174 开发服务加载 `scripts/legal-api.mjs`，并自行确认费用。 |
-| 修改前端或构建 | 依次运行 `.\run.cmd run build`、`.\run.cmd run build:offline`、`.\run.cmd run test:offline`。检查终端中的页面错误和失败请求，不能只看退出码。 |
+| 修改前端或构建 | 依次运行 `.\run.cmd run build`、`.\run.cmd run build:offline`、`.\run.cmd run test:offline`。涉及页面交互时另启动 5174 服务运行 `.\run.cmd run test:ui`。检查终端中的页面错误和失败请求，不能只看退出码。 |
 | 修改数据 | 校验唯一性、数量与来源映射。案例结构与民法典 1260 条检查（`check-casebook.mjs`、`check-statutes.mjs`）已在 `test` 中；新增或改动法条/案例文本时必须先在线核验官方来源、日期与效力，再更新来源元数据和交叉核验记录；联网复核范围按脚本与人工记录说明。 |
 | 仅修改交接文档 | 核对命令、文件路径、链接、状态和日期；不必重建产物或重启服务。 |
 
