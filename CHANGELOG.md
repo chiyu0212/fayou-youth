@@ -160,3 +160,11 @@
 - 视觉与状态细节：`.page-heading p` 限制行宽 880px 改善长段落阅读；表格空状态统一字号/颜色并设空块高度 140px；“Agent回复状态”列宽 115→130、咨询标题 min-width 265→250，消除表头折行；顶部操作按钮（`.page-heading__actions .el-button`）补齐悬停/按压反馈并对蓝色主操作统一深蓝 hover；卡片增加 `:focus-within` 与 hover 一致的边框/阴影；`.icon-action` 增加过渡与按压缩放；文字操作按钮（`.text-action`、`.card-read-btn`、`.read-case-btn`、`.view-detail-btn`）改为深绿 `--primary-deep` 提升对比度并扩大竖向点击区；`.el-message` 圆角与阴影统一；触摸设备禁用粘滞 hover 抬升。
 - 加载与错误语义：Agent“正在检索与生成”气泡补 `role="status" aria-live="polite"`，警告条补 `role="alert"`；合同审查加载区补 `role="status" aria-live="polite"`。
 - `scripts/test-ui.mjs` 扩至 15 项：新增 `themeAndLocale`（检查 `--el-color-primary` 与分页中文标签），并把搜索跳转与预填断言改为 `waitForURL` / `waitForFunction`，降低弱网或冷启动下的等待抖动。
+
+## 2026-12-21｜性能、健壮性与重复逻辑收敛
+
+- 检索性能：`src/utils/rag.ts` 按 `articles` 数组引用用 `WeakMap` 缓存切片与 BM25F 索引，`getKnowledgeStats` 复用缓存；`src/utils/caseRetrieval.ts` 缓存案例分词、词频 Map、文档频率与平均长度，`scoreCase` 直接读取预计算词频。同一 18 题 × 5 轮基准热态平均 `runRetrieval` 耗时 23.92 ms → 0.28 ms，`eval:rag` / `eval:rag:hard` 指标与排序不变。
+- 重复逻辑收敛：新增 `src/utils/browserStorage.ts` 统一 7 个 store 的 localStorage 可写探测；`src/utils/download.ts` 提取 `downloadBlob`；`legal-api.mjs` 提取 `applyToolCalls`、`resolveGeneratedMode`、`buildModelFailureResult`，普通与流式问答共用；`useLegalAgent.ts` 提取 `sessionModeBadge` / `messageModeBadge` / `describeSessionMode` / `describeMessageMode`，`Agent.vue` 模板移除两段嵌套三元表达式。
+- 健壮性与边界：`legal-api.mjs` 增加 `numberFromEnv` 避免非法温度/Token/限流环境变量变成 `NaN`；限流改为全部检查通过后才计数，每分钟超限的拒绝请求不再消耗单 IP 日额度；`readJsonBody` 增加 settle 保护并修复超大请求体因提前 `destroy` 无法返回 413（现返回 `{"error":"请求体过大"}` 与 HTTP 413）；`useLegalAgent.ts` 增加输入法组合态屏蔽回车、会话切换后丢弃过期请求、局部捕获 AbortController 与超时清理、后续对话历史排除已停止的未完成回答。
+- 测试：`legal-api.test.mjs` 在现有测试内补充“分钟超限不消耗日额度”“非法 LLM_TEMPERATURE 回退默认值”；`local-stores.test.mjs` 补充 `getBrowserStorage` 无全局对象/可用/写入失败三分支；`test-ui.mjs` 扩至 16 项，新增 `imeGuard` 与停止后下一轮请求历史断言。
+- 验证：`format:check` / `lint` / `typecheck`、`test` 72/72、`test:coverage`（99.07% line / 78.04% branch / 91.47% functions）、`test:ui` 16 项全过、`build`、`build:offline`（3.48 MB）、`test:offline` 通过；本机接口实测非法 JSON 返回 400、超 1MB JSON 返回 413。

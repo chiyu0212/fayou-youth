@@ -26,7 +26,7 @@
 | 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 72 项（问答接口 30 + 本地检索 7 + 安全过滤 12 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-20 实测 98.83 / 77.50 / 92.07）；`eval:safety`（61 例：输入 36、输出 25，确定性本地规则，结果 `docs/eval/safety-eval-result.json`）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24、检索/案例/引用/拒答 100%、Token 87,725）；`perf:report`（P1 前后对比见 `docs/eval/perf-p1-2026-12-20.md`）；`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀误判（去前缀 3/3，已修）；覆盖率仅 Node 测试范围；安全评测为本项目确定性开发集，覆盖已知规则而非语义安全 |
+| 评测 | `run.cmd test` 72 项（问答接口 30 + 本地检索 7 + 安全过滤 12 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-21 实测 99.07 / 78.04 / 91.47）；`eval:safety`（61 例：输入 36、输出 25，确定性本地规则，结果 `docs/eval/safety-eval-result.json`）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24、检索/案例/引用/拒答 100%、Token 87,725）；`perf:report`（P1 前后对比见 `docs/eval/perf-p1-2026-12-20.md`）；`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀误判（去前缀 3/3，已修）；覆盖率仅 Node 测试范围；安全评测为本项目确定性开发集，覆盖已知规则而非语义安全 |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -917,6 +917,33 @@
 **真实提交编号：** `a16d424`（`style: 统一 Element Plus 中文与品牌主题并打磨交互状态`）；GitHub Actions run `50821779626` 两个任务均 **success**：`quality`（49s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m22s：离线单文件冒烟、`test:documents`、`test:ui` 15 项）。
 
 **剩余问题 / 下一步：** 等待并记录 CI；公网演示尚未同步本轮界面改动；技术文档 PDF 与演示视频暂缓。
+
+### 2026-12-21｜性能、健壮性与重复逻辑收敛
+**阶段：** 按用户“保持原有功能、接口和行为不变，提升可读性、性能、健壮性和可维护性，检查潜在边界情况与重复逻辑”执行实现优化。
+
+**改动文件与实际行为：**
+- 检索性能：`src/utils/rag.ts` 新增 `WeakMap` 缓存（按 `articles` 数组引用）复用知识切片与 BM25F 索引，`getKnowledgeStats` 复用同一缓存，首次冷问仍构建索引；`src/utils/caseRetrieval.ts` 缓存案例分词、词频 Map、文档频率与平均长度，`scoreCase` 读取预计算 `frequencies`；评分公式、排序和检索结果对象保持不变。
+- 重复逻辑提取：
+  - 新增 `src/utils/browserStorage.ts` 的 `getBrowserStorage()`，`calendarStore` / `consultationStore` / `contractStore` / `documentStore` / `learningStore` / `profileStore` / `quizStore` 删除各自 11 行重复实现并改为导入。
+  - `src/utils/download.ts` 提取 `downloadBlob()`，`downloadText` / `downloadHtml` 共用。
+  - `scripts/legal-api.mjs` 提取 `applyToolCalls`（普通/流式工具结果写回共用）、`resolveGeneratedMode`、`buildModelFailureResult`（普通/流式失败回退共用）。
+  - `src/composables/useLegalAgent.ts` 提取 `sessionModeBadge`、`messageModeBadge`、`describeSessionMode`、`describeMessageMode`；`src/views/Agent.vue` 模板改为调用 helper，移除两段重复嵌套三元表达式，文案逐字保持。
+- 健壮性与边界：
+  - `legal-api.mjs`：新增 `numberFromEnv`（空值回退、非有限数回退，保留 0 语义）用于模型温度/max tokens 与四层限流配置；限流检查顺序改为“全局额度 → 单 IP 每分钟（只读检查）→ 单 IP 日额度 → 再统一计数并持久化”，被拒绝请求不再消耗任何额度；`readJsonBody` 增加 `settled` 防重复 settle，超 1MB 不再 `request.destroy()` 导致连接中断，实测返回 `{"error":"请求体过大"}` + HTTP 413。
+  - `useLegalAgent.ts`：`handleKeydown` 遇 `event.isComposing || keyCode === 229` 直接返回，中文输入法确认候选不会误发送；`sendMessage` 使用局部 `controller` 并在 `finally` 精确清理，避免旧超时/旧请求操作新请求；catch 首行判断 `token !== sessionToken` 直接退出，避免切换会话后旧请求回退覆盖新会话 API 状态；构造历史时排除 `generationMode === 'stopped'`，未完成回答不再进入下一轮上下文。
+- 测试：`scripts/legal-api.test.mjs` 在现有“单 IP 每日上限与全局总额度”测试内补充“分钟超限拒绝请求不消耗日额度（时间前进 61s 后仍可用第 2 次日额度）”与“非法 `LLM_TEMPERATURE` 回退 0.2”；`scripts/local-stores.test.mjs` 补充 `getBrowserStorage` 无全局对象/正常/写入抛错三分支；`scripts/test-ui.mjs` 扩至 16 项，新增 `imeGuard`、停止后头部徽标与下一轮请求历史断言（停止的未完成回答不得出现在 `history`）。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`（0 error / 0 warning）、`typecheck` 通过；`test` 72/72；`test:coverage` 72/72，**line 99.07% / branch 78.04% / functions 91.47%**（阈值 95/70/85）。
+- 检索基准（`.runtime/tmp/bench-retrieval.mjs`，18 题 × 5 轮热态）：`runRetrieval` 平均 23.92 → 0.28 ms、p50 21.96 → 0.20 ms、p95 38.10 → 0.75 ms（首问冷启动仍建索引）；`eval:rag` 与 `eval:rag:hard` 指标不变（留出集 Hit@1 0.875、拒答 5/5、短追问 1/2 等），仅延迟记录变化。
+- `build` 通过、`build:offline` 3.48 MB、`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- `test:ui` 16 项全部 true、`errors: []`。
+- 本机 5174 接口实测：非法 JSON 返回 HTTP 400 `{"error":"请求 JSON 格式错误"}`；>1MB JSON 返回 HTTP 413 `{"error":"请求体过大"}`。
+- 未测项/限制：`WeakMap` 缓存假设同一数组引用的文章/案例内容不可变（当前数据为静态常量；若未来原地修改数据需清缓存或换新数组）；仅 Chromium 自动化；未重跑真实模型 `eval:qa`（本轮未改模型提示词与生成逻辑）；`test:documents` 本轮未在本机重跑（由 CI browser 任务覆盖）；公网演示尚未重新发布。
+
+**真实提交编号：** `104b312`（`perf: 缓存检索索引并收敛重复逻辑与边界处理`）；GitHub Actions run `50829081058` 两个任务均 **success**：`quality`（48s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m33s：离线单文件冒烟、`test:documents`、`test:ui` 16 项）。
+
+**剩余问题 / 下一步：** 等 CI 结果并记录；公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
 
 ### 后续更新格式
 
