@@ -20,6 +20,49 @@
   --el-component-size-small: 32px;
   --el-component-size: 38px;
   --el-text-color-placeholder: #738279;
+  /* Element Plus 语义色对齐品牌色板，避免默认蓝色控件割裂绿色界面 */
+  --el-color-primary: #16a36a;
+  --el-color-primary-light-3: #4dba8a;
+  --el-color-primary-light-5: #86d0b2;
+  --el-color-primary-light-7: #bfe6d4;
+  --el-color-primary-light-8: #d5efe2;
+  --el-color-primary-light-9: #eaf8f1;
+  --el-color-primary-dark-2: #0f8153;
+  --el-color-success: #16a36a;
+  --el-color-success-light-3: #4dba8a;
+  --el-color-success-light-5: #86d0b2;
+  --el-color-success-light-7: #bfe6d4;
+  --el-color-success-light-8: #d5efe2;
+  --el-color-success-light-9: #eaf8f1;
+  --el-color-success-dark-2: #0f8153;
+  --el-color-warning: #f59e0b;
+  --el-color-warning-light-3: #f7b23e;
+  --el-color-warning-light-5: #f9c773;
+  --el-color-warning-light-7: #fbdfa0;
+  --el-color-warning-light-8: #fdebc8;
+  --el-color-warning-light-9: #fff7e6;
+  --el-color-warning-dark-2: #c47e08;
+  --el-color-danger: #ef5350;
+  --el-color-danger-light-3: #f57977;
+  --el-color-danger-light-5: #f79b99;
+  --el-color-danger-light-7: #f9bebc;
+  --el-color-danger-light-8: #fbcfce;
+  --el-color-danger-light-9: #fdeeed;
+  --el-color-danger-dark-2: #bf4240;
+  --el-color-error: #ef5350;
+  --el-color-error-light-3: #f57977;
+  --el-color-error-light-5: #f79b99;
+  --el-color-error-light-7: #f9bebc;
+  --el-color-error-light-8: #fbcfce;
+  --el-color-error-light-9: #fdeeed;
+  --el-color-error-dark-2: #bf4240;
+  --el-color-info: #65766d;
+  --el-color-info-light-3: #86978f;
+  --el-color-info-light-5: #a4b2ac;
+  --el-color-info-light-7: #c2ccc8;
+  --el-color-info-light-8: #d1d9d6;
+  --el-color-info-light-9: #eff2f1;
+  --el-color-info-dark-2: #515e57;
 
   --primary: #16a36a;
   --primary-deep: #0f8153;
@@ -658,6 +701,7 @@ a {
 }
 
 .page-heading p {
+  max-width: 880px;
   margin: 5px 0 0;
   color: var(--muted);
   font-size: var(--text-label);
@@ -669,6 +713,31 @@ a {
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
+}
+
+.page-heading__actions .el-button:not(.refresh-button) {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.page-heading__actions .el-button:not(.refresh-button):hover {
+  color: var(--primary);
+  background-color: var(--primary-soft);
+  border-color: #c5e9d7;
+}
+
+.page-heading__actions .el-button--primary:not(.refresh-button):hover {
+  color: #fff;
+  background-color: #2467e3;
+  border-color: #2467e3;
+}
+
+.page-heading__actions .el-button--primary:not(.refresh-button):active {
+  background-color: #1f5bc9;
+  border-color: #1f5bc9;
 }
 
 .refresh-button.el-button {
@@ -1064,7 +1133,8 @@ a {
     border-color 0.2s ease;
 }
 
-.content-card:hover {
+.content-card:hover,
+.content-card:focus-within {
   transform: translateY(-3px);
   border-color: #cfe6d9;
   box-shadow: var(--shadow-hover);
@@ -1133,6 +1203,11 @@ a {
   border: 1px solid #edf1ef;
   border-radius: 7px;
   cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
 }
 
 .icon-action:hover,
@@ -1140,6 +1215,10 @@ a {
   color: var(--orange);
   background: var(--orange-soft);
   border-color: #ffe6b3;
+}
+
+.icon-action:active {
+  transform: scale(0.94);
 }
 
 .pagination-bar,
@@ -1206,8 +1285,9 @@ a {
 }
 
 .text-action {
-  padding: 0;
-  color: var(--primary);
+  margin: -6px -4px;
+  padding: 6px 4px;
+  color: var(--primary-deep);
   font-size: var(--text-small);
   background: transparent;
   border: 0;
@@ -1215,7 +1295,7 @@ a {
 }
 
 .text-action:hover {
-  color: var(--primary-deep);
+  color: #0b6b45;
   text-decoration: underline;
 }
 
@@ -1232,6 +1312,20 @@ a {
   min-height: 220px;
   place-items: center;
   color: var(--muted);
+}
+
+.empty-hint .el-empty__description p {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.el-table__empty-block {
+  min-height: 140px;
+}
+
+.el-table__empty-text {
+  color: var(--muted);
+  font-size: var(--text-small);
 }
 
 .el-dialog {
@@ -1272,6 +1366,11 @@ a {
 
 .el-message-box {
   border-radius: 14px;
+}
+
+.el-message {
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(21, 49, 36, 0.12);
 }
 
 .el-form-item__label {
@@ -1656,5 +1755,15 @@ a:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (hover: none) {
+  .content-card:hover,
+  .case-card:hover,
+  .lesson-card:hover {
+    transform: none !important;
+    border-color: var(--line) !important;
+    box-shadow: 0 4px 16px rgba(21, 49, 36, 0.035) !important;
   }
 }

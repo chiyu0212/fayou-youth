@@ -300,7 +300,7 @@ function exportRecords() {
     <section class="panel data-card records-table">
       <el-table :data="paged" style="width: 100%" size="small">
         <el-table-column type="selection" width="42" />
-        <el-table-column label="咨询标题" min-width="265">
+        <el-table-column label="咨询标题" min-width="250">
           <template #default="{ row }">
             <div class="consult-title-cell">
               <span class="consult-icon" :class="row.risk === '高风险' ? 'red' : 'green'"
@@ -325,7 +325,7 @@ function exportRecords() {
             ></template
           >
         </el-table-column>
-        <el-table-column label="Agent回复状态" width="115">
+        <el-table-column label="Agent回复状态" width="130">
           <template #default="{ row }"
             ><span class="dot-tag" :class="statusTone[row.status]">{{ row.status }}</span></template
           >
@@ -738,8 +738,8 @@ function exportRecords() {
   align-items: center;
   gap: 2px;
   margin-left: auto;
-  padding: 0;
-  color: var(--primary);
+  padding: 6px 2px;
+  color: var(--primary-deep);
   font-size: var(--text-small);
   background: none;
   border: 0;

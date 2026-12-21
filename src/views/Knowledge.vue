@@ -697,8 +697,9 @@ function resetFilters() {
 }
 
 .card-read-btn {
-  padding: 4px 0;
-  color: var(--primary);
+  padding: 6px 2px;
+  margin: -6px -2px;
+  color: var(--primary-deep);
   font-size: inherit;
   background: none;
   border: 0;

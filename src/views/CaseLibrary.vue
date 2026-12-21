@@ -546,11 +546,14 @@ const detailTab = ref('全部内容')
   cursor: pointer;
   transition:
     transform 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.case-card:hover {
+.case-card:hover,
+.case-card:focus-within {
   transform: translateY(-3px);
+  border-color: #cfe6d9;
   box-shadow: var(--shadow-hover);
 }
 
@@ -711,8 +714,9 @@ const detailTab = ref('全部内容')
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0;
-  color: var(--primary);
+  padding: 6px 2px;
+  margin: -6px -2px;
+  color: var(--primary-deep);
   font-size: var(--text-small);
   background: none;
   border: 0;

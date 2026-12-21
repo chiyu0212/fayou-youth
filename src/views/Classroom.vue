@@ -505,11 +505,14 @@ function toggleCompleted(item: CasebookItem) {
   cursor: pointer;
   transition:
     transform 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.lesson-card:hover {
+.lesson-card:hover,
+.lesson-card:focus-within {
   transform: translateY(-3px);
+  border-color: #cfe6d9;
   box-shadow: var(--shadow-hover);
 }
 

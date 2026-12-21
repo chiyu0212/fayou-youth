@@ -607,7 +607,7 @@ onMounted(refreshApiInfo)
           </button>
         </div>
 
-        <div v-if="reviewing" class="review-loading">
+        <div v-if="reviewing" class="review-loading" role="status" aria-live="polite">
           <div class="scan-document">
             <i class="scan-line"></i>
             <div class="scan-line-lines">

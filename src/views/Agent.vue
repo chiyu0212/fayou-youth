@@ -205,7 +205,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                     {{ call.label || call.name }}：{{ call.summary }} · {{ call.durationMs }} ms
                   </span>
                 </div>
-                <div v-if="message.warning" class="message-warning">
+                <div v-if="message.warning" class="message-warning" role="alert">
                   <el-icon><Warning /></el-icon> {{ message.warning }}
                 </div>
                 <div v-if="message.citations?.length" class="message-citations">
@@ -245,7 +245,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                   ><el-icon><Cpu /></el-icon> 正在检索与生成</span
                 >
               </div>
-              <div class="message-bubble thinking-bubble">
+              <div class="message-bubble thinking-bubble" role="status" aria-live="polite">
                 <span class="typing-dots"><i></i><i></i><i></i></span>
                 <span>{{ activeTip }}...</span>
               </div>

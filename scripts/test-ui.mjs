@@ -21,6 +21,7 @@ try {
   await page.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(500)
 
+  await page.waitForSelector('.skip-link', { state: 'attached' })
   await page.keyboard.press('Tab')
   assert.equal(
     (await page.evaluate(() => document.activeElement?.textContent?.trim())) || '',
@@ -38,14 +39,21 @@ try {
   )
   await page.keyboard.type('兼职押金不退')
   await page.keyboard.press('Enter')
-  await page.waitForTimeout(700)
+  await page.waitForURL(/#\/agent\?q=/, { timeout: 5000 })
+  await page.waitForFunction(
+    () => document.querySelector('.composer-box textarea')?.value === '兼职押金不退',
+    undefined,
+    { timeout: 5000 }
+  )
   assert.ok(page.url().includes('/agent?q='), '搜索应跳转 Agent 并携带关键词')
   assert.equal(await page.locator('.composer-box textarea').inputValue(), '兼职押金不退', 'Agent 输入框应预填搜索词')
   results.searchShortcut = true
 
   await page.locator('.global-search input').fill('租房押金')
   await page.locator('.global-search input').press('Enter')
-  await page.waitForTimeout(500)
+  await page.waitForFunction(() => document.querySelector('.composer-box textarea')?.value === '租房押金', undefined, {
+    timeout: 5000
+  })
   assert.equal(
     await page.locator('.composer-box textarea').inputValue(),
     '租房押金',
@@ -202,6 +210,17 @@ try {
     assert.ok(overflow <= 2, `${route} 在 390px 下不应横向溢出，实际 ${overflow}px`)
   }
   results.mobileNoOverflow = true
+
+  await mobile.goto(`${baseUrl}/#/knowledge`, { waitUntil: 'networkidle' })
+  await mobile.waitForTimeout(400)
+  const themePrimary = await mobile.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--el-color-primary').trim()
+  )
+  assert.equal(themePrimary, '#16a36a', 'Element Plus 主色应对齐品牌绿色')
+  const paginationLabel = await mobile.locator('.el-pagination .btn-prev').getAttribute('aria-label')
+  assert.equal(paginationLabel, '上一页', 'Element Plus 分页按钮应为中文可访问名称')
+  results.themeAndLocale = true
+
   await mobile.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' })
   await mobile.waitForTimeout(300)
   const mobileNavLabel = await mobile.locator('.side-nav__item').first().getAttribute('aria-label')
