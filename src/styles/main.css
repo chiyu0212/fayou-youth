@@ -1584,3 +1584,77 @@ a {
     justify-content: flex-start;
   }
 }
+
+/* 界面细节打磨：键盘可达性、清晰焦点与真实服务状态 */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  padding: 8px 14px;
+  color: #fff;
+  font-size: var(--text-label);
+  background: var(--primary);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transform: translateY(-160%);
+  transition: transform 0.18s ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.side-nav__item:focus-visible,
+.assistant-mini:focus-visible {
+  outline-color: #52e3a4;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+.global-search:focus-within {
+  border-color: #9fd7bd;
+  box-shadow: 0 0 0 3px rgba(22, 163, 106, 0.08);
+}
+
+.assistant-mini {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.assistant-mini:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.system-status.is-offline .system-status__dot,
+.system-status.is-checking .system-status__dot {
+  background: #93a39b;
+  box-shadow: 0 0 0 4px rgba(147, 163, 155, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

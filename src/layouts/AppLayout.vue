@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { userProfile } from '../data/mock'
@@ -8,6 +8,18 @@ const route = useRoute()
 const router = useRouter()
 const sidebarCollapsed = ref(false)
 const globalSearch = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+const serviceStatus = ref<'checking' | 'online' | 'offline'>('checking')
+const searchShortcut = /Mac|iPhone|iPad/.test(typeof navigator === 'undefined' ? '' : navigator.platform)
+  ? '⌘ K'
+  : 'Ctrl K'
+const serviceStatusLabel = computed(() =>
+  serviceStatus.value === 'online'
+    ? '服务运行正常'
+    : serviceStatus.value === 'offline'
+      ? '离线本地模式'
+      : '正在检查服务'
+)
 
 const menuItems = [
   { path: '/', title: '首页', icon: 'HomeFilled', key: 'dashboard' },
@@ -36,6 +48,18 @@ function navigate(item: { path: string }) {
   router.push(item.path)
 }
 
+function handleGlobalKeydown(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    searchInput.value?.focus()
+    searchInput.value?.select()
+  }
+}
+
+function focusMain() {
+  document.getElementById('main-content')?.focus()
+}
+
 function handleSearch() {
   const value = globalSearch.value.trim()
   if (!value) {
@@ -48,10 +72,34 @@ function handleSearch() {
 function goProfile() {
   router.push('/profile')
 }
+
+onMounted(() => {
+  window.addEventListener('keydown', handleGlobalKeydown)
+  if (window.location.protocol === 'file:') {
+    serviceStatus.value = 'offline'
+    return
+  }
+  fetch('/api/health', { signal: AbortSignal.timeout(5000) })
+    .then((response) => {
+      if (!response.ok) throw new Error('health check failed')
+      return response.json()
+    })
+    .then(() => {
+      serviceStatus.value = 'online'
+    })
+    .catch(() => {
+      serviceStatus.value = 'offline'
+    })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
+})
 </script>
 
 <template>
   <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
+    <button type="button" class="skip-link" @click="focusMain">跳到主要内容</button>
     <aside class="sidebar">
       <div class="brand">
         <div class="brand__mark">
@@ -66,6 +114,7 @@ function goProfile() {
           class="collapse-btn"
           type="button"
           :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+          :aria-expanded="!sidebarCollapsed"
           @click="sidebarCollapsed = !sidebarCollapsed"
         >
           <el-icon><component :is="sidebarCollapsed ? 'Expand' : 'Fold'" /></el-icon>
@@ -73,7 +122,7 @@ function goProfile() {
       </div>
 
       <div v-show="!sidebarCollapsed" class="sidebar-section-label">工作台导航</div>
-      <nav class="side-nav">
+      <nav class="side-nav" aria-label="工作台导航">
         <button
           v-for="item in menuItems"
           :key="item.key"
@@ -93,19 +142,19 @@ function goProfile() {
       </nav>
 
       <div class="sidebar-footer">
-        <div v-show="!sidebarCollapsed" class="assistant-mini">
+        <button v-show="!sidebarCollapsed" type="button" class="assistant-mini" @click="router.push('/agent')">
           <div class="assistant-mini__icon">
             <el-icon><MagicStick /></el-icon>
           </div>
           <div>
             <strong>法律问题随时问</strong>
-            <span>Agent 在线 · 7×24 小时</span>
+            <span>进入 AI 普法 Agent</span>
           </div>
           <el-icon class="assistant-mini__arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="system-status">
+        </button>
+        <div class="system-status" :class="`is-${serviceStatus}`">
           <span class="system-status__dot"></span>
-          <span v-show="!sidebarCollapsed">系统运行正常</span>
+          <span v-show="!sidebarCollapsed">{{ serviceStatusLabel }}</span>
         </div>
       </div>
     </aside>
@@ -120,19 +169,27 @@ function goProfile() {
         </el-breadcrumb>
 
         <div class="topbar__right">
-          <div class="global-search">
+          <div class="global-search" role="search">
             <el-icon><Search /></el-icon>
-            <input v-model="globalSearch" placeholder="搜索法律问题、案例..." @keyup.enter="handleSearch" />
-            <kbd>⌘ K</kbd>
+            <input
+              ref="searchInput"
+              v-model="globalSearch"
+              aria-label="搜索法律问题、案例或文书关键词"
+              placeholder="搜索法律问题、案例..."
+              autocomplete="off"
+              @keyup.enter="handleSearch"
+              @keyup.esc="globalSearch = ''"
+            />
+            <kbd>{{ searchShortcut }}</kbd>
           </div>
           <button
             class="topbar-icon-btn"
             type="button"
             title="消息通知"
-            @click="ElMessage.success('暂无新的待处理通知')"
+            aria-label="消息通知"
+            @click="ElMessage.info('当前为本地演示版，暂未接入消息通知')"
           >
             <el-icon><Bell /></el-icon>
-            <span class="notice-dot"></span>
           </button>
           <div class="topbar-divider"></div>
           <button class="user-entry" type="button" @click="goProfile">
@@ -146,7 +203,7 @@ function goProfile() {
         </div>
       </header>
 
-      <main class="page-content">
+      <main id="main-content" class="page-content" tabindex="-1">
         <router-view v-slot="{ Component }">
           <transition name="page-fade" mode="out-in">
             <component :is="Component" />

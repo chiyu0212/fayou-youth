@@ -209,7 +209,7 @@ function actionAlert(alert: { title: string }) {
     <PageHeader
       title="大学生法律风险预警"
       subtitle="风险预警页面使用固定示例数据展示栏目结构，未接入实时监测或消息推送"
-      @refresh="() => {}"
+      :show-refresh="false"
     >
       <template #extra>
         <el-button

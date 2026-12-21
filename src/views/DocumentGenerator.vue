@@ -285,7 +285,7 @@ async function deleteRecord(record: DocumentRecord) {
     <PageHeader
       title="法律文书生成"
       subtitle="按模板在本机生成草稿，不调用大模型。请核对个人信息、事实和法律依据。"
-      @refresh="() => {}"
+      :show-refresh="false"
     >
       <template #extra>
         <el-button plain size="small" class="header-record-btn" @click="router.push('/document-records')">

@@ -118,7 +118,7 @@ function resetFilters() {
 
 <template>
   <div class="knowledge-page">
-    <PageHeader title="普法知识库" subtitle="按场景查找普法文章和相关法律依据，阅读量为演示数据" @refresh="() => {}">
+    <PageHeader title="普法知识库" subtitle="按场景查找普法文章和相关法律依据，阅读量为演示数据" :show-refresh="false">
       <template #extra>
         <el-button plain size="small" class="subtle-button">
           <el-icon><StarFilled /></el-icon>

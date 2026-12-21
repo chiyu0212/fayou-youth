@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import PageHeader from '../components/PageHeader.vue'
 import MarkdownContent from '../components/MarkdownContent.vue'
@@ -38,6 +37,7 @@ const {
   sourceVisible,
   selectedSource,
   sendMessage,
+  stopGeneration,
   handleKeydown,
   startNewChat,
   exportConversation,
@@ -130,7 +130,9 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                           ? '安全拦截'
                           : generationMode === 'safety-output-filtered'
                             ? '输出安全过滤'
-                            : 'RAG'
+                            : generationMode === 'stopped'
+                              ? '已停止生成'
+                              : 'RAG'
                 }}</em></strong
               >
               <span><i :class="apiStatusClass"></i> {{ apiModeLabel }}</span>
@@ -138,9 +140,6 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
           </div>
           <div class="chat-head__meta">
             <span>本次会话 {{ sessionRounds }} 轮</span>
-            <button type="button" title="更多设置" @click="ElMessage.info('会话设置：可导出、清空或分享咨询记录')">
-              <el-icon><MoreFilled /></el-icon>
-            </button>
           </div>
         </header>
 
@@ -173,15 +172,17 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                         : message.generationMode === 'llm-tool'
                           ? 'LLM + 本地工具调用'
                           : 'LLM RAG'
-                      : message.generationMode === 'safety-blocked'
-                        ? '安全拦截 · 未调用模型'
-                        : message.generationMode === 'safety-output-filtered'
-                          ? '安全拦截 · 输出已过滤'
-                          : message.generationMode === 'local-guidance'
-                            ? '本地规则提示'
-                            : message.generation === 'local'
-                              ? '离线检索'
-                              : 'Agent'
+                      : message.generationMode === 'stopped'
+                        ? '已停止生成 · 未完成'
+                        : message.generationMode === 'safety-blocked'
+                          ? '安全拦截 · 未调用模型'
+                          : message.generationMode === 'safety-output-filtered'
+                            ? '安全拦截 · 输出已过滤'
+                            : message.generationMode === 'local-guidance'
+                              ? '本地规则提示'
+                              : message.generation === 'local'
+                                ? '离线检索'
+                                : 'Agent'
                   }}
                 </span>
               </div>
@@ -227,15 +228,6 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                   <button type="button" @click="copyMessage(message)">
                     <el-icon><CopyDocument /></el-icon> 复制
                   </button>
-                  <button type="button" @click="ElMessage.info('当前版本未接入反馈存储，本次点击不会上传或记录')">
-                    <el-icon><Select /></el-icon> 有帮助
-                  </button>
-                  <button
-                    type="button"
-                    @click="ElMessage.info('当前版本未接入反馈存储；如需补充依据，请核对右侧来源或补充事实后重新提问')"
-                  >
-                    <el-icon><Warning /></el-icon> 需完善
-                  </button>
                 </div>
               </div>
             </div>
@@ -273,13 +265,6 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
               <div>
                 <button
                   type="button"
-                  title="添加附件"
-                  @click="ElMessage.info('当前版本未接入附件上传，请直接在输入框描述问题')"
-                >
-                  <el-icon><Paperclip /></el-icon>
-                </button>
-                <button
-                  type="button"
                   class="voice-btn"
                   :class="{ active: isListening }"
                   :aria-pressed="isListening"
@@ -297,9 +282,20 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                 <span v-if="isListening" class="voice-status">正在聆听，请说话…（再点一次麦克风停止）</span>
                 <span v-else>回答可渲染 Markdown，支持浏览器朗读</span>
               </div>
-              <el-button type="primary" size="small" :loading="isThinking" @click="sendMessage">
-                <el-icon v-if="!isThinking"><Promotion /></el-icon>
-                {{ isThinking ? '处理中' : '发送' }}
+              <el-button
+                v-if="isThinking"
+                type="danger"
+                plain
+                size="small"
+                title="停止生成（Esc）"
+                @click="stopGeneration"
+              >
+                <el-icon><CircleClose /></el-icon>
+                停止生成
+              </el-button>
+              <el-button v-else type="primary" size="small" @click="sendMessage">
+                <el-icon><Promotion /></el-icon>
+                发送
               </el-button>
             </div>
           </div>

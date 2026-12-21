@@ -390,7 +390,7 @@ onMounted(refreshApiInfo)
     <PageHeader
       title="合同 / 协议规则审查"
       subtitle="本地规则引擎逐条扫描合同原文；结果、命中位置、耗时与规则编号均可追溯"
-      @refresh="() => {}"
+      :show-refresh="false"
     >
       <template #extra>
         <el-button

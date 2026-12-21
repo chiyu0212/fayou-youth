@@ -91,7 +91,8 @@ const routes = [
         meta: { title: '个人中心', group: '账号' }
       }
     ]
-  }
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({

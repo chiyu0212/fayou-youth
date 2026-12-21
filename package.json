@@ -16,6 +16,7 @@
     "test:offline": "node scripts/test-offline.mjs",
     "runtime:check": "node scripts/check-runtime.mjs",
     "test:documents": "node scripts/test-documents.mjs",
+    "test:ui": "node scripts/test-ui.mjs",
     "eval:rag": "node --experimental-strip-types scripts/rag-eval.mjs",
     "eval:qa": "node --experimental-strip-types scripts/qa-eval.mjs",
     "docs:pdf": "node docs/technical/build-pdf.mjs",

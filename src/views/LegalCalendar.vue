@@ -150,7 +150,7 @@ function showEventDetail(event: CalendarEvent) {
     <PageHeader
       title="法律日历"
       subtitle="浏览年度法治节点与普法活动，可订阅关注节点并保存在当前浏览器（不发送推送）"
-      @refresh="() => {}"
+      :show-refresh="false"
     >
       <template #extra>
         <el-button plain size="small" class="header-soft-btn" @click="goToday">

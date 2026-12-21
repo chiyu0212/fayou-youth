@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 defineProps({
@@ -16,9 +16,9 @@ async function handleRefresh() {
   if (loading.value) return
   loading.value = true
   try {
-    await new Promise((resolve) => setTimeout(resolve, 650))
     emit('refresh')
-    ElMessage.success('数据已更新至最新')
+    await nextTick()
+    ElMessage.success('当前页面数据已刷新')
   } finally {
     loading.value = false
   }

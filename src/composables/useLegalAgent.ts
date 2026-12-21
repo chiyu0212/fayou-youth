@@ -1,4 +1,4 @@
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { knowledgeArticles } from '../data/mock'
@@ -236,6 +236,14 @@ export function useLegalAgent() {
   })
   let requestController: AbortController | null = null
   let sessionToken = 0
+  let stopRequested = false
+
+  watch(
+    () => route.query.q,
+    (value) => {
+      if (typeof value === 'string' && value) inputText.value = value
+    }
+  )
 
   const articleCount = computed(() => apiHealth.value.articleCount || localStats.articleCount)
   const chunkCount = computed(() => apiHealth.value.chunkCount || localStats.chunkCount)
@@ -363,6 +371,7 @@ export function useLegalAgent() {
   async function sendMessage() {
     const text = inputText.value.trim()
     if (!text || isThinking.value) return
+    stopRequested = false
     const history: ChatTurn[] = messages.value
       .filter(
         (message) =>
@@ -522,6 +531,41 @@ export function useLegalAgent() {
           result = doneResult
         }
       } catch (error) {
+        if (stopRequested && token === sessionToken) {
+          if (assistantIndex >= 0) {
+            const entry = messages.value[assistantIndex]
+            const partial = entry.content.trim()
+            entry.streaming = false
+            entry.generationMode = 'stopped'
+            entry.generation = 'local'
+            entry.citations = []
+            entry.warning = partial
+              ? '已停止生成，以上内容可能不完整，本次回答未写入咨询记录。'
+              : '已停止生成，本次回答未完成，未写入咨询记录。'
+            if (!partial) entry.content = '已停止生成。'
+          } else {
+            messages.value.push({
+              id: Date.now() + 1,
+              role: 'assistant',
+              time: nowTime(),
+              content: '已停止生成。',
+              warning: '已停止生成，本次回答未完成，未写入咨询记录。',
+              citations: [],
+              generationMode: 'stopped',
+              generation: 'local'
+            })
+          }
+          const lastStep = steps.value.at(-1)
+          if (lastStep) {
+            lastStep.detail = '已手动停止生成'
+            lastStep.status = 'done'
+          }
+          generationMode.value = 'stopped'
+          activeStep.value = 2
+          isThinking.value = false
+          scrollToBottom()
+          return
+        }
         if (token === sessionToken && assistantIndex >= 0) messages.value[assistantIndex].content = ''
         const err = error instanceof Error ? error : new Error(String(error))
         result = localFallback(text, history)
@@ -649,7 +693,18 @@ export function useLegalAgent() {
     scrollToBottom()
   }
 
+  function stopGeneration() {
+    if (!isThinking.value) return
+    stopRequested = true
+    requestController?.abort()
+  }
+
   function handleKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape' && isThinking.value) {
+      event.preventDefault()
+      stopGeneration()
+      return
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       sendMessage()
@@ -660,6 +715,7 @@ export function useLegalAgent() {
     sessionToken += 1
     requestController?.abort()
     requestController = null
+    stopRequested = false
     currentQuery.value = ''
     inputText.value = ''
     messages.value = [
@@ -699,28 +755,32 @@ export function useLegalAgent() {
               ? '安全拦截（未调用模型）'
               : generationMode.value === 'safety-output-filtered'
                 ? '安全拦截（模型输出已过滤）'
-                : generationMode.value === 'local-guidance'
-                  ? '本地规则提示（未调用模型）'
-                  : '离线检索摘录'
+                : generationMode.value === 'stopped'
+                  ? '已停止生成（未完成，不写入咨询记录）'
+                  : generationMode.value === 'local-guidance'
+                    ? '本地规则提示（未调用模型）'
+                    : '离线检索摘录'
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
         const mode =
-          message.generation === 'llm'
-            ? message.generationMode === 'llm-direct'
-              ? 'LLM 直答（无本地来源）'
-              : message.generationMode === 'llm-tool'
-                ? 'LLM + 本地工具调用'
-                : 'LLM RAG'
-            : message.generationMode === 'safety-blocked'
-              ? '安全拦截（未调用模型）'
-              : message.generationMode === 'safety-output-filtered'
-                ? '安全拦截（模型输出已过滤）'
-                : message.generationMode === 'local-guidance'
-                  ? '本地规则提示（未调用模型）'
-                  : message.generation === 'local'
-                    ? '离线检索摘录'
-                    : ''
+          message.generationMode === 'stopped'
+            ? '已停止生成（未完成）'
+            : message.generation === 'llm'
+              ? message.generationMode === 'llm-direct'
+                ? 'LLM 直答（无本地来源）'
+                : message.generationMode === 'llm-tool'
+                  ? 'LLM + 本地工具调用'
+                  : 'LLM RAG'
+              : message.generationMode === 'safety-blocked'
+                ? '安全拦截（未调用模型）'
+                : message.generationMode === 'safety-output-filtered'
+                  ? '安全拦截（模型输出已过滤）'
+                  : message.generationMode === 'local-guidance'
+                    ? '本地规则提示（未调用模型）'
+                    : message.generation === 'local'
+                      ? '离线检索摘录'
+                      : ''
         const friendlyMode = mode ? `（${mode}）` : ''
         const toolsText = message.toolCalls?.length
           ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`
@@ -764,6 +824,7 @@ export function useLegalAgent() {
     sourceVisible,
     selectedSource,
     sendMessage,
+    stopGeneration,
     handleKeydown,
     startNewChat,
     exportConversation,
