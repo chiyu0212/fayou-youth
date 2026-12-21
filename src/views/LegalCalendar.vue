@@ -243,11 +243,11 @@ function showEventDetail(event: CalendarEvent) {
             </div>
           </div>
           <div class="calendar-nav">
-            <button type="button" @click="changeMonth(-1)">
+            <button type="button" aria-label="上个月" title="上个月" @click="changeMonth(-1)">
               <el-icon><ArrowLeft /></el-icon>
             </button>
             <button type="button" class="today-btn" @click="goToday">今天</button>
-            <button type="button" @click="changeMonth(1)">
+            <button type="button" aria-label="下个月" title="下个月" @click="changeMonth(1)">
               <el-icon><ArrowRight /></el-icon>
             </button>
             <el-select v-model="selectedType" size="small" style="width: 112px">
@@ -350,7 +350,7 @@ function showEventDetail(event: CalendarEvent) {
                   <el-icon><Clock /></el-icon> {{ event.time }} · {{ event.location }}
                 </p>
               </div>
-              <button type="button" @click="showEventDetail(event)">
+              <button type="button" :aria-label="`查看节点详情：${event.title}`" @click="showEventDetail(event)">
                 <el-icon><ArrowRight /></el-icon>
               </button>
             </article>

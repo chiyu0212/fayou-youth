@@ -152,7 +152,9 @@ function toggleCompleted(item: CasebookItem) {
         </div>
         <div class="lesson-card__body">
           <h3>
-            <button type="button">{{ item.lesson.question }}</button>
+            <button type="button" :aria-label="`学习课堂：${item.lesson.question}`" @click.stop="open(item)">
+              {{ item.lesson.question }}
+            </button>
           </h3>
           <p>{{ item.story }}</p>
           <div class="lesson-card__footer">

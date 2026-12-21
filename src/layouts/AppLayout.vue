@@ -7,12 +7,16 @@ import { userProfile } from '../data/mock'
 const route = useRoute()
 const router = useRouter()
 const sidebarCollapsed = ref(false)
+const compactNav = ref(false)
 const globalSearch = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 const serviceStatus = ref<'checking' | 'online' | 'offline'>('checking')
 const searchShortcut = /Mac|iPhone|iPad/.test(typeof navigator === 'undefined' ? '' : navigator.platform)
   ? '⌘ K'
   : 'Ctrl K'
+function handleNavMediaChange(event: MediaQueryListEvent) {
+  compactNav.value = event.matches
+}
 const serviceStatusLabel = computed(() =>
   serviceStatus.value === 'online'
     ? '服务运行正常'
@@ -38,6 +42,7 @@ const menuItems = [
   { path: '/profile', title: '个人中心', icon: 'User', key: 'profile' }
 ]
 
+const iconOnly = computed(() => sidebarCollapsed.value || compactNav.value)
 const breadcrumbItems = computed(() => [
   { title: '首页', path: '/' },
   { title: route.meta.group || '工作台' },
@@ -73,8 +78,13 @@ function goProfile() {
   router.push('/profile')
 }
 
+let navMedia: MediaQueryList | null = null
+
 onMounted(() => {
   window.addEventListener('keydown', handleGlobalKeydown)
+  navMedia = window.matchMedia('(max-width: 980px)')
+  compactNav.value = navMedia.matches
+  navMedia.addEventListener('change', handleNavMediaChange)
   if (window.location.protocol === 'file:') {
     serviceStatus.value = 'offline'
     return
@@ -94,6 +104,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
+  navMedia?.removeEventListener('change', handleNavMediaChange)
 })
 </script>
 
@@ -129,7 +140,8 @@ onBeforeUnmount(() => {
           type="button"
           class="side-nav__item"
           :class="{ active: route.name === item.key }"
-          :title="sidebarCollapsed ? item.title : ''"
+          :title="iconOnly ? item.title : ''"
+          :aria-label="item.title"
           @click="navigate(item)"
         >
           <span class="side-nav__icon"

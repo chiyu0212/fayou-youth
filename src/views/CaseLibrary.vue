@@ -178,7 +178,12 @@ const detailTab = ref('全部内容')
               >
                 <el-icon><StarFilled v-if="favorites.has(item.id)" /><Star v-else /></el-icon>
               </button>
-              <button type="button" class="read-case-btn" :aria-label="`查看详情 ${item.title}`">
+              <button
+                type="button"
+                class="read-case-btn"
+                :aria-label="`查看详情 ${item.title}`"
+                @click.stop="open(item)"
+              >
                 查看详情 <el-icon><Right /></el-icon>
               </button>
             </div>

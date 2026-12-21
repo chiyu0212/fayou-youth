@@ -129,6 +129,67 @@ try {
       .isVisible()
   )
   results.stopGeneration = true
+
+  await page.goto(`${baseUrl}/#/knowledge`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.locator('.card-read-btn').first().focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.el-dialog:visible .article-detail__content').waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  results.knowledgeKeyboard = true
+
+  await page.goto(`${baseUrl}/#/cases`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.locator('.read-case-btn').first().focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.el-dialog:visible .case-detail__content').waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  results.caseKeyboard = true
+
+  await page.goto(`${baseUrl}/#/classroom`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.locator('.lesson-card h3 button').first().focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.el-dialog:visible .lesson-detail__content').waitFor({ state: 'visible' })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  results.classroomKeyboard = true
+
+  await page.goto(`${baseUrl}/#/contract`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.getByRole('button', { name: /上传合同文件/ }).click()
+  const dataTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer()
+    transfer.items.add(
+      new File(['房屋租赁合同\n第一条 押金概不退还。\n第二条 租赁期内甲方有权随时涨租。'], '拖拽测试合同.txt', {
+        type: 'text/plain'
+      })
+    )
+    return transfer
+  })
+  await page.locator('.upload-dropzone').dispatchEvent('drop', { dataTransfer })
+  await page.waitForFunction(() => document.querySelectorAll('.risk-item').length > 0, undefined, { timeout: 5000 })
+  assert.ok(
+    (await page.locator('.upload-dropzone strong').innerText()).includes('拖拽测试合同.txt'),
+    '拖拽上传应显示文件名'
+  )
+  await page.getByRole('button', { name: /粘贴合同文本/ }).click()
+  await page.waitForTimeout(200)
+  assert.ok(
+    (await page.locator('.contract-textarea').inputValue()).includes('房屋租赁合同'),
+    '拖拽上传应把文件正文填入合同文本并自动审查'
+  )
+  results.contractDrop = true
+
+  await page.goto(`${baseUrl}/#/calendar`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  assert.equal(await page.locator('.calendar-nav button').first().getAttribute('aria-label'), '上个月')
+  assert.equal(await page.locator('.calendar-nav button').last().getAttribute('aria-label'), '下个月')
+  const monthDetailLabel = await page.locator('.month-event > button').first().getAttribute('aria-label')
+  assert.ok(monthDetailLabel?.startsWith('查看节点详情：'), '月份节点详情按钮应有可访问名称')
+  results.calendarLabels = true
   await context.close()
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
@@ -141,6 +202,11 @@ try {
     assert.ok(overflow <= 2, `${route} 在 390px 下不应横向溢出，实际 ${overflow}px`)
   }
   results.mobileNoOverflow = true
+  await mobile.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' })
+  await mobile.waitForTimeout(300)
+  const mobileNavLabel = await mobile.locator('.side-nav__item').first().getAttribute('aria-label')
+  assert.equal(mobileNavLabel, '首页', '图标导航在窄屏下应有可访问名称')
+  results.mobileNavLabel = true
   await mobileContext.close()
 } finally {
   await browser.close()

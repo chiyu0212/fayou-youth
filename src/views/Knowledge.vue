@@ -265,7 +265,14 @@ function resetFilters() {
           <span
             ><el-icon><View /></el-icon> {{ article.readCount.toLocaleString() }} 阅读</span
           >
-          <span>{{ article.date }} · 点击查看全文</span>
+          <button
+            type="button"
+            class="card-read-btn"
+            :aria-label="`阅读全文：${article.title}`"
+            @click.stop="openArticle(article)"
+          >
+            {{ article.date }} · 阅读全文 <el-icon><Right /></el-icon>
+          </button>
         </div>
       </article>
     </div>
@@ -682,10 +689,25 @@ function resetFilters() {
   white-space: nowrap;
 }
 
-.content-card__footer > span {
-  display: flex;
+.content-card__footer > span,
+.card-read-btn {
+  display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+
+.card-read-btn {
+  padding: 4px 0;
+  color: var(--primary);
+  font-size: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.card-read-btn:hover {
+  text-decoration: underline;
 }
 
 .article-detail__meta {

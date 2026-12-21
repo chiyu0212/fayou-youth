@@ -67,6 +67,7 @@ interface SemanticState {
 const mode = ref('paste')
 const contractText = ref(sampleContract)
 const fileName = ref('')
+const isDragging = ref(false)
 const reviewing = ref(false)
 const hasResult = ref(true)
 const initialReview = scanContract(sampleContract)
@@ -187,15 +188,27 @@ async function handleFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
+  try {
+    await readContractFile(file)
+  } finally {
+    input.value = ''
+  }
+}
+
+async function handleContractDrop(event: DragEvent) {
+  isDragging.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (file) await readContractFile(file)
+}
+
+async function readContractFile(file: File) {
   if (file.size > 20 * 1024 * 1024) {
     ElMessage.warning('文件不能超过 20MB')
-    input.value = ''
     return
   }
   const extension = file.name.split('.').pop()?.toLowerCase()
   if (!['txt', 'md', 'csv'].includes(extension || '')) {
     ElMessage.warning('当前本地版仅直接解析 TXT / MD 文本；Word、PDF 请复制正文后粘贴审查')
-    input.value = ''
     return
   }
   try {
@@ -210,8 +223,6 @@ async function handleFileChange(event: Event) {
     startReview()
   } catch {
     ElMessage.error('文件读取失败，请改试粘贴合同正文')
-  } finally {
-    input.value = ''
   }
 }
 
@@ -525,7 +536,13 @@ onMounted(refreshApiInfo)
           </div>
 
           <div v-else class="upload-area">
-            <label class="upload-dropzone">
+            <label
+              class="upload-dropzone"
+              :class="{ 'is-dragging': isDragging }"
+              @dragover.prevent="isDragging = true"
+              @dragleave.prevent="isDragging = false"
+              @drop.prevent="handleContractDrop"
+            >
               <input type="file" accept=".txt,.md,.csv" @change="handleFileChange" />
               <div class="upload-icon">
                 <el-icon><UploadFilled /></el-icon>
@@ -1236,7 +1253,8 @@ onMounted(refreshApiInfo)
     border-color 0.2s ease;
 }
 
-.upload-dropzone:hover {
+.upload-dropzone:hover,
+.upload-dropzone.is-dragging {
   background: #f6fcf9;
   border-color: var(--primary);
 }
