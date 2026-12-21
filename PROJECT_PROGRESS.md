@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入且 run `50633074316` 双任务 success（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -842,9 +842,9 @@
 - `lint`、`format:check`、`typecheck`、`build`（无告警）、`build:offline`、`eval:rag` / `eval:rag:hard` 保持通过。
 - 未测项/限制：P0 输出过滤仅规则兜底，未接语义审核模型；流式增量在最终 `done` 替换前可能短暂出现；评测集为自建确定性开发集（非独立盲测）；P1 未做真实慢网/Lighthouse 测评，41 个请求块在 HTTP/2 下并发增多；P0/P1 提交后公网演示尚未重新发布；技术文档 PDF/演示视频仍暂缓。
 
-**真实提交编号：** 见随后提交（`feat: 增加模型输出安全过滤与 P1 按路由自然拆包`）。
+**真实提交编号：** `e32c647`（`feat: 增加模型输出安全过滤与 P1 按路由自然拆包`），已推送 `origin/main`；GitHub Actions run `50633074316` 两个任务均 **success**：`quality`（lint / format:check / typecheck / test 72 项含 `eval:safety` 61/61 / test:coverage / build / build:offline）与 `browser`（Linux 安装 Chromium、离线单文件冒烟、启动 5174 后 `test:documents`）。
 
-**剩余问题 / 下一步：** 推送并观察 CI（含 `eval:safety`）；按需重新发布公网演示；技术文档 PDF 需纳入 P0/P1 与最新 72 项测试/覆盖率/性能数据并换版式；演示视频暂缓。
+**剩余问题 / 下一步：** 按需重新发布公网演示（当前公网仍缺 P0 输出过滤与 P1 自然拆包）；技术文档 PDF 需纳入 P0/P1 与最新 72 项测试/覆盖率/性能数据并换版式；演示视频暂缓；可选清理 `.runtime/verify` 待用户确认。
 
 ### 后续更新格式
 

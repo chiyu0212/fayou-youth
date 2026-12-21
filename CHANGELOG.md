@@ -137,3 +137,4 @@
 - 安全评测：`scripts/safety-eval-set.json`（61 例）、`scripts/safety-eval.mjs`、`eval:safety`；结果 61/61（输入 36/36，输出 25/25），新增 5 项单测（共 72 项），CI quality 增加 `eval:safety`。
 - P1：`vite.config.js` 移除 `vendor-element-plus` 与兜底 `vendor`，仅固定 `vendor-vue`/`vendor-echarts`/`vendor-qrcode`， Element Plus 组件与 94 个图标按路由自然拆包；JS 原始 3,185.0→2,740.4 KiB（-14.0%），首屏 JS encoded 首页 813.4→528.5 KB（-35.0%）、Agent 561.6→319.2 KB（-43.2%）；41 个分块，DCL 下降，FCP 方向不一致。新增 `docs/eval/perf-p1-2026-12-20.md` 与前后 JSON。
 - 验证：`test` 72/72、`test:coverage`（98.83/77.50/92.07）、`eval:safety`、`eval:rag`、`eval:rag:hard`、`lint`/`format:check`/`typecheck`、`build`、`build:offline`（3.47 MB）、`test:offline`、`test:documents`、14 路由与输出过滤 UI Mock 浏览器验证通过；公网未重新发布，PDF/视频暂缓。
+- 提交与 CI：`e32c647` 已推送 `origin/main`；GitHub Actions run `50633074316` 的 `quality`（含 `eval:safety`）与 `browser` 任务均 success（2026-12-20）。
