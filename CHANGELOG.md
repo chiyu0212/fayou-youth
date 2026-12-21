@@ -152,3 +152,11 @@
 - 合同审查上传区实现真正的拖拽文件：`dragover` / `dragleave` / `drop` 与拖拽高亮，读取逻辑抽为 `readContractFile()`，拖拽 TXT / MD / CSV 后与点击上传一样自动审查。
 - 日历前后月按钮、月份节点详情箭头以及窄屏折叠导航补充 `aria-label` / `title`，窄屏下图标导航拥有可访问名称。
 - `scripts/test-ui.mjs` 扩展至 14 项检查：新增三类卡片键盘打开、合同拖拽上传、日历与窄屏导航可访问名称。
+
+## 2026-12-21｜视觉状态统一与 Element Plus 主题/中文语言包打磨
+
+- 中文语言包：`App.vue` 用 `<el-config-provider :locale="zhCn">` 包裹路由视图，`main.ts` 引入 config-provider 样式；表格空态由 `No Data` 改为“暂无数据”，分页按钮 `aria-label` 由英文改为“上一页/下一页”。
+- 品牌主题统一：在 `main.css` 的 `:root` 声明 Element Plus 主色、成功、警告、危险、信息色及其 light/dark 变量，对齐现有品牌色带；分页激活、开关、轻量按钮、加载态由默认蓝色改为品牌绿色。
+- 视觉与状态细节：`.page-heading p` 限制行宽 880px 改善长段落阅读；表格空状态统一字号/颜色并设空块高度 140px；“Agent回复状态”列宽 115→130、咨询标题 min-width 265→250，消除表头折行；顶部操作按钮（`.page-heading__actions .el-button`）补齐悬停/按压反馈并对蓝色主操作统一深蓝 hover；卡片增加 `:focus-within` 与 hover 一致的边框/阴影；`.icon-action` 增加过渡与按压缩放；文字操作按钮（`.text-action`、`.card-read-btn`、`.read-case-btn`、`.view-detail-btn`）改为深绿 `--primary-deep` 提升对比度并扩大竖向点击区；`.el-message` 圆角与阴影统一；触摸设备禁用粘滞 hover 抬升。
+- 加载与错误语义：Agent“正在检索与生成”气泡补 `role="status" aria-live="polite"`，警告条补 `role="alert"`；合同审查加载区补 `role="status" aria-live="polite"`。
+- `scripts/test-ui.mjs` 扩至 15 项：新增 `themeAndLocale`（检查 `--el-color-primary` 与分页中文标签），并把搜索跳转与预填断言改为 `waitForURL` / `waitForFunction`，降低弱网或冷启动下的等待抖动。

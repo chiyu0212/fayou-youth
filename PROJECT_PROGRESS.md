@@ -892,6 +892,32 @@
 
 **剩余问题 / 下一步：** 等 CI 结果并记录；公网演示尚未重新发布；技术文档 PDF 与演示视频暂缓；如需继续打磨可继续补表单可访问名称/触控目标尺寸，或转入文件与导出闭环（需明确授权新增依赖/功能）。
 
+### 2026-12-21｜视觉状态统一与 Element Plus 主题/中文语言包打磨
+**阶段：** 按用户“高质量打磨交互界面：视觉层级、排版间距、组件状态、交互反馈、动效细节、响应式适配和可访问性，检查悬停/聚焦/加载/空状态/错误状态一致性”完成第三轮。
+
+**改动文件与实际行为：**
+- `src/App.vue` / `src/main.ts`：App 根节点使用 `<el-config-provider :locale="zhCn">`（`element-plus/es/locale/lang/zh-cn`）并引入 config-provider 样式；此前 Element Plus 默认英文导致表格空态 `No Data`、分页 `aria-label` 为 `Go to previous page`。
+- `src/styles/main.css`：
+  - `:root` 增加 `--el-color-primary/success/warning/danger/error/info` 及 light-3/5/7/8/9、dark-2 变量并映射现有品牌色；此前开关、分页激活、轻量按钮等为 Element Plus 默认蓝色（实测 `#409eff`），现统一为品牌绿色（实测 `rgb(22,163,106)`）。
+  - `.page-heading p` 最大宽度 880px；表格空块最小高度 140px、空文本与 `.empty-hint` 描述颜色/字号统一；`.el-message` 圆角 10px 与阴影统一。
+  - 顶部操作按钮 `.page-heading__actions .el-button:not(.refresh-button)` 增加过渡、悬停浅绿反馈与蓝色主操作（`#3277f6` → hover `#2467e3`、active `#1f5bc9`）反馈；此前 `new-consult-btn` 等悬停无变化。
+  - `.content-card`、`.icon-action`、`.text-action` 增加 focus-within/hover 一致性、过渡与按压反馈；文字操作按钮改用 `--primary-deep` 提升白底对比度并扩大竖向点击区；`@media (hover: none)` 取消卡片悬停抬升与阴影，避免触屏粘滞 hover。
+- `src/views/CaseLibrary.vue` / `src/views/Classroom.vue`：卡片增加 `:focus-within` 高亮与边框色过渡；`Knowledge.vue` / `CaseLibrary.vue` / `ConsultationRecords.vue` 文字操作按钮改为深绿并调整点击内边距。
+- `src/views/ConsultationRecords.vue`：咨询标题列 `min-width 265→250`、“Agent回复状态”列 `width 115→130`，修复表头折行。
+- `src/views/Agent.vue` / `src/views/ContractReview.vue`：思考气泡与合同审查加载区补 `role="status" aria-live="polite"`，Agent 警告条补 `role="alert"`。
+- `scripts/test-ui.mjs`：扩展至 15 项检查（新增 `themeAndLocale`），并硬化搜索相关等待。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test` 72/72。
+- `build` 通过（首次因运行环境 safe-delete shim 清空 `dist` 超时失败，重试后成功，无代码告警；main 入口因语言包增加约 2.5 KB 压缩前体积）；`build:offline` 3.48 MB；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- `test:ui` 15 项全部 true、`errors: []`；新增检查 `--el-color-primary == #16a36a`、分页 `.btn-prev` 的 `aria-label == 上一页`。
+- 浏览器实测：`/profile` 选中开关背景 `rgb(22,163,106)`、`/knowledge` 分页激活背景 `rgb(22,163,106)`、表格无结果空态文案“暂无数据”、顶部蓝色主操作 hover `rgb(36,103,227)`；非法 PDF 拖入上传区弹出格式提示且保持上传模式无报错；14 条路由在 1440/390 下无页面横向溢出、未解析 `<el-*>` 为 0、无控制台错误。
+- 未测项/限制：仅 Chromium 自动化；未做专业无障碍审计与真实读屏验证；主色 `#16a36a` 上的白色小字对比度仍约 3.24:1，保留现有品牌视觉未整体改色；Element Plus 语言包与主题变量使主包略增；`test:documents` 本轮未在本机重跑（由 CI browser 任务覆盖）；公网演示尚未重新发布。
+
+**真实提交编号：** `a16d424`（`style: 统一 Element Plus 中文与品牌主题并打磨交互状态`）；GitHub Actions run `50821779626` 两个任务均 **success**：`quality`（49s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m22s：离线单文件冒烟、`test:documents`、`test:ui` 15 项）。
+
+**剩余问题 / 下一步：** 等待并记录 CI；公网演示尚未同步本轮界面改动；技术文档 PDF 与演示视频暂缓。
+
 ### 后续更新格式
 
 每次只记录实际发生的变化，更新上方对应状态，并在本节追加：
