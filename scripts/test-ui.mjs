@@ -102,6 +102,17 @@ try {
   assert.equal(await page.locator('.composer-toolbar button[title="添加附件"]').count(), 0, '未接入的附件按钮应移除')
   assert.equal(await page.locator('.chat-head__meta button').count(), 0, '无效的更多设置按钮应移除')
 
+  const beforeImeRows = await page.locator('.message-row').count()
+  await page.locator('.composer-box textarea').fill('输入法组合测试')
+  await page
+    .locator('.composer-box textarea')
+    .dispatchEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })
+  await page.waitForTimeout(200)
+  assert.equal(await page.locator('.message-row').count(), beforeImeRows, '输入法组合态回车不应发送')
+  assert.equal(await page.locator('.composer-box textarea').inputValue(), '输入法组合测试')
+  await page.locator('.composer-box textarea').fill('')
+  results.imeGuard = true
+
   await page.evaluate(() => localStorage.removeItem('fayou.consultations.v1'))
   await page.route('**/api/agent/stream', async () => {
     await new Promise(() => {})
@@ -119,6 +130,7 @@ try {
   const saved = await page.evaluate(() => localStorage.getItem('fayou.consultations.v1'))
   assert.ok(stoppedBadge.includes('已停止生成'), `停止后徽标应标记未完成，实际 ${stoppedBadge}`)
   assert.ok(stoppedWarning.includes('已停止生成'), '停止后应显示说明')
+  assert.equal(await page.locator('.agent-identity em').innerText(), '已停止生成', '会话头部应标记已停止生成')
   assert.equal(saved, null, '停止的未完成回答不应写入咨询记录')
   assert.ok(
     await page
@@ -126,6 +138,36 @@ try {
       .getByRole('button', { name: /^发送$/ })
       .isVisible(),
     '停止后发送按钮应恢复'
+  )
+  await page.unroute('**/api/agent/stream')
+
+  let nextBody = null
+  await page.route('**/api/agent/stream', async (route) => {
+    nextBody = route.request().postDataJSON()
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain',
+      body: 'not-an-sse-stream'
+    })
+  })
+  await page.locator('.composer-box textarea').fill('停止后继续追问')
+  await page
+    .locator('.composer-toolbar')
+    .getByRole('button', { name: /^发送$/ })
+    .click()
+  await page.waitForFunction(
+    () => !document.querySelector('.composer-toolbar')?.innerText.includes('停止生成'),
+    undefined,
+    { timeout: 5000 }
+  )
+  assert.ok(nextBody && Array.isArray(nextBody.history), '追问请求应携带对话历史')
+  assert.ok(
+    nextBody.history.every((item) => !(item.role === 'assistant' && item.content.includes('已停止生成'))),
+    '已停止的未完成回答不应进入后续对话历史'
+  )
+  assert.ok(
+    nextBody.history.some((item) => item.role === 'user' && item.content.includes('停止生成测试问题')),
+    '停止前的用户问题应保留在对话历史中'
   )
   await page.unroute('**/api/agent/stream')
   await page.getByRole('button', { name: /新建对话/ }).click()

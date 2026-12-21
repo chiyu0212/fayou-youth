@@ -6,6 +6,13 @@ const MAX_CASE_COUNT = 3
 interface CaseDocument {
   item: LegalCase
   tokens: string[]
+  frequencies: Map<string, number>
+}
+
+interface CaseIndex {
+  documents: CaseDocument[]
+  documentFrequency: Map<string, number>
+  averageLength: number
 }
 
 export interface RetrievedCase {
@@ -45,10 +52,9 @@ interface CaseRetrievalOptions {
   minScore?: number
 }
 
-function buildCaseDocuments(cases: LegalCase[]): CaseDocument[] {
-  return cases.map((item) => ({
-    item,
-    tokens: tokenize(
+function buildCaseIndex(cases: LegalCase[]): CaseIndex {
+  const documents = cases.map((item) => {
+    const tokens = tokenize(
       [
         item.title,
         item.title,
@@ -63,7 +69,35 @@ function buildCaseDocuments(cases: LegalCase[]): CaseDocument[] {
         item.lesson?.task || ''
       ].join(' ')
     )
-  }))
+    const frequencies = new Map<string, number>()
+    for (const term of tokens) frequencies.set(term, (frequencies.get(term) || 0) + 1)
+    return { item, tokens, frequencies }
+  })
+  const documentFrequency = new Map<string, number>()
+  let totalLength = 0
+  for (const document of documents) {
+    totalLength += document.tokens.length
+    for (const term of document.frequencies.keys()) {
+      documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1)
+    }
+  }
+  return {
+    documents,
+    documentFrequency,
+    averageLength: documents.length ? totalLength / documents.length : 0
+  }
+}
+
+// 案例数据为静态常量；按数组引用缓存分词与词频，避免每次检索重复计算。
+const caseIndexCache = new WeakMap<LegalCase[], CaseIndex>()
+
+function getCaseIndex(cases: LegalCase[]): CaseIndex {
+  let cached = caseIndexCache.get(cases)
+  if (!cached) {
+    cached = buildCaseIndex(cases)
+    caseIndexCache.set(cases, cached)
+  }
+  return cached
 }
 
 function scoreCase(
@@ -73,8 +107,7 @@ function scoreCase(
   averageLength: number,
   documentCount: number
 ): number {
-  const frequencies = new Map<string, number>()
-  for (const term of document.tokens) frequencies.set(term, (frequencies.get(term) || 0) + 1)
+  const frequencies = document.frequencies
 
   const k1 = 1.5
   const b = 0.75
@@ -102,16 +135,7 @@ export function retrieveCases(
   options: CaseRetrievalOptions = {}
 ): CaseRetrievalResult {
   const startedAt = performance.now()
-  const documents = buildCaseDocuments(cases)
-  const documentFrequency = new Map<string, number>()
-  let totalLength = 0
-  for (const document of documents) {
-    totalLength += document.tokens.length
-    for (const term of new Set(document.tokens)) {
-      documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1)
-    }
-  }
-  const averageLength = documents.length ? totalLength / documents.length : 0
+  const { documents, documentFrequency, averageLength } = getCaseIndex(cases)
   const queryTerms = [...new Set(tokenize(query, { expand: true }))]
   const topK = options.topK || MAX_CASE_COUNT
   const minScore = options.minScore ?? 8

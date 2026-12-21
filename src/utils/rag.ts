@@ -320,8 +320,26 @@ function buildQueryVariants(parsed: QueryAnalysis, expand: boolean): Array<{ tex
   return variants
 }
 
+interface KnowledgeRetrievalCache {
+  chunks: KnowledgeChunk[]
+  index: KnowledgeIndex
+}
+
+// 文章数组在应用内是静态常量；按数组引用缓存切片与索引，避免每次问答重复分词建索引。
+const knowledgeCache = new WeakMap<KnowledgeArticle[], KnowledgeRetrievalCache>()
+
+function getKnowledgeCache(articles: KnowledgeArticle[]): KnowledgeRetrievalCache {
+  let cached = knowledgeCache.get(articles)
+  if (!cached) {
+    const chunks = buildKnowledgeChunks(articles)
+    cached = { chunks, index: buildIndex(chunks) }
+    knowledgeCache.set(articles, cached)
+  }
+  return cached
+}
+
 export function getKnowledgeStats(articles: KnowledgeArticle[]): { articleCount: number; chunkCount: number } {
-  const chunks = buildKnowledgeChunks(articles)
+  const { chunks } = getKnowledgeCache(articles)
   return { articleCount: articles.length, chunkCount: chunks.length }
 }
 
@@ -331,8 +349,7 @@ export function retrieveKnowledge(
   options: RetrieveKnowledgeOptions = {}
 ): KnowledgeRetrievalResult {
   const startedAt = performance.now()
-  const chunks = buildKnowledgeChunks(articles)
-  const index = buildIndex(chunks)
+  const { chunks, index } = getKnowledgeCache(articles)
   const expand = options.expand !== false
   const parsed = analyzeQuery(query, { expand })
   const variants = buildQueryVariants(parsed, expand)

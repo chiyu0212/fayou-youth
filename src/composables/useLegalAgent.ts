@@ -208,6 +208,86 @@ function isLlmMode(mode: string | undefined): boolean {
   return mode !== undefined && ['llm-rag', 'llm-direct', 'llm-tool'].includes(mode)
 }
 
+// 生成方式文案集中维护，供对话徽标、会话头部与导出文本共用，避免多处嵌套三元表达式漂移。
+export function sessionModeBadge(mode: string): string {
+  switch (mode) {
+    case 'llm-rag':
+      return 'LLM RAG'
+    case 'llm-direct':
+      return 'LLM 直答'
+    case 'llm-tool':
+      return 'LLM + 工具调用'
+    case 'safety-blocked':
+      return '安全拦截'
+    case 'safety-output-filtered':
+      return '输出安全过滤'
+    case 'stopped':
+      return '已停止生成'
+    default:
+      return 'RAG'
+  }
+}
+
+export function messageModeBadge(message: Pick<AgentMessage, 'generation' | 'generationMode'>): string {
+  if (message.generation === 'llm') {
+    if (message.generationMode === 'llm-direct') return 'LLM 直答 · 无本地来源'
+    if (message.generationMode === 'llm-tool') return 'LLM + 本地工具调用'
+    return 'LLM RAG'
+  }
+  switch (message.generationMode) {
+    case 'stopped':
+      return '已停止生成 · 未完成'
+    case 'safety-blocked':
+      return '安全拦截 · 未调用模型'
+    case 'safety-output-filtered':
+      return '安全拦截 · 输出已过滤'
+    case 'local-guidance':
+      return '本地规则提示'
+    default:
+      return message.generation === 'local' ? '离线检索' : 'Agent'
+  }
+}
+
+function describeSessionMode(mode: string, apiLabel: string): string {
+  switch (mode) {
+    case 'llm-rag':
+      return `LLM RAG（${apiLabel}）`
+    case 'llm-direct':
+      return `LLM 直答（无本地来源，${apiLabel}）`
+    case 'llm-tool':
+      return `LLM + 本地工具调用（${apiLabel}）`
+    case 'safety-blocked':
+      return '安全拦截（未调用模型）'
+    case 'safety-output-filtered':
+      return '安全拦截（模型输出已过滤）'
+    case 'stopped':
+      return '已停止生成（未完成，不写入咨询记录）'
+    case 'local-guidance':
+      return '本地规则提示（未调用模型）'
+    default:
+      return '离线检索摘录'
+  }
+}
+
+function describeMessageMode(message: Pick<AgentMessage, 'generation' | 'generationMode'>): string {
+  if (message.generationMode === 'stopped') return '已停止生成（未完成）'
+  if (message.generation === 'llm') {
+    if (message.generationMode === 'llm-direct') return 'LLM 直答（无本地来源）'
+    if (message.generationMode === 'llm-tool') return 'LLM + 本地工具调用'
+    return 'LLM RAG'
+  }
+  switch (message.generationMode) {
+    case 'safety-blocked':
+      return '安全拦截（未调用模型）'
+    case 'safety-output-filtered':
+      return '安全拦截（模型输出已过滤）'
+    case 'local-guidance':
+      return '本地规则提示（未调用模型）'
+    default:
+      return message.generation === 'local' ? '离线检索摘录' : ''
+  }
+}
+
 export function useLegalAgent() {
   const route = useRoute()
   const inputText = ref(typeof route.query.q === 'string' ? route.query.q : '')
@@ -375,7 +455,10 @@ export function useLegalAgent() {
     const history: ChatTurn[] = messages.value
       .filter(
         (message) =>
-          ['user', 'assistant'].includes(message.role) && message.generation !== 'system' && !message.streaming
+          ['user', 'assistant'].includes(message.role) &&
+          message.generation !== 'system' &&
+          !message.streaming &&
+          message.generationMode !== 'stopped'
       )
       .slice(-6)
       .map((message) => ({ role: message.role, content: message.content }))
@@ -426,14 +509,15 @@ export function useLegalAgent() {
 
     let result: LegalResult
     if (canUseApi()) {
-      requestController = new AbortController()
-      const timeout = setTimeout(() => requestController?.abort(), 95000)
+      const controller = new AbortController()
+      requestController = controller
+      const timeout = setTimeout(() => controller.abort(), 95000)
       try {
         const response = await fetch('/api/agent/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
           body: JSON.stringify({ query: text, history }),
-          signal: requestController.signal
+          signal: controller.signal
         })
         if (!response.ok) {
           const payload = await response.json().catch(() => null)
@@ -531,7 +615,9 @@ export function useLegalAgent() {
           result = doneResult
         }
       } catch (error) {
-        if (stopRequested && token === sessionToken) {
+        // 会话已切换时丢弃过期请求，避免旧请求回退覆盖新会话的 API 状态。
+        if (token !== sessionToken) return
+        if (stopRequested) {
           if (assistantIndex >= 0) {
             const entry = messages.value[assistantIndex]
             const partial = entry.content.trim()
@@ -573,7 +659,7 @@ export function useLegalAgent() {
         apiHealth.value = { ...apiHealth.value, reachable: false, configured: false }
       } finally {
         clearTimeout(timeout)
-        if (token === sessionToken) requestController = null
+        if (requestController === controller) requestController = null
       }
     } else {
       result = localFallback(text, history)
@@ -700,6 +786,8 @@ export function useLegalAgent() {
   }
 
   function handleKeydown(event: KeyboardEvent) {
+    // 中文输入法组合态下回车用于确认候选词，不应触发发送。
+    if (event.isComposing || event.keyCode === 229) return
     if (event.key === 'Escape' && isThinking.value) {
       event.preventDefault()
       stopGeneration()
@@ -744,43 +832,11 @@ export function useLegalAgent() {
   }
 
   function exportConversation() {
-    const modeText =
-      generationMode.value === 'llm-rag'
-        ? `LLM RAG（${apiModeLabel.value}）`
-        : generationMode.value === 'llm-direct'
-          ? `LLM 直答（无本地来源，${apiModeLabel.value}）`
-          : generationMode.value === 'llm-tool'
-            ? `LLM + 本地工具调用（${apiModeLabel.value}）`
-            : generationMode.value === 'safety-blocked'
-              ? '安全拦截（未调用模型）'
-              : generationMode.value === 'safety-output-filtered'
-                ? '安全拦截（模型输出已过滤）'
-                : generationMode.value === 'stopped'
-                  ? '已停止生成（未完成，不写入咨询记录）'
-                  : generationMode.value === 'local-guidance'
-                    ? '本地规则提示（未调用模型）'
-                    : '离线检索摘录'
+    const sessionMode = describeSessionMode(generationMode.value, apiModeLabel.value)
     const text = messages.value
       .map((message) => {
         const role = message.role === 'user' ? '我' : '法小佑'
-        const mode =
-          message.generationMode === 'stopped'
-            ? '已停止生成（未完成）'
-            : message.generation === 'llm'
-              ? message.generationMode === 'llm-direct'
-                ? 'LLM 直答（无本地来源）'
-                : message.generationMode === 'llm-tool'
-                  ? 'LLM + 本地工具调用'
-                  : 'LLM RAG'
-              : message.generationMode === 'safety-blocked'
-                ? '安全拦截（未调用模型）'
-                : message.generationMode === 'safety-output-filtered'
-                  ? '安全拦截（模型输出已过滤）'
-                  : message.generationMode === 'local-guidance'
-                    ? '本地规则提示（未调用模型）'
-                    : message.generation === 'local'
-                      ? '离线检索摘录'
-                      : ''
+        const mode = describeMessageMode(message)
         const friendlyMode = mode ? `（${mode}）` : ''
         const toolsText = message.toolCalls?.length
           ? `\n工具调用：${message.toolCalls.map((call) => `${call.label || call.name}（${call.summary}）`).join('；')}`
@@ -789,7 +845,7 @@ export function useLegalAgent() {
       })
       .join('\n\n' + '—'.repeat(30) + '\n\n')
     downloadText(
-      `法佑青年 · AI普法咨询记录\n导出时间：${new Date().toLocaleString('zh-CN')}\n检索方式：BM25F 本地知识切片与案例摘要检索\n生成方式：${modeText}\n\n${text}\n\n提示：本结论仅供普法学习参考，不替代专业律师意见。`,
+      `法佑青年 · AI普法咨询记录\n导出时间：${new Date().toLocaleString('zh-CN')}\n检索方式：BM25F 本地知识切片与案例摘要检索\n生成方式：${sessionMode}\n\n${text}\n\n提示：本结论仅供普法学习参考，不替代专业律师意见。`,
       '法佑青年-法律咨询结论.txt'
     )
     ElMessage.success('咨询结论已导出')

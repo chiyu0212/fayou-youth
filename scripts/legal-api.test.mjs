@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import {
   analyzeContractSemantics,
   answerLegalQuery,
+  getLlmConfig,
   handleLegalApi,
   resetRateLimitState,
   streamLegalQuery
@@ -518,6 +519,36 @@ test('模型接口限流：支持单 IP 每日上限与全局总额度', async (
       assert.notEqual(await postQuery(base), 429)
       assert.equal(await postQuery(base), 429)
     })
+
+    // 每分钟超限的拒绝请求不应消耗单 IP 日额度；时间前进 61 秒后仍应可用第 2 次日额度。
+    resetRateLimitState()
+    Object.assign(process.env, {
+      API_RATE_LIMIT_PER_MINUTE: '1',
+      API_RATE_LIMIT_PER_IP_DAILY: '2',
+      API_DAILY_LIMIT: '100',
+      API_TOTAL_LIMIT: '0'
+    })
+    const realNow = Date.now
+    try {
+      await withLegalServer(async (base) => {
+        assert.notEqual(await postQuery(base), 429)
+        assert.equal(await postQuery(base), 429)
+        assert.equal(await postQuery(base), 429)
+        Date.now = () => realNow() + 61000
+        assert.notEqual(await postQuery(base), 429)
+        Date.now = () => realNow() + 122000
+        assert.equal(await postQuery(base), 429)
+      })
+    } finally {
+      Date.now = realNow
+    }
+
+    // 非法数值配置回退到默认值，避免 NaN 使限流或模型参数失效。
+    const previousTemperature = process.env.LLM_TEMPERATURE
+    process.env.LLM_TEMPERATURE = 'not-a-number'
+    assert.equal(getLlmConfig().temperature, 0.2)
+    if (previousTemperature === undefined) delete process.env.LLM_TEMPERATURE
+    else process.env.LLM_TEMPERATURE = previousTemperature
   } finally {
     resetRateLimitState()
     Object.assign(process.env, {

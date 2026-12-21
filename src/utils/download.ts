@@ -1,5 +1,4 @@
-export function downloadText(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -8,6 +7,10 @@ export function downloadText(content: string, filename: string): void {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
+}
+
+export function downloadText(content: string, filename: string): void {
+  downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), filename)
 }
 
 export function downloadHtml(content: string, filename: string, title = '法佑青年导出文件'): void {
@@ -33,15 +36,10 @@ export function downloadHtml(content: string, filename: string, title = '法佑�
   <div class="footer">本文件由智能普法系统辅助生成，仅用于学习与参考，不替代专业律师意见。</div>
 </body>
 </html>`
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename.endsWith('.html') ? filename : `${filename}.html`
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  downloadBlob(
+    new Blob([html], { type: 'text/html;charset=utf-8' }),
+    filename.endsWith('.html') ? filename : `${filename}.html`
+  )
 }
 
 export function formatCount(value: unknown): string {

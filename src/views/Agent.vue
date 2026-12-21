@@ -2,7 +2,7 @@
 import { useRouter } from 'vue-router'
 import PageHeader from '../components/PageHeader.vue'
 import MarkdownContent from '../components/MarkdownContent.vue'
-import { useLegalAgent } from '../composables/useLegalAgent'
+import { messageModeBadge, sessionModeBadge, useLegalAgent } from '../composables/useLegalAgent'
 import { useSpeech } from '../composables/useSpeech'
 import { userProfile } from '../data/mock'
 
@@ -118,22 +118,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
             </div>
             <div>
               <strong
-                >法小佑
-                <em>{{
-                  generationMode === 'llm-rag'
-                    ? 'LLM RAG'
-                    : generationMode === 'llm-direct'
-                      ? 'LLM 直答'
-                      : generationMode === 'llm-tool'
-                        ? 'LLM + 工具调用'
-                        : generationMode === 'safety-blocked'
-                          ? '安全拦截'
-                          : generationMode === 'safety-output-filtered'
-                            ? '输出安全过滤'
-                            : generationMode === 'stopped'
-                              ? '已停止生成'
-                              : 'RAG'
-                }}</em></strong
+                >法小佑 <em>{{ sessionModeBadge(generationMode) }}</em></strong
               >
               <span><i :class="apiStatusClass"></i> {{ apiModeLabel }}</span>
             </div>
@@ -165,25 +150,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
                 <span>{{ message.time }}</span>
                 <span v-if="message.role === 'assistant'" class="ai-badge">
                   <el-icon><Cpu /></el-icon>
-                  {{
-                    message.generation === 'llm'
-                      ? message.generationMode === 'llm-direct'
-                        ? 'LLM 直答 · 无本地来源'
-                        : message.generationMode === 'llm-tool'
-                          ? 'LLM + 本地工具调用'
-                          : 'LLM RAG'
-                      : message.generationMode === 'stopped'
-                        ? '已停止生成 · 未完成'
-                        : message.generationMode === 'safety-blocked'
-                          ? '安全拦截 · 未调用模型'
-                          : message.generationMode === 'safety-output-filtered'
-                            ? '安全拦截 · 输出已过滤'
-                            : message.generationMode === 'local-guidance'
-                              ? '本地规则提示'
-                              : message.generation === 'local'
-                                ? '离线检索'
-                                : 'Agent'
-                  }}
+                  {{ messageModeBadge(message) }}
                 </span>
               </div>
               <div class="message-bubble">

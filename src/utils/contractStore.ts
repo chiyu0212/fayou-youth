@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const CONTRACT_STORE_KEY = 'fayou.contracts.v1'
 const MAX_RECORDS = 100
 const MAX_FINDINGS = 120
@@ -178,18 +179,6 @@ function sanitizeRecord(record: ContractRecordInput | undefined): ContractRecord
     llmFindings,
     llmMeta,
     laws
-  }
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
   }
 }
 

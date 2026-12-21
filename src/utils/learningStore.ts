@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const LEARNING_STORE_KEY = 'fayou.lessonProgress.v1'
 const MAX_LESSONS = 200
 
@@ -13,18 +14,6 @@ function cleanIds(ids: unknown, validIds?: readonly number[]): number[] {
     if (result.length >= MAX_LESSONS) break
   }
   return result
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
-  }
 }
 
 // 普法小课堂学习进度只保存在当前浏览器（按案例 id 记录已学课堂）。

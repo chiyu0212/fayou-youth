@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const PROFILE_STORE_KEY = 'fayou.profile.v1'
 
 export interface ProfileData {
@@ -29,18 +30,6 @@ const TEXT_FIELDS: Record<string, number> = {
   studentId: 40,
   school: 60,
   bio: 160
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
-  }
 }
 
 function cleanText(value: unknown, maxLength: number): string {

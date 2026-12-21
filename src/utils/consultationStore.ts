@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const CONSULTATION_STORE_KEY = 'fayou.consultations.v1'
 const MAX_RECORDS = 100
 const MAX_SOURCES = 20
@@ -103,18 +104,6 @@ function sanitizeRecord(record: ConsultationRecordInput | undefined): Consultati
     durationMs: Math.round(Number(source.durationMs) || 0),
     retrievalMs: Math.round(Number(source.retrievalMs) || 0),
     generationMs: Math.round(Number(source.generationMs) || 0)
-  }
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
   }
 }
 

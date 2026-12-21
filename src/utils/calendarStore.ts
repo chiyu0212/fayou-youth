@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const CALENDAR_STORE_KEY = 'fayou.calendarReminders.v1'
 const MAX_REMINDERS = 80
 
@@ -11,18 +12,6 @@ function cleanKeys(keys: unknown): string[] {
     if (result.length >= MAX_REMINDERS) break
   }
   return result
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
-  }
 }
 
 // 法律日历提醒只保存订阅的节点键（日期|标题），仅存当前浏览器，不会真正推送通知。

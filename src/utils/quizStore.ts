@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const QUIZ_STORE_KEY = 'fayou.quizAttempts.v1'
 const MAX_ATTEMPTS = 50
 
@@ -60,18 +61,6 @@ function sanitizeAttempt(record: QuizAttemptInput | undefined): QuizAttempt {
     correctCount,
     elapsedSeconds: Math.max(0, Math.round(Number(source.elapsedSeconds) || 0)),
     wrong: Array.isArray(source.wrong) ? source.wrong.slice(0, 30).map(sanitizeWrong) : []
-  }
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
   }
 }
 

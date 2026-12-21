@@ -28,6 +28,13 @@ const PROVIDER_PRESETS = {
 
 const knowledgeStats = getKnowledgeStats(knowledgeArticles)
 
+function numberFromEnv(name, fallback) {
+  const raw = process.env[name]
+  if (raw === undefined || raw.trim() === '') return fallback
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : fallback
+}
+
 async function loadEnvFiles() {
   for (const fileName of ['.env.local', '.env']) {
     try {
@@ -74,8 +81,8 @@ export function getLlmConfig() {
     baseUrl,
     model,
     configured: Boolean(apiKey && baseUrl && model),
-    temperature: Number(process.env.LLM_TEMPERATURE || 0.2),
-    maxTokens: Number(process.env.LLM_MAX_TOKENS || 1200)
+    temperature: numberFromEnv('LLM_TEMPERATURE', 0.2),
+    maxTokens: numberFromEnv('LLM_MAX_TOKENS', 1200)
   }
 }
 
@@ -224,6 +231,14 @@ function executeToolCall(toolState, call, onTool) {
   return { result: execution.result }
 }
 
+// 非流式与流式共用：执行本轮模型请求的工具调用并把结果追加到对话历史。
+function applyToolCalls(messages, toolCalls, toolState, onTool) {
+  for (const call of toolCalls) {
+    const executed = executeToolCall(toolState, call, onTool)
+    messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(executed.result) })
+  }
+}
+
 function addUsage(total, usage) {
   if (!usage) return total
   const base = total || { promptTokens: 0, completionTokens: 0, totalTokens: 0 }
@@ -302,10 +317,7 @@ async function callLlm(query, pipeline, history, config, options = {}) {
       content: typeof message.content === 'string' ? message.content : '',
       tool_calls: toolCalls
     })
-    for (const call of toolCalls) {
-      const executed = executeToolCall(toolState, call, options.onTool)
-      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(executed.result) })
-    }
+    applyToolCalls(messages, toolCalls, toolState, options.onTool)
   }
 
   if (!answer) throw new Error('LLM 接口未返回有效回答')
@@ -405,10 +417,7 @@ async function callLlmStream(query, pipeline, history, config, options = {}) {
 
     if (roundText) answer += roundText
     messages.push({ role: 'assistant', content: roundText, tool_calls: toolCalls })
-    for (const call of toolCalls) {
-      const executed = executeToolCall(toolState, call, options.onTool)
-      messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(executed.result) })
-    }
+    applyToolCalls(messages, toolCalls, toolState, options.onTool)
   }
 
   if (!answer.trim()) throw new Error('LLM 接口未返回有效回答')
@@ -425,6 +434,10 @@ async function callLlmStream(query, pipeline, history, config, options = {}) {
 }
 
 // 把模型生成的回答统一送入输出安全过滤：命中时替换为安全提示、清空引用与来源，并标记过滤阶段。
+function resolveGeneratedMode(generated, ungrounded) {
+  return generated.toolCalls.length > 0 ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
+}
+
 function buildGeneratedResponse(generated, baseMode, ungrounded, shared, retrieval, startedAt) {
   const outputSafety = assessOutputSafety(generated.answer)
   const filtered = !outputSafety.safe
@@ -470,6 +483,18 @@ function buildGenerationWarning(mode, ungrounded) {
       : ''
   }
   return '本地知识与案例检索未找到直接依据；本次由模型直接回答，未引用本地知识库或案例库，内容未经本地来源核验，请以官方发布文本为准。'
+}
+
+// 模型调用失败时回退本地，保留明确失败原因；普通接口与流式接口共用，仅提示中的调用类型不同。
+function buildModelFailureResult(localAnswer, localResult, ungrounded, error, callKind) {
+  if (ungrounded) {
+    return localResult(
+      `LLM API ${callKind}失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`,
+      'local-guidance'
+    )
+  }
+  const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
+  return localResult(`LLM API ${callKind}失败，已回退到${fallbackKind}：${error.message}`)
 }
 
 // 安全拦截结果：不调用模型、不执行检索，返回结构与正常回答保持一致，便于前端与记录页展示。
@@ -605,18 +630,16 @@ export async function answerLegalQuery(query, history = [], options = {}) {
 
   try {
     const generated = await callLlm(cleanQuery, pipeline, safeHistory, config, { ungrounded, onTool: options.onTool })
-    const usedTools = generated.toolCalls.length > 0
-    const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
-    return buildGeneratedResponse(generated, mode, ungrounded, shared, retrieval, startedAt)
+    return buildGeneratedResponse(
+      generated,
+      resolveGeneratedMode(generated, ungrounded),
+      ungrounded,
+      shared,
+      retrieval,
+      startedAt
+    )
   } catch (error) {
-    if (ungrounded) {
-      return localResult(
-        `LLM API 调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`,
-        'local-guidance'
-      )
-    }
-    const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
-    return localResult(`LLM API 调用失败，已回退到${fallbackKind}：${error.message}`)
+    return buildModelFailureResult(localAnswer, localResult, ungrounded, error, '调用')
   }
 }
 
@@ -661,18 +684,16 @@ export async function streamLegalQuery(query, history = [], options = {}) {
       onDelta: options.onDelta,
       onTool: options.onTool
     })
-    const usedTools = generated.toolCalls.length > 0
-    const mode = usedTools ? 'llm-tool' : ungrounded ? 'llm-direct' : 'llm-rag'
-    return buildGeneratedResponse(generated, mode, ungrounded, shared, retrieval, startedAt)
+    return buildGeneratedResponse(
+      generated,
+      resolveGeneratedMode(generated, ungrounded),
+      ungrounded,
+      shared,
+      retrieval,
+      startedAt
+    )
   } catch (error) {
-    if (ungrounded) {
-      return localResult(
-        `LLM API 流式调用失败，且本地未找到足够依据，已回退到本地规则提示：${error.message}`,
-        'local-guidance'
-      )
-    }
-    const fallbackKind = localAnswer.mode === 'local-guidance' ? '本地规则提示' : '本地检索摘录'
-    return localResult(`LLM API 流式调用失败，已回退到${fallbackKind}：${error.message}`)
+    return buildModelFailureResult(localAnswer, localResult, ungrounded, error, '流式调用')
   }
 }
 
@@ -829,21 +850,34 @@ function sendJson(response, statusCode, payload) {
 function readJsonBody(request) {
   return new Promise((resolveBody, rejectBody) => {
     let body = ''
+    let settled = false
+    const resolveOnce = (value) => {
+      if (settled) return
+      settled = true
+      resolveBody(value)
+    }
+    const rejectOnce = (error) => {
+      if (settled) return
+      settled = true
+      rejectBody(error)
+    }
     request.on('data', (chunk) => {
+      if (settled) return
       body += chunk
       if (body.length > 1024 * 1024) {
-        rejectBody(Object.assign(new Error('请求体过大'), { statusCode: 413 }))
-        request.destroy()
+        body = ''
+        rejectOnce(Object.assign(new Error('请求体过大'), { statusCode: 413 }))
       }
     })
     request.on('end', () => {
+      if (settled) return
       try {
-        resolveBody(body ? JSON.parse(body) : {})
+        resolveOnce(body ? JSON.parse(body) : {})
       } catch {
-        rejectBody(Object.assign(new Error('请求 JSON 格式错误'), { statusCode: 400 }))
+        rejectOnce(Object.assign(new Error('请求 JSON 格式错误'), { statusCode: 400 }))
       }
     })
-    request.on('error', rejectBody)
+    request.on('error', (error) => rejectOnce(error))
   })
 }
 
@@ -852,10 +886,10 @@ function readJsonBody(request) {
 function getRateLimits() {
   return {
     windowMs: 60 * 1000,
-    perIpMinute: Math.max(1, Number(process.env.API_RATE_LIMIT_PER_MINUTE || 12)),
-    perIpDaily: Math.max(0, Number(process.env.API_RATE_LIMIT_PER_IP_DAILY || 0)),
-    dailyGlobal: Math.max(1, Number(process.env.API_DAILY_LIMIT || 600)),
-    totalLimit: Math.max(0, Number(process.env.API_TOTAL_LIMIT || 0))
+    perIpMinute: Math.max(1, numberFromEnv('API_RATE_LIMIT_PER_MINUTE', 12)),
+    perIpDaily: Math.max(0, numberFromEnv('API_RATE_LIMIT_PER_IP_DAILY', 0)),
+    dailyGlobal: Math.max(1, numberFromEnv('API_DAILY_LIMIT', 600)),
+    totalLimit: Math.max(0, numberFromEnv('API_TOTAL_LIMIT', 0))
   }
 }
 const MODEL_PATHS = new Set(['/api/agent', '/api/agent/stream', '/api/contract/analyze'])
@@ -977,8 +1011,15 @@ function checkRateLimit(request) {
   }
 
   const ip = clientKeyOf(request)
+  const nowMs = Date.now()
+  const fresh = (rateBuckets.get(ip) || []).filter((time) => nowMs - time < limits.windowMs)
+  if (fresh.length >= limits.perIpMinute) {
+    rateBuckets.set(ip, fresh)
+    return { allowed: false, message: `请求过于频繁（每分钟最多 ${limits.perIpMinute} 次），请稍后再试。` }
+  }
+
+  const ipKey = `${today}|${ip}`
   if (limits.perIpDaily > 0) {
-    const ipKey = `${today}|${ip}`
     const usedToday = ipDailyCounts.get(ipKey) || 0
     if (usedToday >= limits.perIpDaily) {
       return {
@@ -986,19 +1027,15 @@ function checkRateLimit(request) {
         message: `今天的模型调用次数已达上限（${limits.perIpDaily} 次），请明天再试或使用本地检索结果。`
       }
     }
-    ipDailyCounts.set(ipKey, usedToday + 1)
   }
 
-  const fresh = (rateBuckets.get(ip) || []).filter((time) => Date.now() - time < limits.windowMs)
-  if (fresh.length >= limits.perIpMinute) {
-    rateBuckets.set(ip, fresh)
-    return { allowed: false, message: `请求过于频繁（每分钟最多 ${limits.perIpMinute} 次），请稍后再试。` }
-  }
-  fresh.push(Date.now())
+  // 只有通过全部检查的请求才计数，避免被拒绝的请求白耗日额度或分钟窗口。
+  if (limits.perIpDaily > 0) ipDailyCounts.set(ipKey, (ipDailyCounts.get(ipKey) || 0) + 1)
+  fresh.push(nowMs)
   rateBuckets.set(ip, fresh)
   if (rateBuckets.size > 3000) {
     for (const [key, times] of rateBuckets) {
-      if (!times.some((time) => Date.now() - time < limits.windowMs)) rateBuckets.delete(key)
+      if (!times.some((time) => nowMs - time < limits.windowMs)) rateBuckets.delete(key)
     }
   }
   if (ipDailyCounts.size > 5000) {

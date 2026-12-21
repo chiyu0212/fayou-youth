@@ -4,6 +4,7 @@ import { LEARNING_STORE_KEY, createLearningStore } from '../src/utils/learningSt
 import { QUIZ_STORE_KEY, createQuizStore } from '../src/utils/quizStore.ts'
 import { CALENDAR_STORE_KEY, createCalendarStore } from '../src/utils/calendarStore.ts'
 import { PROFILE_STORE_KEY, createProfileStore } from '../src/utils/profileStore.ts'
+import { getBrowserStorage } from '../src/utils/browserStorage.ts'
 
 function createMemoryStorage() {
   const data = new Map()
@@ -131,4 +132,26 @@ test('新增本地存储键统一使用 fayou 前缀且损坏数据不崩溃', (
   assert.deepEqual(createQuizStore(storage).list(), [])
   assert.deepEqual(createCalendarStore(storage).list(), [])
   assert.equal(createProfileStore(storage).load({ realName: '默认' }).profile.realName, '默认')
+
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  try {
+    delete globalThis.localStorage
+    assert.equal(getBrowserStorage(), null)
+    const working = createMemoryStorage()
+    Object.defineProperty(globalThis, 'localStorage', { value: working, configurable: true })
+    assert.equal(getBrowserStorage(), working)
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: {
+        setItem: () => {
+          throw new Error('quota')
+        },
+        removeItem: () => {}
+      },
+      configurable: true
+    })
+    assert.equal(getBrowserStorage(), null)
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage)
+    else delete globalThis.localStorage
+  }
 })

@@ -1,3 +1,4 @@
+import { getBrowserStorage } from './browserStorage.ts'
 export const DOCUMENT_STORE_KEY = 'fayou.documents.v1'
 const MAX_DOCUMENTS = 100
 
@@ -72,18 +73,6 @@ export function nextDocumentVersion(version: unknown): string {
   const matched = /^V(\d+)\.(\d+)$/.exec(String(version || ''))
   if (!matched) return 'V1.1'
   return `V${matched[1]}.${Number(matched[2]) + 1}`
-}
-
-function getBrowserStorage(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    const probe = 'fayou.storage.probe'
-    localStorage.setItem(probe, '1')
-    localStorage.removeItem(probe)
-    return localStorage
-  } catch {
-    return null
-  }
 }
 
 // 文书只保存在当前浏览器；localStorage 不可用时退化为当前页面内存列表，不改用服务端存储。
