@@ -870,6 +870,28 @@
 
 **剩余问题 / 下一步：** 公网演示按需重新发布；技术文档 PDF 与演示视频暂缓；可选继续打磨方向包括文件与导出闭环（合同 Word/PDF 解析、文书导出 Word）或 AI 回答质量。
 
+### 2026-12-21｜界面交互第二轮（键盘卡片、拖拽上传、无障碍名称）
+**阶段：** 用户“继续打磨”，继续沿界面与交互细节方向补齐键盘可达性与拖拽上传。
+
+**改动文件与实际行为：**
+- `src/views/Knowledge.vue`：知识卡片底部“日期 · 点击查看全文”改为可聚焦按钮“日期 · 阅读全文”，`aria-label` 为“阅读全文：文章标题”，键盘 Enter 可打开文章弹窗；保留卡片整体点击与收藏按钮 `@click.stop`。
+- `src/views/CaseLibrary.vue` / `src/views/Classroom.vue`：案例“查看详情”按钮补 `@click.stop="open(item)"`；课堂标题按钮补 `aria-label` 与 `@click.stop="open(item)"`，键盘 Enter 可打开详情。
+- `src/views/ContractReview.vue`：上传区此前文案写“拖拽文件”但没有拖拽逻辑；现补充 `dragover` / `dragleave` / `drop` 与 `.is-dragging` 高亮，将读取逻辑抽为 `readContractFile(file)`，点击上传与拖拽共用（仍仅直接解析 TXT / MD / CSV，≥20MB 与格式限制提示不变，读取后自动审查）。
+- `src/layouts/AppLayout.vue`：新增 `compactNav`（`matchMedia('(max-width: 980px)')` 监听）与 `iconOnly`，侧栏导航按钮始终带 `aria-label`，窄屏图标模式带 `title`。
+- `src/views/LegalCalendar.vue`：上/下月按钮补 `aria-label` / `title`，月份节点详情箭头补“查看节点详情：标题”标签。
+- `scripts/test-ui.mjs`：扩展至 14 项检查，新增 `knowledgeKeyboard`、`caseKeyboard`、`classroomKeyboard`、`contractDrop`、`calendarLabels`、`mobileNavLabel`。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test` 72/72；`build` 通过（无告警）；`build:offline` 3.47 MB；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- `run.cmd run test:ui`：14 项检查全部 true，`errors: []`（含三类卡片键盘打开、拖拽 TXT 上传后自动审查并填入正文、日历与窄屏导航可访问名称）。
+- 全路由审计：14 条路由在 1440px / 390px 下页面无横向溢出、未解析 `<el-*>` 为 0、无控制台/页面错误；表格内部横向滚动为原有行为。
+- 未测项/限制：拖拽上传只验证 TXT，CSV/MD 与超 20MB、错误格式提示沿用原分支未在浏览器逐一触发；未做专业无障碍审计（仅补充键盘操作、可访问名称与基础焦点轮廓）；Word / PDF 仍未直接解析；本轮未在本机重跑 `test:documents`，由 CI browser 任务覆盖。
+- 补充：文档提交 `1c70e4a` 的 CI run `50786504109` 已成功（2026-12-21）。
+
+**真实提交编号：** `ee2e83b`（`feat: 补全卡片键盘操作、合同拖拽上传与图标按钮可访问名称`）；GitHub Actions run `50792092671` 两个任务均 **success**：`quality`（42s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m27s：离线单文件冒烟、`test:documents`、`test:ui` 14 项）。
+
+**剩余问题 / 下一步：** 等 CI 结果并记录；公网演示尚未重新发布；技术文档 PDF 与演示视频暂缓；如需继续打磨可继续补表单可访问名称/触控目标尺寸，或转入文件与导出闭环（需明确授权新增依赖/功能）。
+
 ### 后续更新格式
 
 每次只记录实际发生的变化，更新上方对应状态，并在本节追加：
