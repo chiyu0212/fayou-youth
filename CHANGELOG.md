@@ -190,3 +190,9 @@
 
 - `src/views/CaseLibrary.vue`：恢复 `.case-card__banner.blue / .purple / .orange / .red` 四种分类渐变（蓝 `#255a9d→#4385cf`、紫 `#51449b→#7969cf`、橙 `#9b6921→#d99e3c`、红 `#8e3633→#ce625b`），与“兼职劳务/校园纠纷/网络侵权/房屋租赁/反诈防骗”等分类对应，解决整页统一深绿横幅过于单一的问题；保留此前对分类徽标的对比度改进（白色 92% + 深色半透明底）与 `CASE 001` 编号移除。
 - 其余 taste-skill 收敛改动（品牌绿主按钮、统计图标统一、去眉标与序号、Agent 副标题压缩等）保持不变。
+
+## 2026-12-26｜公网演示同步与沙箱旧 .js 覆盖修复
+
+- 发布：将当前源码（P0 输出过滤、P1 自然拆包、多轮界面与交互打磨、Element Plus 中文与品牌主题、检索缓存与健壮性修复、CSS 布局、taste-skill 视觉收敛、案例分类色横幅）同步到 `.runtime/deploy/fayou-online-demo/` 并覆盖发布同一分享链接；服务端 `.env.local` 保留未动、未入库。线上 `/api/health` 返回 `outputSafetyFilter: "rule-based-output-filter"`，`/.env.local` 仍为 403。
+- 问题：云沙箱残留上一版本的 29 个 `src/**/*.js`，Vite 默认 `.js` 优先于 `.ts`，导致无扩展名导入命中旧代码，线上 Agent 报缺少 `messageModeBadge` 导出。
+- 修复：`vite.config.js` 设置 `resolve.extensions` 为 `['.mjs', '.ts', '.mts', '.vue', '.js', '.jsx', '.tsx', '.json']`，`.ts` 优先于 `.js`。线上实测 Agent 页面加载 19 个 `.ts` 模块、`/src/` 下 0 个 `.js` 请求，页面无控制台错误；本地 lint/typecheck、test 72/72、test:ui 17 项、build、build:offline、test:offline 均通过。

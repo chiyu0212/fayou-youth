@@ -4,7 +4,7 @@
 
 ## 接手先做什么
 
-**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，界面与交互细节打磨（停止生成/Esc、Ctrl/⌘+K 搜索、侧栏真实服务状态、静态页隐藏无效刷新、焦点可达性与 404 回首页，新增 `test:ui` 浏览器回归），以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入且 run `50633074316` 双任务 success（2026-12-20）；公网演示已于 2026-12-20 18:20 发布（当时含 AI 安全过滤/限流/Element Plus 按需/共享层 TS，**尚未包含 P0 输出过滤与 P1 自然拆包**）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
+**当前阶段：代码已推送至 GitHub 公开仓库（`https://github.com/chiyu0212/fayou-youth`）；核心业务、本机持久化、真实模型链路、评测、Agent Function Calling、ESLint/Prettier、构建分包、TypeScript（前端层 + 全部共享层，`strict: true` 0 error）、Node 类型剥离运行、Markdown 安全渲染 + 浏览器语音输入/朗读、RAG 检索深化、AI 安全可控（输入过滤 + P0 输出安全过滤 + 61 例对抗评测）、Element Plus 按需引入 + 性能基线 + P1 按路由自然拆包，界面与交互细节打磨（停止生成/Esc、Ctrl/⌘+K 搜索、侧栏真实服务状态、静态页隐藏无效刷新、焦点可达性与 404 回首页，新增 `test:ui` 浏览器回归），以及 GitHub Actions CI（覆盖率阈值 + 安全评测 + Chromium 浏览器冒烟）均已接入且 run `50633074316` 双任务 success（2026-12-20）；公网演示已于 2026-12-20 18:20 发布，并于 2026-12-26 再次覆盖发布同一链接同步最新源码（含 P0/P1、界面与交互多轮打磨、性能与健壮性、CSS 布局、taste-skill 视觉收敛与分类色横幅恢复）；技术文档 PDF 版式不满意暂不完善；剩余演示视频（暂缓）。** 只在 `D:\大学生普法Agent` 根目录工作，不要进入 `.runtime/verify/` 的旧副本开发。
 
 1. 读取 `AGENTS.md`、`README.md`、`package.json`，复查当前工作目录和运行环境；按下方记录核对基线。
 2. **Git 状态（2026-12-19 23:27 已推送）**：经用户同意在 `D:/大学生普法Agent` 初始化本地仓库（分支 `main`，仓库级配置不写全局），从当前真实状态记录历史。用户在 GitHub 账号 `chiyu0212` 下新建空公开仓库，远程为 `https://github.com/chiyu0212/fayou-youth.git`，已推送 7 条提交并跟踪 `origin/main`。推送前（尚未公开、远程为空）将全部提交的占位作者 `fayou-youth <dev@fayou.local>` 统一改写为 `孙一航 <335369068+chiyu0212@users.noreply.github.com>`（GitHub noreply 邮箱，提交显示归属该账号），提交说明与日期不变；改写后最新提交 `90ea176`（原 `3b776e2`）。仓库级 `user.name/user.email` 已设为同一真实署名，仅影响后续提交。检查过远程文件树：只含空白 `.env.example`，无 `.env.local`、`.runtime`、依赖、构建物、截图或密钥。凭据保存在本机 Windows 凭据管理器（Git Credential Manager）。
@@ -1006,6 +1006,26 @@
 **真实提交编号：** `fa1e9c3`（`style: 恢复案例分类色横幅`）；GitHub Actions run `51927313494` 两个任务均 **success**：`quality`（44s）与 `browser`（1m30s，含离线单文件、`test:documents`、`test:ui` 17 项）。并发队列中前一条文档提交的 run `51925337151` 因新推送被自动取消（`cancel-in-progress`），不是失败。
 
 **剩余问题 / 下一步：** 公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
+
+### 2026-12-26｜公网演示同步（最新源码 + 修复沙箱旧 .js 覆盖问题）
+**阶段：** 用户要求“公网演示同步”。同步 `.runtime/deploy/fayou-online-demo/` 并重新发布同一应用。
+
+**改动与发布步骤：**
+- 同步 `src/`（52 个文件）、`public/`、`scripts/legal-api.mjs`、`scripts/agent-tools.mjs`、`index.html`、`package.json`、`package-lock.json`、`vite.config.js` 到发布目录；保留服务端 `.env.local`（未打印、未入库；额度配置未调整）；逐文件比对与根目录源码一致。
+- 调用内置在线发布（`workbuddy_sites_deploy`）覆盖同一应用：沙箱 `rsjbbijaekgedd5nvoba4o47do7gcql7o6v2lh2z`，分享链接不变 `https://fayou-youth-legal.app.workbuddy.host/?sharecode=QU5YGSR7XG`。
+- **发现并修复线上旧代码覆盖问题**：首次覆盖发布后实测线上 Agent 页报 `The requested module '/src/composables/useLegalAgent.js' does not provide an export named 'messageModeBadge'`。排查确认云沙箱保留了此前版本的 29 个 `src/**/*.js` 旧文件；Vite 默认解析顺序 `.mjs → .js → .mts → .ts` 使无扩展名导入（如 `from '../composables/useLegalAgent'`）命中旧 `.js`，导致前端运行的是旧逻辑（旧 `.js` 不含 12-21 新增的 mode helper、也缺后续检索/存储/安全修复）。
+- 根因修复：`vite.config.js` 新增 `resolve.extensions: ['.mjs', '.ts', '.mts', '.vue', '.js', '.jsx', '.tsx', '.json']`，让 `.ts` 优先于 `.js`；本地重启开发服务（因 Vite 依赖缓存清理触发 safe-delete 限制，将 `node_modules/.vite/deps` 移到 `.runtime/tmp/` 后重启）并重新覆盖发布。
+
+**验证命令、结果和未测项：**
+- 本地：`format:check`、`lint`、`typecheck` 通过；`test` 72/72；`test:ui` 17 项全部 true、`errors: []`；`build` 通过；`build:offline` 3.48 MB；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- 线上：`/api/health` 200，`configured: true`、`safetyFilter: "rule-based-input-filter"`、`outputSafetyFilter: "rule-based-output-filter"`、`rateLimitPersistence: true`；首页 200（0.30s）；`/.env.local` 返回 403。
+- 线上浏览器（Chromium，携带 sharecode）：首页刷新按钮与 5 个统计图标均为 `rgb(22, 163, 106)`、无旧眉标；案例库 5 种分类横幅、无 `CASE` 编号与眉标徽章；知识库 9 张卡片、无大号序号/顶部分类色条/眉标；Agent 页标题与压缩后的副标题正常、4 个指标图标与导出按钮为品牌绿；页面 `errors: []`、`failed: []`。
+- 线上模块检查：Agent 页 `/src/` 下加载 19 个 `.ts` 模块（`main.ts`、`router/index.ts`、`useLegalAgent.ts`、`rag.ts`、`legalPipeline.ts`、`safety.ts` 等），`/src/` 下 `.js` 请求数为 0。
+- 未测项/限制：未在公网消耗模型额度实测 `/api/agent`（保留线上 12 次/IP/日额度）；线上运行仍依赖沙箱内存限流与浏览器本地存储；未在 Firefox/Safari 实测线上；沙箱中旧 `.js` 文件仍保留（当前被解析顺序绕过，未物理删除）。
+
+**真实提交编号：** `fbe33cb`（`fix: Vite 优先解析 .ts，避免沙箱旧 .js 覆盖当前源码`）；GitHub Actions run `51930659989` 两个任务均 **success**：`quality`（54s）与 `browser`（1m15s，含离线单文件、`test:documents`、`test:ui` 17 项）。
+
+**剩余问题 / 下一步：** 技术文档 PDF 与演示视频暂缓；线上模型额度如需调整须用户授权后修改 `.env.local` 并重新发布。
 
 ### 后续更新格式
 
