@@ -993,6 +993,20 @@
 
 **剩余问题 / 下一步：** 新会话中确认 `taste-skill` 能否被 `Skill` 工具识别（如仍不能，检查 frontmatter `name: design-taste-frontend` 与目录名 `taste-skill` 的索引差异）；公网演示按需重新发布；技术文档 PDF 与演示视频暂缓。
 
+### 2026-12-26｜恢复案例分类色横幅（用户确认）
+**阶段：** 用户反馈“整页全是深绿横幅时案例库看起来单一”，要求恢复分类色横幅。
+
+**改动文件与实际行为：**
+- `src/views/CaseLibrary.vue`：恢复 `.case-card__banner.blue / .purple / .orange / .red` 分类渐变（与 `meta` 分类映射一致），保留分类徽标对比度提升与 `CASE 001` 编号移除；其余 taste-skill 收敛改动不变。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test:ui` 17 项全部 true、`errors: []`；`build` 通过；`build:offline` 3.48 MB；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- 浏览器实测：`/cases` 出现 5 种横幅渐变（品牌绿 + 蓝/紫/橙/红），页面无错误；390px 下无横向溢出。
+
+**真实提交编号：** `fa1e9c3`（`style: 恢复案例分类色横幅`）；GitHub Actions run `51927313494` 两个任务均 **success**：`quality`（44s）与 `browser`（1m30s，含离线单文件、`test:documents`、`test:ui` 17 项）。并发队列中前一条文档提交的 run `51925337151` 因新推送被自动取消（`cancel-in-progress`），不是失败。
+
+**剩余问题 / 下一步：** 公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
+
 ### 后续更新格式
 
 每次只记录实际发生的变化，更新上方对应状态，并在本节追加：

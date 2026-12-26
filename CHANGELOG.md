@@ -185,3 +185,8 @@
 - 排版与交互：Agent 页副标题由一长段（移动端约 6 行）压缩为两句；`.page-heading p` 最大宽度 880→760px；`.stat-card__description` 启用 `text-wrap: pretty` 避免单字孤行；知识/案例/课堂卡片增加 `:active` 按压反馈（`translateY(-1px)`）。
 - 测试：`scripts/test-ui.mjs` 扩至 17 项，新增 `kpiAccent`（首页 5 个统计图标均为 `rgb(22,163,106)`、刷新按钮背景为品牌绿）。
 - 说明：`taste-skill` 已通过项目级 Junction（`.workbuddy/skills/taste-skill` → `D://Codex//taste-skill//skills//taste-skill`）接入，但本会话启动时 skill 目录未包含它，`Skill` 工具返回找不到；本次按直接读取 `SKILL.md` 与 `references/craft.md` / `interactions.md` 的规范执行，`gate.mjs` 钩子未运行。
+
+## 2026-12-26｜按用户确认恢复案例分类色横幅
+
+- `src/views/CaseLibrary.vue`：恢复 `.case-card__banner.blue / .purple / .orange / .red` 四种分类渐变（蓝 `#255a9d→#4385cf`、紫 `#51449b→#7969cf`、橙 `#9b6921→#d99e3c`、红 `#8e3633→#ce625b`），与“兼职劳务/校园纠纷/网络侵权/房屋租赁/反诈防骗”等分类对应，解决整页统一深绿横幅过于单一的问题；保留此前对分类徽标的对比度改进（白色 92% + 深色半透明底）与 `CASE 001` 编号移除。
+- 其余 taste-skill 收敛改动（品牌绿主按钮、统计图标统一、去眉标与序号、Agent 副标题压缩等）保持不变。
