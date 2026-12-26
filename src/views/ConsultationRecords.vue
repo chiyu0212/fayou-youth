@@ -128,6 +128,24 @@ function openDetail(record: ConsultationRecord) {
   detailVisible.value = true
 }
 
+// 把本机咨询记录带入 Agent 作为上下文继续追问；示例记录未保存正文，不提供载入。
+function resumeRecord(record: ConsultationRecord) {
+  if (record.demo) {
+    ElMessage.warning('示例记录未保存问答正文，无法载入继续追问')
+    return
+  }
+  if (!record.query || !record.answer) {
+    ElMessage.warning('该记录没有保存完整问答，无法载入继续追问')
+    return
+  }
+  if (record.generationMode === 'safety-blocked' || record.generationMode === 'safety-output-filtered') {
+    ElMessage.warning('安全拦截类记录没有正式回答，不能载入继续追问')
+    return
+  }
+  detailVisible.value = false
+  router.push({ path: '/agent', query: { record: record.id } })
+}
+
 function detailText(record: ConsultationRecord): string {
   if (record.demo)
     return `【示例记录】${record.id} | ${record.title} | ${record.time} | ${record.category} | ${record.status}`
@@ -338,10 +356,11 @@ function exportRecords() {
         <el-table-column label="耗时" width="90">
           <template #default="{ row }">{{ durationText(row) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="155" align="right" fixed="right">
+        <el-table-column label="操作" width="196" align="right" fixed="right">
           <template #default="{ row }">
             <div class="consult-actions">
               <button type="button" class="view-detail-btn" @click="openDetail(row)">查看</button>
+              <button v-if="!row.demo" type="button" class="text-action" @click="resumeRecord(row)">追问</button>
               <button v-if="!row.demo" type="button" class="text-action danger" @click="deleteRecord(row)">删除</button>
             </div>
           </template>
@@ -491,13 +510,19 @@ function exportRecords() {
                 : `本机保存 · ${consultationModeLabel(selectedRecord.generationMode)}`
             }}</span
           >
-          <button type="button" @click="router.push('/agent')">
-            继续咨询 <el-icon><Right /></el-icon>
+          <button v-if="selectedRecord.demo" type="button" @click="router.push('/agent')">
+            去 Agent 新提问 <el-icon><Right /></el-icon>
+          </button>
+          <button v-else type="button" @click="resumeRecord(selectedRecord)">
+            载入继续追问 <el-icon><Right /></el-icon>
           </button>
         </div>
       </div>
       <template #footer>
         <el-button size="small" @click="detailVisible = false">关闭</el-button>
+        <el-button v-if="selectedRecord && !selectedRecord.demo" size="small" @click="resumeRecord(selectedRecord)"
+          >载入继续追问</el-button
+        >
         <el-button size="small" type="primary" :disabled="selectedRecord?.demo" @click="exportDetail(selectedRecord)"
           >导出本次结论</el-button
         >

@@ -261,6 +261,83 @@ try {
   const monthDetailLabel = await page.locator('.month-event > button').first().getAttribute('aria-label')
   assert.ok(monthDetailLabel?.startsWith('查看节点详情：'), '月份节点详情按钮应有可访问名称')
   results.calendarLabels = true
+
+  const resumeId = 'ZXRESUME0001'
+  const resumeQuery = '兼职离职押金不退怎么办？'
+  const resumeAnswer = '可先与对方协商，保留招聘记录、聊天记录与转账凭证，并向劳动保障监察部门投诉。'
+  await page.goto(`${baseUrl}/#/consult-records`, { waitUntil: 'networkidle' })
+  await page.evaluate(
+    ({ id, query, answer }) => {
+      const list = JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]')
+      list.unshift({
+        id,
+        title: '兼职离职押金退还',
+        query,
+        answer,
+        time: '2026-12-26 10:00:00',
+        updatedAt: '2026-12-26 10:00:00',
+        category: '兼职维权',
+        generationMode: 'llm-rag',
+        status: '已回复',
+        citations: ['[S1] 兼职维权指南'],
+        warning: '',
+        sources: [{ type: 'knowledge', title: '兼职维权指南', meta: '兼职维权' }],
+        durationMs: 1200,
+        retrievalMs: 30,
+        generationMs: 1100
+      })
+      localStorage.setItem('fayou.consultations.v1', JSON.stringify(list))
+    },
+    { id: resumeId, query: resumeQuery, answer: resumeAnswer }
+  )
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.waitForTimeout(400)
+  const resumeRow = page.locator('.records-table .el-table__body-wrapper tbody tr').first()
+  assert.ok((await resumeRow.innerText()).includes('兼职离职押金退还'), '咨询记录页应显示刚写入的本机记录')
+  assert.equal(await resumeRow.locator('.demo-tag').count(), 0, '本机记录不应标记为示例')
+  await resumeRow.getByRole('button', { name: '追问' }).click()
+  await page.waitForURL(/#\/agent/, { timeout: 5000 })
+  await page.waitForSelector('.restore-notice', { timeout: 5000 })
+  assert.ok((await page.locator('.restore-notice').innerText()).includes(resumeId), 'Agent 应提示已载入记录编号')
+  assert.ok(!page.url().includes('record='), '载入后应清理一次性的 record 参数')
+  const restoredText = await page.locator('.chat-thread').innerText()
+  assert.ok(restoredText.includes(resumeQuery), '应载入原问题')
+  assert.ok(restoredText.includes(resumeAnswer), '应载入原回答')
+  assert.ok((await page.locator('.chat-head__meta').innerText()).includes('1 轮'), '载入后本次会话应显示 1 轮上下文')
+  const resumeCountBefore = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]').length
+  )
+
+  let resumeBody = null
+  await page.route('**/api/agent/stream', async (route) => {
+    resumeBody = route.request().postDataJSON()
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'not-an-sse-stream' })
+  })
+  await page.locator('.composer-box textarea').fill('押金金额需要准备哪些证据？')
+  await page
+    .locator('.composer-toolbar')
+    .getByRole('button', { name: /^发送$/ })
+    .click()
+  await page.waitForFunction(
+    () => !document.querySelector('.composer-toolbar')?.innerText.includes('停止生成'),
+    undefined,
+    { timeout: 5000 }
+  )
+  await page.waitForTimeout(300)
+  assert.ok(resumeBody && Array.isArray(resumeBody.history), '继续追问应携带对话历史')
+  assert.ok(
+    resumeBody.history.some((item) => item.role === 'user' && item.content.includes(resumeQuery)),
+    '追问历史应包含载入的原问题'
+  )
+  assert.ok(
+    resumeBody.history.some((item) => item.role === 'assistant' && item.content.includes('保留招聘记录')),
+    '追问历史应包含载入的原回答'
+  )
+  const afterResume = await page.evaluate(() => JSON.parse(localStorage.getItem('fayou.consultations.v1') || '[]'))
+  assert.equal(afterResume.length, resumeCountBefore + 1, '继续追问后应新增一条记录，并保留原记录')
+  assert.equal(afterResume.find((item) => item.id === resumeId)?.answer, resumeAnswer, '原记录正文不应被修改')
+  await page.unroute('**/api/agent/stream')
+  results.resumeRecord = true
   await context.close()
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } })

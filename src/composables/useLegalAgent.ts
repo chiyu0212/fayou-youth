@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { knowledgeArticles } from '../data/mock'
 import { downloadText } from '../utils/download'
@@ -290,6 +290,7 @@ function describeMessageMode(message: Pick<AgentMessage, 'generation' | 'generat
 
 export function useLegalAgent() {
   const route = useRoute()
+  const router = useRouter()
   const inputText = ref(typeof route.query.q === 'string' ? route.query.q : '')
   const chatRef = ref<HTMLElement | null>(null)
   const isThinking = ref(false)
@@ -306,6 +307,7 @@ export function useLegalAgent() {
   const lastRetrievalMs = ref<number | null>(null)
   const lastGenerationMs = ref<number | null>(null)
   const generationMode = ref('unknown')
+  const restoredRecordId = ref('')
   const apiHealth = ref<ApiHealthState>({
     reachable: false,
     configured: false,
@@ -828,6 +830,7 @@ export function useLegalAgent() {
     lastGenerationMs.value = null
     generationMode.value = 'unknown'
     sourceVisible.value = false
+    restoredRecordId.value = ''
     ElMessage.success('已创建新的咨询会话')
   }
 
@@ -851,7 +854,104 @@ export function useLegalAgent() {
     ElMessage.success('咨询结论已导出')
   }
 
-  onMounted(refreshApiHealth)
+  function displayTimeOf(value: string): string {
+    const match = value.match(/(\d{1,2}:\d{2})(?::\d{2})?$/)
+    return match ? match[1] : value
+  }
+
+  // 从本机咨询记录载入一轮问答作为上下文；不修改原记录，追问产生的新问答会另存为一条记录。
+  function restoreConsultationRecord(recordId: string): boolean {
+    const record = consultationStore.get(recordId)
+    if (!record) {
+      ElMessage.warning('未找到对应的本机咨询记录（可能已删除或来自其他浏览器），已按新对话处理')
+      return false
+    }
+    if (!record.query || !record.answer) {
+      ElMessage.warning('该记录没有保存问答正文，无法载入继续追问')
+      return false
+    }
+    if (record.generationMode === 'safety-blocked' || record.generationMode === 'safety-output-filtered') {
+      ElMessage.warning('安全拦截类记录没有正式回答，不能载入继续追问')
+      return false
+    }
+    sessionToken += 1
+    requestController?.abort()
+    requestController = null
+    stopRequested = false
+    isThinking.value = false
+    const generation = isLlmMode(record.generationMode) ? 'llm' : 'local'
+    const time = displayTimeOf(record.time)
+    messages.value = [
+      {
+        id: 1,
+        role: 'assistant',
+        time: nowTime(),
+        content:
+          '你好，我是法小佑。已载入一条本机咨询记录作为上下文，你可以直接补充事实或继续追问；新问答会另存为新的咨询记录。',
+        generation: 'system'
+      },
+      { id: Date.now(), role: 'user', time, content: record.query },
+      {
+        id: Date.now() + 1,
+        role: 'assistant',
+        time,
+        content: record.answer,
+        citations: record.citations || [],
+        warning: record.warning || '',
+        generationMode: record.generationMode,
+        generation
+      }
+    ]
+    sessionRounds.value = 1
+    currentQuery.value = record.query
+    knowledgeSources.value = []
+    caseSources.value = []
+    statuteSources.value = []
+    evidenceLabel.value = ''
+    steps.value = [
+      {
+        title: '载入历史咨询',
+        detail: `${record.id} · ${record.modeLabel || record.generationMode} · 已恢复问答正文与引用`,
+        status: 'done'
+      }
+    ]
+    activeStep.value = 0
+    lastTotalMs.value = record.durationMs || null
+    lastRetrievalMs.value = record.retrievalMs || null
+    lastGenerationMs.value = record.generationMs || null
+    generationMode.value = record.generationMode
+    sourceVisible.value = false
+    restoredRecordId.value = record.id
+    scrollToBottom()
+    ElMessage.success('已载入历史问答，可继续追问')
+    return true
+  }
+
+  let handledRecordQuery = ''
+  async function applyRecordQuery() {
+    const raw = route.query.record
+    if (typeof raw !== 'string' || !raw || raw === handledRecordQuery) return
+    handledRecordQuery = raw
+    restoreConsultationRecord(raw)
+    const nextQuery = typeof route.query.q === 'string' && route.query.q ? { q: route.query.q } : {}
+    try {
+      await router.replace({ path: '/agent', query: nextQuery })
+    } catch {
+      // 路由替换失败不影响本机历史已载入
+    }
+  }
+
+  watch(
+    () => route.query.record,
+    () => {
+      applyRecordQuery().catch(() => {})
+    }
+  )
+
+  onMounted(() => {
+    refreshApiHealth()
+    applyRecordQuery().catch(() => {})
+  })
   onBeforeUnmount(() => requestController?.abort())
 
   return {
@@ -877,6 +977,7 @@ export function useLegalAgent() {
     lastRetrievalMs,
     lastGenerationMs,
     generationMode,
+    restoredRecordId,
     sourceVisible,
     selectedSource,
     sendMessage,

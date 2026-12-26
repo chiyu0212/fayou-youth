@@ -34,6 +34,7 @@ const {
   lastRetrievalMs,
   lastGenerationMs,
   generationMode,
+  restoredRecordId,
   sourceVisible,
   selectedSource,
   sendMessage,
@@ -137,6 +138,14 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
               {{ prompt }}
             </button>
           </div>
+        </div>
+
+        <div v-if="restoredRecordId" class="restore-notice" role="status">
+          <el-icon><InfoFilled /></el-icon>
+          <span
+            >已载入本机咨询记录 <b>{{ restoredRecordId }}</b> 的 1
+            轮问答作为上下文；继续提问会带入该上下文，原记录不会被修改，新问答另存为新记录。</span
+          >
         </div>
 
         <div ref="chatRef" class="chat-thread">
@@ -672,6 +681,30 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
   color: var(--primary);
   background: var(--primary-soft);
   border-color: #c5e9d7;
+}
+
+.restore-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 18px 0;
+  padding: 9px 12px;
+  color: #1c5c41;
+  font-size: var(--text-small);
+  line-height: 1.6;
+  background: var(--primary-soft);
+  border: 1px solid #cfe9da;
+  border-radius: 9px;
+}
+
+.restore-notice .el-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--primary);
+}
+
+.restore-notice b {
+  font-weight: 600;
 }
 
 .chat-thread {
