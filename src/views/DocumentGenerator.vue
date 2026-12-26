@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import { userProfile } from '../data/mock'
-import { downloadHtml } from '../utils/download'
+import { downloadDocx, downloadHtml } from '../utils/download'
 import { documentStore, nextDocumentVersion } from '../utils/documentStore'
 
 const templates = [
@@ -190,6 +190,11 @@ function exportDocument(title: string, content: string) {
   ElMessage.success('已导出可打印的 HTML 文件')
 }
 
+function exportWord(title: string, content: string) {
+  downloadDocx(title, content, title)
+  ElMessage.success('已导出 Word（.docx）文件')
+}
+
 function saveToRecords() {
   if (!documentText.value.trim()) {
     ElMessage.warning('请先生成或编辑文书内容')
@@ -312,7 +317,7 @@ async function deleteRecord(record: DocumentRecord) {
         <div>
           <strong>{{ history.filter((item) => item.content).length }}</strong><span>含正文</span>
         </div>
-        <i>可导出</i>
+        <i>HTML / Word</i>
       </div>
       <div class="document-stat">
         <span class="document-stat__icon orange"
@@ -460,6 +465,9 @@ async function deleteRecord(record: DocumentRecord) {
             <button type="button" @click="exportDocument(documentTitle, documentText)">
               <el-icon><Download /></el-icon> 导出 HTML
             </button>
+            <button type="button" @click="exportWord(documentTitle, documentText)">
+              <el-icon><Document /></el-icon> 导出 Word
+            </button>
             <button type="button" class="primary" @click="saveToRecords">
               <el-icon><FolderAdd /></el-icon> {{ editingId ? '更新保存' : '保存' }}
             </button>
@@ -578,6 +586,9 @@ async function deleteRecord(record: DocumentRecord) {
       </div>
       <template #footer>
         <el-button size="small" @click="previewVisible = false">关闭</el-button>
+        <el-button size="small" @click="exportWord(previewTitle, previewContent)"
+          ><el-icon><Document /></el-icon> 导出 Word</el-button
+        >
         <el-button size="small" type="primary" @click="exportDocument(previewTitle, previewContent)"
           ><el-icon><Download /></el-icon> 导出 HTML</el-button
         >
@@ -856,6 +867,8 @@ async function deleteRecord(record: DocumentRecord) {
 
 .preview-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 5px;
 }
 

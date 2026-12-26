@@ -1,3 +1,5 @@
+import { DOCX_MIME, buildDocx } from './docx'
+
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -11,6 +13,12 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export function downloadText(content: string, filename: string): void {
   downloadBlob(new Blob([content], { type: 'text/plain;charset=utf-8' }), filename)
+}
+
+export function downloadDocx(title: string, content: string, filename: string): void {
+  const bytes = buildDocx(title, content)
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  downloadBlob(new Blob([buffer], { type: DOCX_MIME }), filename.endsWith('.docx') ? filename : `${filename}.docx`)
 }
 
 export function downloadHtml(content: string, filename: string, title = '法佑青年导出文件'): void {

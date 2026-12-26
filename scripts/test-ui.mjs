@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { chromium } from './browser.mjs'
 
 const baseUrl = process.argv[2] || 'http://127.0.0.1:5174'
@@ -232,6 +233,26 @@ try {
     '拖拽上传应把文件正文填入合同文本并自动审查'
   )
   results.contractDrop = true
+
+  await page.goto(`${baseUrl}/#/contract`, { waitUntil: 'networkidle' })
+  await page.waitForTimeout(300)
+  await page.getByRole('button', { name: /上传合同文件/ }).click()
+  await page.locator('.upload-dropzone input[type="file"]').setInputFiles({
+    name: '房屋租赁合同-示例.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: readFileSync(new URL('./fixtures/contract-sample.docx', import.meta.url))
+  })
+  await page.waitForFunction(
+    () => document.querySelector('.upload-dropzone strong')?.textContent?.includes('示例.docx'),
+    undefined,
+    { timeout: 5000 }
+  )
+  await page.waitForFunction(() => document.querySelectorAll('.risk-item').length > 0, undefined, { timeout: 5000 })
+  await page.getByRole('button', { name: /粘贴合同文本/ }).click()
+  await page.waitForTimeout(200)
+  const docxText = await page.locator('.contract-textarea').inputValue()
+  assert.ok(docxText.includes('房屋租赁合同') && docxText.includes('押金概不退还'), 'Word 上传应提取正文并触发自动审查')
+  results.contractDocx = true
 
   await page.goto(`${baseUrl}/#/calendar`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(300)

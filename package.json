@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "start": "vite",
-    "test": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs",
+    "test": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs scripts/docx.test.mjs",
     "build": "vite build",
     "build:offline": "vite build --config vite.config.offline.js && node scripts/copy-offline.mjs",
     "serve:offline": "node scripts/serve-offline.mjs",
@@ -27,7 +27,7 @@
     "typecheck": "vue-tsc --noEmit",
     "eval:rag:hard": "node --experimental-strip-types scripts/rag-eval-hard.mjs",
     "perf:report": "node scripts/perf-report.mjs",
-    "test:coverage": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-include=\"scripts/legal-api.mjs\" --test-coverage-include=\"scripts/agent-tools.mjs\" --test-coverage-exclude=\"**/*.test.mjs\" --test-coverage-lines=95 --test-coverage-branches=70 --test-coverage-functions=85 scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs",
+    "test:coverage": "node --experimental-strip-types scripts/check-casebook.mjs && node --experimental-strip-types scripts/check-statutes.mjs && node --experimental-strip-types --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-include=\"scripts/legal-api.mjs\" --test-coverage-include=\"scripts/agent-tools.mjs\" --test-coverage-exclude=\"**/*.test.mjs\" --test-coverage-lines=95 --test-coverage-branches=70 --test-coverage-functions=85 scripts/legal-api.test.mjs scripts/rag-retrieval.test.mjs scripts/safety.test.mjs scripts/element-icons.test.mjs scripts/document-store.test.mjs scripts/contract-store.test.mjs scripts/consultation-store.test.mjs scripts/local-stores.test.mjs scripts/contract-rules.test.mjs scripts/docx.test.mjs",
     "browser:install:ci": "playwright-core install --with-deps chromium",
     "eval:safety": "node --experimental-strip-types scripts/safety-eval.mjs"
   },
@@ -36,6 +36,7 @@
     "dompurify": "^3.5.1",
     "echarts": "^5.6.0",
     "element-plus": "^2.9.3",
+    "fflate": "^0.8.4",
     "markdown-it": "^15.1.1",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",

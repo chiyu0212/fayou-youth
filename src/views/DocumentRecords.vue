@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import { documentHistory as seedRecords } from '../data/mock'
-import { downloadHtml, downloadText } from '../utils/download'
+import { downloadDocx, downloadHtml, downloadText } from '../utils/download'
 import { documentStore } from '../utils/documentStore'
 
 interface DocumentRecord {
@@ -102,7 +102,7 @@ function openPreview(record: DocumentRecord) {
   previewVisible.value = true
 }
 
-function downloadRecord(record: DocumentRecord) {
+function exportRecord(record: DocumentRecord, format: 'html' | 'docx') {
   if (record.demo) {
     ElMessage.warning('示例记录未保存正文，不能导出')
     return
@@ -111,13 +111,25 @@ function downloadRecord(record: DocumentRecord) {
     ElMessage.warning('该记录没有保存正文，不能导出')
     return
   }
-  downloadHtml(record.content, `${record.name}-${record.id}.html`, record.name)
+  if (format === 'docx') {
+    downloadDocx(record.name, record.content, `${record.name}-${record.id}.docx`)
+  } else {
+    downloadHtml(record.content, `${record.name}-${record.id}.html`, record.name)
+  }
   const result = documentStore.markStatus(record.id, '已下载')
   userRecords.value = result.records
   storagePersistent.value = result.persisted
   if (selectedRecord.value?.id === record.id)
     selectedRecord.value = userRecords.value.find((item) => item.id === record.id) || record
-  ElMessage.success('已导出可打印的 HTML 文件')
+  ElMessage.success(format === 'docx' ? '已导出 Word（.docx）文件' : '已导出可打印的 HTML 文件')
+}
+
+function downloadRecord(record: DocumentRecord) {
+  exportRecord(record, 'html')
+}
+
+function downloadRecordWord(record: DocumentRecord) {
+  exportRecord(record, 'docx')
 }
 
 function editRecord(record: DocumentRecord) {
@@ -208,7 +220,7 @@ function exportList() {
           ></i>
         </div>
         <strong>{{ stats.downloaded }}</strong>
-        <div class="stat-foot"><span>导出为可打印 HTML</span><em>本机</em></div>
+        <div class="stat-foot"><span>HTML / Word 均可导出</span><em>本机</em></div>
       </div>
       <div class="doc-record-stat">
         <div class="stat-top">
@@ -292,14 +304,15 @@ function exportList() {
             ><span class="dot-tag" :class="statusTone[row.status] || row.statusTone">{{ row.status }}</span></template
           >
         </el-table-column>
-        <el-table-column label="文件格式" width="90">
-          <template #default><span class="file-format">TXT</span></template>
+        <el-table-column label="文件格式" width="100">
+          <template #default><span class="file-format">HTML / Word</span></template>
         </el-table-column>
-        <el-table-column label="操作" width="148" align="right" fixed="right">
+        <el-table-column label="操作" width="186" align="right" fixed="right">
           <template #default="{ row }">
             <div class="row-actions">
               <button type="button" class="text-action" @click="openPreview(row)">查看</button>
-              <button type="button" class="text-action" @click="downloadRecord(row)">下载</button>
+              <button type="button" class="text-action" @click="downloadRecord(row)">HTML</button>
+              <button type="button" class="text-action" @click="downloadRecordWord(row)">Word</button>
               <button type="button" class="text-action danger" @click="deleteRecord(row)">删除</button>
             </div>
           </template>
@@ -386,7 +399,10 @@ function exportList() {
         <el-button size="small" @click="previewVisible = false">关闭</el-button>
         <template v-if="selectedRecord && !selectedRecord.demo">
           <el-button size="small" @click="downloadRecord(selectedRecord)"
-            ><el-icon><Download /></el-icon> 下载文书</el-button
+            ><el-icon><Download /></el-icon> 下载 HTML</el-button
+          >
+          <el-button size="small" @click="downloadRecordWord(selectedRecord)"
+            ><el-icon><Document /></el-icon> 下载 Word</el-button
           >
           <el-button size="small" type="primary" @click="editRecord(selectedRecord)">继续编辑</el-button>
         </template>

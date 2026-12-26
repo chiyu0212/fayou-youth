@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import { contractHistory as initialHistory, sampleContract } from '../data/mock'
 import { downloadHtml, escapeHtml } from '../utils/download'
+import { extractDocxText } from '../utils/docx'
 import { contractStore, formatContractReport } from '../utils/contractStore'
 import { CONTRACT_RULE_VERSION, calculateContractRisk, contractRules, scanContract } from '../utils/contractRules'
 
@@ -206,14 +207,15 @@ async function readContractFile(file: File) {
     ElMessage.warning('文件不能超过 20MB')
     return
   }
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  if (!['txt', 'md', 'csv'].includes(extension || '')) {
-    ElMessage.warning('当前本地版仅直接解析 TXT / MD 文本；Word、PDF 请复制正文后粘贴审查')
+  const extension = file.name.split('.').pop()?.toLowerCase() || ''
+  if (!['txt', 'md', 'csv', 'docx'].includes(extension)) {
+    ElMessage.warning('当前本地版支持 TXT / MD / CSV / DOCX；旧版 .doc、PDF 请复制正文后粘贴审查')
     return
   }
   try {
+    const text = extension === 'docx' ? extractDocxText(await file.arrayBuffer()) : await file.text()
     fileName.value = file.name
-    contractText.value = await file.text()
+    contractText.value = text
     if (!contractText.value.trim()) {
       ElMessage.warning('文件正文为空')
       return
@@ -221,7 +223,16 @@ async function readContractFile(file: File) {
     contractChanged()
     await nextTick()
     startReview()
-  } catch {
+  } catch (error) {
+    const code = error instanceof Error ? error.message : ''
+    if (code === 'DOCX_INVALID') {
+      ElMessage.warning('Word 文件无法解析，请确认是有效的 .docx 文档，或复制正文后粘贴')
+      return
+    }
+    if (code === 'DOCX_TOO_LARGE') {
+      ElMessage.warning('Word 文档正文过大，请精简后重试或复制正文后粘贴')
+      return
+    }
     ElMessage.error('文件读取失败，请改试粘贴合同正文')
   }
 }
@@ -460,7 +471,7 @@ onMounted(refreshApiInfo)
         <span
           ><el-icon><Check /></el-icon
         ></span>
-        <div><strong>输入合同</strong><small>粘贴正文或读取 TXT / MD</small></div>
+        <div><strong>输入合同</strong><small>粘贴正文或读取 TXT / MD / DOCX</small></div>
       </div>
       <i class="step-line"></i>
       <div class="review-step done">
@@ -543,12 +554,12 @@ onMounted(refreshApiInfo)
               @dragleave.prevent="isDragging = false"
               @drop.prevent="handleContractDrop"
             >
-              <input type="file" accept=".txt,.md,.csv" @change="handleFileChange" />
+              <input type="file" accept=".txt,.md,.csv,.docx" @change="handleFileChange" />
               <div class="upload-icon">
                 <el-icon><UploadFilled /></el-icon>
               </div>
               <strong>{{ fileName || '拖拽合同文件到此处，或点击上传' }}</strong>
-              <p>当前直接读取 TXT / MD；Word、PDF 请复制正文后粘贴</p>
+              <p>当前直接读取 TXT / MD / DOCX；PDF 与旧版 .doc 请复制正文后粘贴</p>
               <span class="upload-btn">选择合同文件</span>
             </label>
             <div class="upload-tip">
@@ -795,7 +806,7 @@ onMounted(refreshApiInfo)
             <el-icon><DocumentChecked /></el-icon>
           </div>
           <strong>等待执行规则审查</strong>
-          <p>粘贴合同正文或读取 TXT 文件后，点击“开始规则审查”。</p>
+          <p>粘贴合同正文或读取 TXT / MD / CSV / DOCX 文件后，点击“开始规则审查”。</p>
         </div>
       </section>
     </div>
