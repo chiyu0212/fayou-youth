@@ -1,6 +1,6 @@
 # 法佑青年 · 大学生普法 Agent｜开发进度与交接
 
-**更新日期：2026-12-21（上海时间）** · [开发规则](AGENTS.md) · [项目运行说明](README.md)
+**更新日期：2026-12-26（上海时间）** · [开发规则](AGENTS.md) · [项目运行说明](README.md)
 
 ## 接手先做什么
 
@@ -966,6 +966,32 @@
 **真实提交编号：** `bb196c5`（`style: 优化页面容器宽度、间距层级与响应式留白`）；GitHub Actions run `50837769085` 两个任务均 **success**：`quality`（44s：lint / format:check / typecheck / test:coverage / eval:safety / build / build:offline）与 `browser`（1m17s：离线单文件冒烟、`test:documents`、`test:ui` 16 项）。
 
 **剩余问题 / 下一步：** 等待并记录 CI；公网演示尚未同步；技术文档 PDF 与演示视频暂缓。
+
+### 2026-12-26｜按 taste-skill 收敛视觉语言与信息层级
+**阶段：** 用户要求“使用 taste-skill 直接优化界面，重点提升视觉一致性、信息层级、排版细节与交互体验，保持已有功能不受影响”。skill 已安装到 `D://Codex//taste-skill//skills//taste-skill` 并建立项目级 Junction `D://大学生普法Agent//.workbuddy//skills//taste-skill`，但本会话启动时 skill 目录未刷新，`Skill("taste-skill")` 返回找不到；按 `SKILL.md`、`references/craft.md`、`references/interactions.md` 与 `craft-checklist.json` 的规范直接执行，`gate.mjs` 钩子未运行。
+
+**改动文件与实际行为：**
+- `src/components/PageHeader.vue`、`src/styles/main.css`：移除每页重复的“法佑青年 · 智慧普法平台”眉标与 `pulse-dot` 动画样式；`.page-heading p` 最大宽度 880→760px；`.page-heading__actions` 主按钮悬停/按压由蓝色改为 `--primary-deep (#0f8153)` / `#0c6e46`；`.refresh-button` 与 `.stat-card--*` 统一品牌绿；`.content-card:active` 增加按压反馈；`.stat-card__description` 增加 `text-wrap: pretty`。
+- `src/views/Dashboard.vue`：移除 `YOUTH LEGAL GUARD` 大写眉标及其 CSS，标题上边距归零；5 个统计卡图标统一为品牌绿（`.stat-card--*` 映射）。
+- `src/views/Knowledge.vue`：移除“法律知识中心”徽章与 `.hero-badge`、文章卡片 `01/02/03` 装饰序号与 `.article-index`、卡片顶部分类色条与 `.article-card__topline`、分类卡箭头与 `.category-tile__arrow`（含媒体查询引用）；卡片标题解除 84% 宽度限制；`v-for` 移除不再使用的 `index`。
+- `src/views/CaseLibrary.vue`：移除“以案释法”徽章与 `.case-hero__tag`、卡片 `CASE 001` 编号与 `.case-card__number`、“查看处理结果”箭头；`.case-card__banner.blue/purple/orange/red` 四种渐变统一为品牌深绿渐变，分类徽标对比度提高；`.case-card:active` 按压反馈。
+- `src/views/DocumentGenerator.vue`：移除 `STEP 01` 徽章与 `.step-badge`；表单小节 `01/02` 方块序号改为 `.form-section-title::before` 品牌色竖条；统计卡图标与模板图标色统一品牌绿。
+- `src/views/Agent.vue`：副标题压缩为“基于 18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文检索，可配置大模型支持流式问答与工具调用；回答按实际生成方式标注（LLM RAG、LLM + 工具调用、LLM 直答、离线检索、本地规则提示、安全拦截或输出过滤），并保存在本机咨询记录”；`.header-export-btn` 改品牌绿；4 个指标图标统一品牌绿。
+- `src/views/ConsultationRecords.vue` / `DocumentRecords.vue` / `ContractRecords.vue` / `ContractReview.vue` / `LegalCalendar.vue` / `RiskWarning.vue` / `Profile.vue`：`.new-consult-btn` / `.new-doc-btn` / `.new-review-btn` 改品牌绿；各页指标图标统一品牌绿，仅保留 `contract-stat__icon.red`（本次命中风险）、`stat-icon.red`（本机命中风险）、`risk-stat-card__head i.red` 与 `.spark.red`（高风险预警）语义红色。
+- `src/views/Classroom.vue`：`.lesson-card:active` 按压反馈。
+- `scripts/test-ui.mjs`：扩至 17 项检查，新增 `kpiAccent`。
+- 未改动接口、数据、路由、存储与业务逻辑；未新增依赖。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`（0 error / 0 warning）、`typecheck` 通过；`test` 72/72；`build` 通过；`build:offline` 3.48 MB；`test:offline` 通过（`errors: []`、`failedRequests: []`、离线首页 3 canvas）。
+- `run.cmd run test:ui`：17 项全部 true、`errors: []`（新增 `kpiAccent` 断言首页 5 个统计图标为 `rgb(22, 163, 106)`、刷新按钮背景为品牌绿）。
+- 全路由审计：14 条路由在 1440px / 390px 下页面无横向溢出、未解析 `<el-*>` 为 0、无控制台/页面错误；首页高度 1426→1372px、知识库 1822→1743px（装饰元素移除后内容更紧凑），390px 首页 2963→2909px、Agent 2416→2340px。
+- 浏览器实测：首页统计图标颜色均为 `rgb(22, 163, 106)`；刷新按钮 `rgb(22, 163, 106)`、悬停 `rgb(15, 129, 83)`；Agent 导出按钮 `rgb(22, 163, 106)`、悬停 `rgb(15, 129, 83)`；合同统计图标 green/blue/orange 均为 `rgb(22, 163, 106)`，red 保持 `rgb(239, 83, 80)`；案例横幅背景统一为 `linear-gradient(120deg, rgb(27, 107, 77), rgb(38, 157, 108))`。
+- 未测项/限制：未在 Firefox/Safari 或真实手机实测（仅 Chromium 1440/390）；`taste-skill` 的 `gate.mjs` 钩子未运行；未重跑真实模型 `eval:qa`（本轮未改提示词与问答逻辑）；`test:documents` 未在本机重跑（由 CI browser 任务覆盖）；公网演示尚未同步本轮视觉改动。
+
+**真实提交编号：** `1430c35`（`style: 按 taste-skill 收敛配色、层级与去装饰化`）；GitHub Actions run `51925037618` 两个任务均 **success**：`quality`（规范检查 / 类型检查 / 覆盖率 / 构建，57s）与 `browser`（离线单文件 / `test:documents` / `test:ui` 17 项，1m28s）。
+
+**剩余问题 / 下一步：** 新会话中确认 `taste-skill` 能否被 `Skill` 工具识别（如仍不能，检查 frontmatter `name: design-taste-frontend` 与目录名 `taste-skill` 的索引差异）；公网演示按需重新发布；技术文档 PDF 与演示视频暂缓。
 
 ### 后续更新格式
 

@@ -176,3 +176,12 @@
 - 颜色与可读性：表格表头文字由 `#7b8881` 改为 `var(--muted)`，字母间距 0.3→0.2px。
 - 响应式：≤980px 页面内边距统一 20px 18px 30px，面板头尾 18px，标题区下边距 18px；≤700px 页面内边距 18px 12px 28px，标题区下边距 16px，操作区取消 `margin-left:auto` 并与标题纵向排列；修复 `.page-heading__copy` 在纵向布局下的 flex 尺寸异常。
 - 仅修改 `src/styles/main.css`，未改任何 Vue 模板、脚本、接口或结构。
+
+## 2026-12-26｜按 taste-skill 收敛视觉语言与信息层级
+
+- 单一主色：顶部操作按钮（`.page-heading__actions .el-button--primary`、`.refresh-button`、`.header-export-btn`、`.new-consult-btn`、`.new-review-btn`、`.new-doc-btn`）由蓝色改为品牌绿，悬停 `#0f8153`、按压 `#0c6e46`，与 Element Plus 主题主色一致；首页、Agent、合同审查、文书生成、三类记录页、日历、风险预警、个人中心的统计/指标图标色统一为品牌绿（`rgb(22,163,106)`），仅保留“本次命中风险 / 高风险预警”等语义红色。
+- 去模板痕迹：移除 `PageHeader` 每页重复的“法佑青年 · 智慧普法平台”眉标（含 `pulse-dot` 动画）与首页 `YOUTH LEGAL GUARD` 大写眉标；移除知识库“法律知识中心”、案例库“以案释法”眉标徽章与文书页 `STEP 01`；知识卡片移除 `01/02/03` 大号装饰序号与顶部分类色条；案例卡片移除 `CASE 001` 编号；移除知识分类卡箭头与案例精选卡“查看处理结果”箭头；文书表单 `01/02` 小方块序号改为品牌色竖条 + 标题。
+- 案例库统一：`case-card__banner` 的蓝/紫/橙/红四种高饱和渐变全部统一为品牌深绿渐变（`#1b6b4d → #269d6c`），分类徽标提高文字对比度（白色 92% + 深色半透明底）。
+- 排版与交互：Agent 页副标题由一长段（移动端约 6 行）压缩为两句；`.page-heading p` 最大宽度 880→760px；`.stat-card__description` 启用 `text-wrap: pretty` 避免单字孤行；知识/案例/课堂卡片增加 `:active` 按压反馈（`translateY(-1px)`）。
+- 测试：`scripts/test-ui.mjs` 扩至 17 项，新增 `kpiAccent`（首页 5 个统计图标均为 `rgb(22,163,106)`、刷新按钮背景为品牌绿）。
+- 说明：`taste-skill` 已通过项目级 Junction（`.workbuddy/skills/taste-skill` → `D://Codex//taste-skill//skills//taste-skill`）接入，但本会话启动时 skill 目录未包含它，`Skill` 工具返回找不到；本次按直接读取 `SKILL.md` 与 `references/craft.md` / `interactions.md` 的规范执行，`gate.mjs` 钩子未运行。
