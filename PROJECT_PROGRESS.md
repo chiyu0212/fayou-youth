@@ -1051,6 +1051,28 @@
 
 **剩余问题 / 下一步：** 第 1 步剩余 PDF 抽取（待选型）暂缓；按清单继续第 2 步（从咨询记录重新载入会话继续追问）。
 
+### 2026-12-26｜功能补齐第 2 步：从咨询记录载入上下文继续追问
+**阶段：** 用户“下一步”；实现清单第 2 项。
+
+**改动文件与实际行为：**
+- `src/composables/useLegalAgent.ts`：新增 `restoredRecordId` 状态与 `restoreConsultationRecord(recordId)`：
+  - 从 `consultationStore.get(recordId)` 读取记录；找不到、缺少 `query`/`answer`、或 `generationMode` 为 `safety-blocked`/`safety-output-filtered` 时给出真实提示并保持当前会话不变。
+  - 命中时中止/丢弃正在进行的请求（递增 `sessionToken`、abort），用记录的问题、回答、引用（`citations`）、提示（`warning`）、模式、时间、耗时恢复为对话：欢迎语（更新为已载入提示）+ 用户问题 + 助手回答；`sessionRounds=1`、`generationMode`、右侧轨迹改为一条“载入历史咨询”完成步骤；不预填输入框。
+  - 新增 `applyRecordQuery()`：挂载与 `route.query.record` 变化时执行一次，载入后用 `router.replace` 清理一次性 `record` 参数（保留 `q`）；`startNewChat()` 清除 `restoredRecordId`。
+  - 后续 `sendMessage()` 复用既有历史过滤逻辑，载入的问答进入 `history` 发给接口（≤6 条）；新回答保存为新的咨询记录，不修改原记录。
+- `src/views/ConsultationRecords.vue`：表格新增“追问”行内操作（操作列 155→196px），详情底部“继续咨询”改为“载入继续追问”（示例记录显示“去 Agent 新提问”），详情弹窗 footer 增加“载入继续追问”；`resumeRecord()` 校验示例记录、缺失正文、安全拦截记录并在跳转 `/agent?record=编号` 前给出提示。
+- `src/views/Agent.vue`：顶部显示 `.restore-notice` 提示（记录编号、仅载入 1 轮问答作为上下文、原记录不会被修改、新问答另存为新记录）；随 `restoredRecordId` 显示/清除。
+- `scripts/test-ui.mjs`：扩至 19 项，新增 `resumeRecord`：向本机写入 1 条记录 → 记录页点“追问” → 断言 `/agent` 载入问题/回答、提示含记录编号、URL 清理 `record`、会话 1 轮 → 拦截 `/api/agent/stream` 发送追问 → 断言请求 `history` 同时含原问题与原回答、原记录正文不变、记录数 +1。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test` 78/78；`test:ui` 19 项全部 true、`errors: []`；`build` 通过；`build:offline` 3.50 MB（较 3.49 MB +0.01 MB）；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- 浏览器实测 1440px / 390px：记录页点“追问”后 Agent 显示载入提示与 3 条消息（欢迎 + 原问 + 原答）、会话 1 轮、页面横向溢出 0、无控制台错误；截图见 `.runtime/tmp/shots/agent-resume-*.png` / `records-resume-*.png`。
+- 未测项/限制：只载入单条记录（1 轮问答）；多条历史无法合并为同一会话（记录没有会话分组字段）；未接入真实模型在线验证载入后的上下文理解效果（本机测试用拦截请求断言 `history`，不消耗模型额度）；载入后刷新页面不会恢复该上下文（一次性路由参数已被清理，会话本身不持久化）；公网演示未同步本步改动。
+
+**真实提交编号：** `65a2b7b`（`feat: 咨询记录支持载入 Agent 上下文继续追问`）；GitHub Actions run `51951176841` 两个任务均 **success**：`quality`（54s：lint / format:check / typecheck / test:coverage 78 项 / eval:safety 61 例 / build / build:offline）与 `browser`（1m38s：离线单文件冒烟、`test:documents`、`test:ui` 19 项）。
+
+**剩余问题 / 下一步：** 清单第 3 项（本机数据导出/导入备份）、第 4 项（日历提醒 / ICS）；第 1 项遗留 PDF 解析暂缓；技术文档 PDF 与演示视频仍待做。
+
 ### 后续更新格式
 
 每次只记录实际发生的变化，更新上方对应状态，并在本节追加：

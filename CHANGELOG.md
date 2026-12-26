@@ -206,3 +206,9 @@
 ## 2026-12-26｜预构建 fflate，修复首次进入文书页触发整页刷新
 
 - `vite.config.js` 增加 `optimizeDeps.include: ['fflate']`：新依赖只在文书路由动态加载时被发现，Vite 会临时重优化并整页刷新，导致 `d5214c7` 的 CI `browser` 第 8 步失败；预构建后本地冷启动 `test:documents`、`test:ui` 均通过。
+
+## 2026-12-26｜咨询记录载入 Agent 上下文继续追问
+
+- `useLegalAgent.ts`：`/agent?record=<id>` 从 `fayou.consultations.v1` 读取本机记录，恢复问题、回答、引用、提示、模式与耗时作为当前会话前 1 轮；找不到/缺正文/安全拦截记录提示且不改会话；载入后清理一次性参数；`startNewChat` 清空载入状态。
+- `ConsultationRecords.vue`：记录行新增“追问”，详情底部/弹窗 footer 增加“载入继续追问”，示例记录改为“去 Agent 新提问”；校验示例/缺正文/安全拦截记录。`Agent.vue` 增加“已载入本机咨询记录 … 原记录不会被修改，新问答另存为新记录”提示。
+- `test:ui` 扩至 19 项（新增 `resumeRecord`）。验证：lint/typecheck/format、test 78/78、test:ui 19 项、build、build:offline 3.50 MB、test:offline 通过；1440/390px 无横向溢出无报错。
