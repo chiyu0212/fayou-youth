@@ -36,6 +36,10 @@ export default defineConfig({
     // 云托管沙箱可能保留旧版 .js 文件；优先解析 .ts，避免无扩展名导入命中旧 .js 而绕过当前 TypeScript 源码。
     extensions: ['.mjs', '.ts', '.mts', '.vue', '.js', '.jsx', '.tsx', '.json']
   },
+  optimizeDeps: {
+    // 只有文书路由用到 fflate；预构建避免首次进入文书页时触发依赖重优化与整页刷新（会影响浏览器测试与首屏体验）。
+    include: ['fflate']
+  },
   server: {
     host: deployPort ? '0.0.0.0' : '127.0.0.1',
     ...(deployPort ? { allowedHosts: true } : {}),
