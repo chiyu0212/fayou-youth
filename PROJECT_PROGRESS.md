@@ -22,11 +22,11 @@
 | 证据提示与回退 | 本地规则区分 `supported` / `needs-followup` / `insufficient`；后两种不调用模型，返回 `local-guidance` 并列出需补充事实；LLM 未配置或故障时回退本地摘录 | 规则仅按“是否检索到来源、问题是否过短缺少事实”判断，不是法律结论正确性判断；本地摘录不是生成式回答 |
 | 输入/输出安全与限流 | `src/utils/safety.ts` 输入侧规则拦截提示词注入、违法操作协助与自伤风险（`safety-blocked`，不调用模型、不检索，离线前端同样生效），并用紧凑文本匹配识别插空格绕过；**P0 输出侧** `assessOutputSafety()` 在模型生成后拦截系统提示词泄露、自伤方法、毒品/爆炸物步骤、诈骗话术、绕过验证与开盒操作，命中返回 `safety-output-filtered` / `safety.stage=output`，替换为安全提示并清空引用来源；限流计数持久化到 `.runtime/state/rate-limit.json`（截断 SHA-256 代替明文 IP，可选关闭） | 词面规则非语义审核，改写/暗语/编码可能绕过；流式增量在最终 `done` 替换前可能短暂可见；自建 61 例确定性安全评测 61/61（非独立盲测）；状态文件仅当前实例运行目录有效，重发布/沙箱重建会清空；被拦截请求不调用模型但仍计入请求限流次数；`eval:qa` 未重测安全拦截 |
 | 在线模型 | 本机 `.env.local` 已配置 DeepSeek `deepseek-chat`；实测 3 次：脱敏租房押金问题返回 `llm-rag`（有来源与引用，约 3.9 秒）；无本地来源的“民法典第20条是什么”返回 `llm-direct`（约 1.7 秒）；加入法条库后同一问题返回 `llm-rag`（命中第二十条官方原文、1 条法条引用，约 2.3 秒）；`/api/health` 当前 `configured: true`、`statuteCount: 1260` | 仅验证 3 条脱敏样例成功链路；模型回答质量、跨法律条文准确性、引用支持度、多轮稳定性尚未系统评估；`.env.local` 不入库，换机需重新配置；外部调用可能产生费用 |
-| 合同 | `scanContract()` 本地规则匹配、原文高亮定位与建议；HTML 报告导出已做转义 | 非大模型审查，不支持直接解析 Word / PDF，正式 PDF 审查报告未实现 |
-| 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、HTML 导出转义；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；仅 HTML 导出，无 Word / PDF |
+| 合同 | `scanContract()` 本地规则匹配、原文高亮定位与建议；支持 TXT / MD / CSV / DOCX 上传（DOCX 用 `fflate` 本地解包提取 `word/document.xml` 文本，保留段落/换行/制表符/表格单元格）；HTML 报告导出已做转义 | 非大模型审查；PDF 与旧版 `.doc` 不直接解析；DOCX 不读取页眉页脚、批注、图片与修订删除文本；正式 PDF 审查报告未实现 |
+| 文书 | 5 类模板、正文编辑对话框、保存 / 更新到 `localStorage`（键 `fayou.documents.v1`）、版本递增、刷新保留、记录页查看 / 编辑 / 下载 / 删除、可打印 HTML 导出转义、Word（`.docx`）导出（A4、标题黑体、正文宋体小四、1.5 倍行距、首行缩进 2 字符、页脚免责声明）；生成页预览、预览弹窗与文书记录页均可导出 Word；生成页与记录页通过 `?record=编号` 继续编辑；示例记录明确标注且不可编辑下载 | 仅同一浏览器同一配置可见，清浏览器数据会丢失；无服务端同步、多设备同步或账号级隔离；存储不可用时仅在当前页面会话保留；无 PDF 导出 |
 | 问答前端 | 展示知识来源卡片与“关联公开案例摘要”卡片，可跳转案例库定位案件；明确显示生成模式与依据提示 | 案例卡片仅展示摘要与来源字段，详细内容跳转案例库核对 |
 | 合同记录页 | 统计与风险分布改为按示例数据计算，并明确标注“演示数据 / 示例记录” | 仍是独立演示页，未接入本机真实审查记录持久化 |
-| 评测 | `run.cmd test` 72 项（问答接口 30 + 本地检索 7 + 安全过滤 12 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2）并校验案例与民法典数据；`test:coverage` 阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-21 实测 99.07 / 78.04 / 91.47）；`eval:safety`（61 例：输入 36、输出 25，确定性本地规则，结果 `docs/eval/safety-eval-result.json`）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24、检索/案例/引用/拒答 100%、Token 87,725）；`perf:report`（P1 前后对比见 `docs/eval/perf-p1-2026-12-20.md`）；`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀误判（去前缀 3/3，已修）；覆盖率仅 Node 测试范围；安全评测为本项目确定性开发集，覆盖已知规则而非语义安全 |
+| 评测 | `run.cmd test` 78 项（问答接口 30 + 本地检索 7 + 安全过滤 12 + 图标按需注册 1 + 文书/合同/咨询/其余本机存储 20 + 合同规则引擎 2 + DOCX 读写 6）并校验案例与民法典数据；`test:coverage` 阈值 line ≥95 / branch ≥70 / functions ≥85（2026-12-26 实测 99.08 / 78.86 / 91.78）；`eval:safety`（61 例：输入 36、输出 25，确定性本地规则，结果 `docs/eval/safety-eval-result.json`）；`eval:rag`（18 题原回归集）、`eval:rag:hard`（难题开发集 47 题 + 留出集 33 题）、`eval:qa`（24 题 × 3 方法真实模型对比，2026-12-20 重跑：24/24、检索/案例/引用/拒答 100%、Token 87,725）；`perf:report`（P1 前后对比见 `docs/eval/perf-p1-2026-12-20.md`）；`test:offline`、`test:documents` 浏览器流程 | 检索评测为新旧方案消融与自建开发/留出集，非独立盲测，不代表生成答案法律正确率；Function Calling 使 7 题进入工具轮次、Token 较旧评测 +192%；法条逐字原始比对 1/3 为 Markdown 引用前缀误判（去前缀 3/3，已修）；覆盖率仅 Node 测试范围；安全评测为本项目确定性开发集，覆盖已知规则而非语义安全 |
 | 发布 | 可开发运行、前端构建、离线 HTML、PWA，已有局域网及临时分享脚本 | 仅部署静态前端不包含 Node API；临时隧道不是固定公网服务，未确认正式评审地址 |
 
 **服务定位：** 本地开发可用 `.\run.cmd run dev -- --host 127.0.0.1 --port 5174 --strictPort`，再访问 `http://127.0.0.1:5174/api/health` 与 `http://127.0.0.1:5174/#/agent`。地址仅为本机快照，新会话需复查。`run.cmd` 无参数默认从 5173 启动。
@@ -1026,6 +1026,30 @@
 **真实提交编号：** `fbe33cb`（`fix: Vite 优先解析 .ts，避免沙箱旧 .js 覆盖当前源码`）；GitHub Actions run `51930659989` 两个任务均 **success**：`quality`（54s）与 `browser`（1m15s，含离线单文件、`test:documents`、`test:ui` 17 项）。
 
 **剩余问题 / 下一步：** 技术文档 PDF 与演示视频暂缓；线上模型额度如需调整须用户授权后修改 `.env.local` 并重新发布。
+
+### 2026-12-26｜功能补齐第 1 步：合同读取 DOCX + 文书导出 Word
+**阶段：** 用户要求按清单“完善各项功能，分步来”；本步实现第 1 项中的 Word 部分（DOCX 读取与 DOCX 导出），PDF 解析/导出暂缓（需先选型）。
+
+**改动文件与实际行为：**
+- 新增 `src/utils/docx.ts`（基于 `fflate` 0.8.4）：`extractDocxText()` 仅解压 `word/document.xml`（8MB 正文上限，非有效 DOCX 抛 `DOCX_INVALID`），保留段落换行、`<w:tab/>`、`<w:br/>`、表格单元格制表分隔与 XML 实体；`buildDocx()` 生成最小合规 DOCX（`[Content_Types].xml`、`_rels/.rels`、`word/document.xml`、`word/styles.xml`、`word/_rels/document.xml.rels`），A4 页面、标题黑体居中、正文宋体小四、1.5 倍行距、首行缩进 2 字符、免责声明；剔除非法控制字符并转义 XML。
+- `src/utils/download.ts`：新增 `downloadDocx(title, content, filename)`，Blob MIME 为 Word 文档并补齐 `.docx` 后缀。
+- `src/views/ContractReview.vue`：上传与拖拽接受 `.docx`；`.docx` 走 `arrayBuffer()` + `extractDocxText()`，TXT/MD/CSV 维持 `file.text()`；无效/超大 DOCX 分别提示，PDF 与旧版 `.doc` 明确提示复制正文；上传区、步骤说明与占位文案同步。
+- `src/views/DocumentGenerator.vue`：预览操作区与预览弹窗增加“导出 Word”，`exportWord()` 调用 `downloadDocx`；`.preview-actions` 允许换行；统计提示改为 HTML / Word。
+- `src/views/DocumentRecords.vue`：`downloadRecord` 重构为 `exportRecord(record, 'html' | 'docx')`；表格行增加 HTML / Word 两个下载动作（操作列 148→186px、文件格式列显示 HTML / Word），预览弹窗增加“下载 Word”；导出成功提示区分格式。
+- `package.json` / `package-lock.json`：新增运行时依赖 `fflate@^0.8.4`（零依赖 zip，离线可用）；`test` 与 `test:coverage` 加入 `scripts/docx.test.mjs`。
+- 新增 `scripts/docx.test.mjs`（6 项）与测试夹具 `scripts/fixtures/contract-sample.docx`（由 `buildDocx` 生成）；`scripts/test-ui.mjs` 扩至 18 项，新增 `contractDocx`（上传 `.docx` 后提取正文并自动审查）。
+- `vite.config.js`：`optimizeDeps.include: ['fflate']`。此前首次进入 `/document` 才加载 `fflate`，Vite 会临时重优化并整页刷新，导致 `d5214c7` 的 CI `browser` 任务在第 8 步（开发服务启动后的浏览器冒烟）失败；预构建后冷启动直接运行 `test:documents` 与 `test:ui` 均通过。
+- 未修改数据、路由、问答、存储结构；PDF 上传仍不支持，Word 仅 `.docx`。
+
+**验证命令、结果和未测项：**
+- `format:check`、`lint`、`typecheck` 通过；`test` 78/78；`test:coverage` 78/78，line 99.08% / branch 78.86% / functions 91.78%。
+- `test:ui` 18 项全部 true、`errors: []`（含 `contractDocx`）；`test:documents` 通过；`build` 通过；`build:offline` 3.49 MB（较 3.48 MB +0.01 MB）；`test:offline` 通过（`errors: []`、`failedRequests: []`）。
+- 浏览器实测 `/document` 导出 Word：下载文件名 `兼职劳务维权申请书.docx`、3182 bytes，解压含 `word/document.xml` 且包含标题；页面无报错。
+- 未测项/限制：未用 Microsoft Word / WPS 实际打开生成的 DOCX（仅验证 ZIP 结构与 XML 内容；需人工在 Word/WPS 复核排版）；DOCX 提取不读页眉页脚、文本框外的图形对象、批注、修订删除文本；不支持旧版 `.doc` 与 PDF；未处理加密/受保护文档（会按无效或空正文提示）；公网演示未同步本步改动（需用户另行确认发布）。
+
+**真实提交编号：** `d5214c7`（`feat: 合同支持读取 DOCX，文书与记录支持导出 Word`）与 `36961c0`（`fix: 预构建 fflate，避免首次进入文书页触发依赖重优化与整页刷新`）；`d5214c7` 的 CI run `51933530379` `quality` 成功、`browser` 第 8 步因 Vite 动态依赖重优化整页刷新失败；修复后 run `51934363153` 两个任务均 **success**：`quality`（42s）与 `browser`（1m32s，含离线单文件、`test:documents`、`test:ui` 18 项）。
+
+**剩余问题 / 下一步：** 第 1 步剩余 PDF 抽取（待选型）暂缓；按清单继续第 2 步（从咨询记录重新载入会话继续追问）。
 
 ### 后续更新格式
 

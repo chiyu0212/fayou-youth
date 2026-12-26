@@ -196,3 +196,13 @@
 - 发布：将当前源码（P0 输出过滤、P1 自然拆包、多轮界面与交互打磨、Element Plus 中文与品牌主题、检索缓存与健壮性修复、CSS 布局、taste-skill 视觉收敛、案例分类色横幅）同步到 `.runtime/deploy/fayou-online-demo/` 并覆盖发布同一分享链接；服务端 `.env.local` 保留未动、未入库。线上 `/api/health` 返回 `outputSafetyFilter: "rule-based-output-filter"`，`/.env.local` 仍为 403。
 - 问题：云沙箱残留上一版本的 29 个 `src/**/*.js`，Vite 默认 `.js` 优先于 `.ts`，导致无扩展名导入命中旧代码，线上 Agent 报缺少 `messageModeBadge` 导出。
 - 修复：`vite.config.js` 设置 `resolve.extensions` 为 `['.mjs', '.ts', '.mts', '.vue', '.js', '.jsx', '.tsx', '.json']`，`.ts` 优先于 `.js`。线上实测 Agent 页面加载 19 个 `.ts` 模块、`/src/` 下 0 个 `.js` 请求，页面无控制台错误；本地 lint/typecheck、test 72/72、test:ui 17 项、build、build:offline、test:offline 均通过。
+
+## 2026-12-26｜功能补齐第 1 步：合同读取 DOCX + 文书导出 Word
+
+- 新增 `src/utils/docx.ts`（依赖 `fflate@^0.8.4`）：`extractDocxText()` 本地解包读取 `.docx` 的 `word/document.xml`，保留段落、换行、制表符、表格单元格与 XML 实体，限制正文 8MB，不联网不上传；`buildDocx()` 生成 A4 版式 DOCX（黑体标题、宋体小四正文、1.5 倍行距、首行缩进 2 字符、免责声明）。
+- `src/utils/download.ts` 新增 `downloadDocx()`；`DocumentGenerator.vue` 预览操作区/弹窗与 `DocumentRecords.vue` 记录行/预览弹窗增加“导出/下载 Word”，保留 HTML 导出；`ContractReview.vue` 上传与拖拽支持 `.docx` 并自动提取正文审查，PDF 与旧版 `.doc` 仍提示复制正文粘贴。
+- 测试：新增 `scripts/docx.test.mjs`（6 项）与夹具 `scripts/fixtures/contract-sample.docx`；`test` 共 78 项；`test:ui` 扩至 18 项（新增 `contractDocx`）。
+
+## 2026-12-26｜预构建 fflate，修复首次进入文书页触发整页刷新
+
+- `vite.config.js` 增加 `optimizeDeps.include: ['fflate']`：新依赖只在文书路由动态加载时被发现，Vite 会临时重优化并整页刷新，导致 `d5214c7` 的 CI `browser` 第 8 步失败；预构建后本地冷启动 `test:documents`、`test:ui` 均通过。
