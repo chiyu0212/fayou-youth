@@ -1366,23 +1366,14 @@ function resetForm() {
 }
 
 .profile-stat-card {
-  --stat-color: var(--blue);
-  --stat-soft: var(--blue-soft);
+  --stat-color: var(--primary);
+  --stat-soft: var(--primary-soft);
   padding: 14px 15px;
   background: #fff;
   border: 1px solid var(--line);
   border-top: 2px solid var(--stat-color);
   border-radius: 10px;
   box-shadow: 0 4px 14px rgba(21, 49, 36, 0.035);
-}
-
-.profile-stat-card.red {
-  --stat-color: var(--red);
-  --stat-soft: var(--red-soft);
-}
-.profile-stat-card.green {
-  --stat-color: var(--primary);
-  --stat-soft: var(--primary-soft);
 }
 
 .profile-stat-card__top {

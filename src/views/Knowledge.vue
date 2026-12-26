@@ -129,9 +129,6 @@ function resetFilters() {
 
     <section class="knowledge-hero">
       <div class="knowledge-hero__left">
-        <div class="hero-badge">
-          <el-icon><Reading /></el-icon> 法律知识中心
-        </div>
         <h2>让每一条法律知识<br /><em>都能被青年用得上</em></h2>
         <p>从校园生活、就业兼职到网络权益，按场景查找你关心的问题。</p>
         <div class="knowledge-hero__stats">
@@ -174,7 +171,6 @@ function resetFilters() {
           <strong>{{ item }}</strong>
           <small>{{ categoryCounts[item] }} 条知识</small>
         </span>
-        <el-icon class="category-tile__arrow"><ArrowRight /></el-icon>
       </button>
     </section>
 
@@ -232,13 +228,12 @@ function resetFilters() {
 
     <div v-if="pagedArticles.length" class="card-grid knowledge-grid">
       <article
-        v-for="(article, index) in pagedArticles"
+        v-for="article in pagedArticles"
         :key="article.id"
         class="content-card article-card"
         :class="`article-card--${categoryTone[article.category]}`"
         @click="openArticle(article)"
       >
-        <div class="article-card__topline"></div>
         <div class="content-card__top">
           <span class="tag" :class="categoryTone[article.category]">{{ article.category }}</span>
           <button
@@ -251,7 +246,6 @@ function resetFilters() {
             <el-icon><StarFilled v-if="favorites.has(article.id)" /><Star v-else /></el-icon>
           </button>
         </div>
-        <div class="article-index">0{{ (currentPage - 1) * pageSize + index + 1 }}</div>
         <h3>{{ article.title }}</h3>
         <p>{{ article.summary }}</p>
         <div class="content-card__tags">
@@ -367,20 +361,8 @@ function resetFilters() {
   max-width: 580px;
 }
 
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  color: #0d865a;
-  font-size: var(--text-small);
-  background: rgba(22, 163, 106, 0.08);
-  border: 1px solid #d4eddf;
-  border-radius: 20px;
-}
-
 .knowledge-hero h2 {
-  margin: 10px 0 8px;
+  margin: 0 0 8px;
   color: #17362a;
   font-family: 'STKaiti', 'KaiTi', 'PingFang SC', sans-serif;
   font-size: var(--text-title);
@@ -585,12 +567,6 @@ function resetFilters() {
   font-size: var(--text-caption);
 }
 
-.category-tile__arrow {
-  margin-left: auto;
-  color: #bdc7c1;
-  font-size: var(--text-body);
-}
-
 .result-count {
   color: var(--muted);
   font-size: var(--text-small);
@@ -637,32 +613,9 @@ function resetFilters() {
   --article-tone: #ef5350;
 }
 
-.article-card__topline {
-  position: absolute;
-  top: 0;
-  left: 17px;
-  width: 32px;
-  height: 2px;
-  background: var(--article-tone, var(--primary));
-  border-radius: 0 0 2px 2px;
-}
-
-.article-index {
-  position: absolute;
-  top: 39px;
-  right: 17px;
-  color: #edf3ef;
-  font-family: Georgia, serif;
-  font-size: 33px;
-  font-weight: 700;
-  line-height: 1;
-  pointer-events: none;
-}
-
 .article-card h3 {
   position: relative;
   z-index: 1;
-  max-width: 84%;
   min-height: 39px;
 }
 
@@ -793,8 +746,7 @@ function resetFilters() {
   line-height: 1.7;
 }
 @media (max-width: 800px) {
-  .knowledge-hero__right,
-  .category-tile__arrow {
+  .knowledge-hero__right {
     display: none;
   }
   .category-tile__copy strong {

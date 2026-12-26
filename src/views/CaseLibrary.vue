@@ -56,9 +56,6 @@ const detailTab = ref('全部内容')
     </PageHeader>
     <section class="case-hero">
       <div class="case-hero__copy">
-        <div class="case-hero__tag">
-          <el-icon><Collection /></el-icon> 以案释法
-        </div>
         <h2>从真实案例中<br />读懂校园里的<em>法律边界</em></h2>
         <p>依据法院、检察机关及政务平台等公开资料编写。日期为原文发布日期，办案机关和案号以原文披露为准。</p>
         <div class="case-hero__stats">
@@ -85,9 +82,7 @@ const detailTab = ref('全部内容')
           >
           <span>{{ featured.source.date }} 发布</span>
         </div>
-        <button type="button" @click="open(featured)">
-          查看处理结果 <el-icon><Right /></el-icon>
-        </button>
+        <button type="button" @click="open(featured)">查看处理结果</button>
         <div class="featured-gavel">
           <el-icon><ScaleToOriginal /></el-icon>
         </div>
@@ -148,7 +143,6 @@ const detailTab = ref('全部内容')
           <div class="case-card__icon">
             <el-icon><component :is="meta[item.category][0]" /></el-icon>
           </div>
-          <span class="case-card__number">CASE {{ String(item.id).padStart(3, '0') }}</span>
           <span class="case-card__category">{{ item.category }}</span>
         </div>
         <div class="case-card__body">
@@ -316,21 +310,8 @@ const detailTab = ref('全部内容')
   justify-content: center;
 }
 
-.case-hero__tag {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 5px;
-  padding: 4px 8px;
-  color: #17895d;
-  font-size: var(--text-small);
-  background: rgba(22, 163, 106, 0.08);
-  border: 1px solid #d5ebdf;
-  border-radius: 20px;
-}
-
 .case-hero h2 {
-  margin: 10px 0 7px;
+  margin: 0 0 7px;
   color: #18372a;
   font-family: 'STKaiti', 'KaiTi', serif;
   font-size: var(--text-banner);
@@ -557,24 +538,15 @@ const detailTab = ref('全部内容')
   box-shadow: var(--shadow-hover);
 }
 
+.case-card:active {
+  transform: translateY(-1px);
+}
+
 .case-card__banner {
   position: relative;
   height: 74px;
   overflow: hidden;
   background: linear-gradient(120deg, #1b6b4d, #269d6c);
-}
-
-.case-card__banner.blue {
-  background: linear-gradient(120deg, #255a9d, #4385cf);
-}
-.case-card__banner.purple {
-  background: linear-gradient(120deg, #51449b, #7969cf);
-}
-.case-card__banner.orange {
-  background: linear-gradient(120deg, #9b6921, #d99e3c);
-}
-.case-card__banner.red {
-  background: linear-gradient(120deg, #8e3633, #ce625b);
 }
 
 .case-card__pattern {
@@ -607,25 +579,15 @@ const detailTab = ref('全部内容')
   backdrop-filter: blur(4px);
 }
 
-.case-card__number {
-  position: absolute;
-  top: 15px;
-  right: 16px;
-  color: rgba(255, 255, 255, 0.76);
-  font-family: Georgia, serif;
-  font-size: var(--text-caption);
-  letter-spacing: 1px;
-}
-
 .case-card__category {
   position: absolute;
   right: 15px;
   bottom: 10px;
   padding: 3px 7px;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.92);
   font-size: var(--text-caption);
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 4px;
 }
 
 .case-card__body {

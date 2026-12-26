@@ -28,10 +28,6 @@ async function handleRefresh() {
 <template>
   <div class="page-heading">
     <div class="page-heading__copy">
-      <div class="page-heading__eyebrow">
-        <span class="pulse-dot"></span>
-        法佑青年 · 智慧普法平台
-      </div>
       <h1>{{ title }}</h1>
       <p v-if="subtitle">{{ subtitle }}</p>
     </div>

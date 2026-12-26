@@ -516,6 +516,10 @@ function toggleCompleted(item: CasebookItem) {
   box-shadow: var(--shadow-hover);
 }
 
+.lesson-card:active {
+  transform: translateY(-1px);
+}
+
 .lesson-card__visual {
   position: relative;
   height: 91px;

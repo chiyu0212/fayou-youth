@@ -984,24 +984,14 @@ onMounted(refreshApiInfo)
   width: 33px;
   height: 33px;
   place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
   border-radius: 9px;
 }
 
-.contract-stat__icon.green {
-  color: var(--primary);
-  background: var(--primary-soft);
-}
 .contract-stat__icon.red {
   color: var(--red);
   background: var(--red-soft);
-}
-.contract-stat__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.contract-stat__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
 }
 
 .contract-stat > div:nth-child(2) {

@@ -560,8 +560,8 @@ function exportAll() {
 .new-review-btn {
   height: 35px;
   font-size: var(--text-label);
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .contract-record-stats {
@@ -587,24 +587,14 @@ function exportAll() {
   width: 33px;
   height: 33px;
   place-items: center;
+  color: var(--primary);
+  background: var(--primary-soft);
   border-radius: 9px;
 }
 
-.stat-icon.green {
-  color: var(--primary);
-  background: var(--primary-soft);
-}
 .stat-icon.red {
   color: var(--red);
   background: var(--red-soft);
-}
-.stat-icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.stat-icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
 }
 
 .contract-record-stat > div:nth-child(2) {

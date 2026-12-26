@@ -517,8 +517,8 @@ function exportRecords() {
 .new-consult-btn {
   height: 35px;
   font-size: var(--text-label);
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .record-stats {
@@ -544,24 +544,9 @@ function exportRecords() {
   width: 33px;
   height: 33px;
   place-items: center;
-  border-radius: 9px;
-}
-
-.record-stat__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.record-stat__icon.green {
   color: var(--primary);
   background: var(--primary-soft);
-}
-.record-stat__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.record-stat__icon.purple {
-  color: var(--purple);
-  background: var(--purple-soft);
+  border-radius: 9px;
 }
 
 .record-stat > div {

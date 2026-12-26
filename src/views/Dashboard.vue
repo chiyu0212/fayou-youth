@@ -416,7 +416,6 @@ function goToRisk() {
 
     <section class="welcome-banner">
       <div class="welcome-banner__content">
-        <div class="welcome-banner__eyebrow"><span></span> YOUTH LEGAL GUARD</div>
         <h2>法治护航青春，AI 让法律触手可及</h2>
         <p>你好，{{ greetingName }}。可以从兼职、租房或网络权益问题开始咨询，也可以浏览风险提示。</p>
         <div class="welcome-banner__actions">
@@ -580,24 +579,8 @@ function goToRisk() {
   z-index: 2;
 }
 
-.welcome-banner__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: rgba(228, 255, 240, 0.5);
-  font-size: var(--text-small);
-  font-weight: 700;
-  letter-spacing: 1.6px;
-}
-
-.welcome-banner__eyebrow span {
-  width: 15px;
-  height: 1px;
-  background: #5ae5a4;
-}
-
 .welcome-banner h2 {
-  margin: 10px 0 7px;
+  margin: 0 0 7px;
   font-size: var(--text-banner);
   font-weight: 650;
   letter-spacing: 0.4px;

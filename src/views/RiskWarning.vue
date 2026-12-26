@@ -290,7 +290,7 @@ function actionAlert(alert: { title: string }) {
         <strong>3,286<small>人</small></strong>
         <div class="risk-stat-card__foot">
           <span>本学期累计</span><em class="up">↑ 12.4%</em>
-          <div class="spark blue"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
       <div class="risk-stat-card">
@@ -303,7 +303,7 @@ function actionAlert(alert: { title: string }) {
         <strong>86<small>%</small></strong>
         <div class="risk-stat-card__foot">
           <span>较上月</span><em class="up">↑ 5.6%</em>
-          <div class="spark orange"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
     </section>
@@ -727,25 +727,15 @@ function actionAlert(alert: { title: string }) {
   width: 27px;
   height: 27px;
   place-items: center;
+  color: var(--primary);
   font-style: normal;
+  background: var(--primary-soft);
   border-radius: 7px;
 }
 
-.risk-stat-card__head i.green {
-  color: var(--primary);
-  background: var(--primary-soft);
-}
 .risk-stat-card__head i.red {
   color: var(--red);
   background: var(--red-soft);
-}
-.risk-stat-card__head i.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.risk-stat-card__head i.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
 }
 
 .risk-stat-card > strong {
@@ -829,12 +819,6 @@ function actionAlert(alert: { title: string }) {
 }
 .spark.red i {
   background: var(--red);
-}
-.spark.blue i {
-  background: var(--blue);
-}
-.spark.orange i {
-  background: var(--orange);
 }
 
 .alert-section {

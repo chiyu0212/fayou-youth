@@ -597,24 +597,9 @@ function showEventDetail(event: CalendarEvent) {
   width: 30px;
   height: 30px;
   place-items: center;
-  border-radius: 8px;
-}
-
-.calendar-stat__icon.red {
-  color: var(--red);
-  background: var(--red-soft);
-}
-.calendar-stat__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.calendar-stat__icon.green {
   color: var(--primary);
   background: var(--primary-soft);
-}
-.calendar-stat__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
+  border-radius: 8px;
 }
 
 .calendar-stat > div {

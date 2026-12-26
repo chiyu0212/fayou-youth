@@ -265,6 +265,16 @@ try {
 
   await mobile.goto(`${baseUrl}/#/`, { waitUntil: 'networkidle' })
   await mobile.waitForTimeout(300)
+  const statIconColors = await mobile
+    .locator('.stat-card__icon')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).color))
+  assert.ok(
+    statIconColors.length === 5 && statIconColors.every((color) => color === 'rgb(22, 163, 106)'),
+    '首页统计图标应统一为品牌绿色'
+  )
+  const refreshBg = await mobile.locator('.refresh-button').evaluate((el) => getComputedStyle(el).backgroundColor)
+  assert.equal(refreshBg, 'rgb(22, 163, 106)', '顶部主操作按钮应使用品牌绿色')
+  results.kpiAccent = true
   const mobileNavLabel = await mobile.locator('.side-nav__item').first().getAttribute('aria-label')
   assert.equal(mobileNavLabel, '首页', '图标导航在窄屏下应有可访问名称')
   results.mobileNavLabel = true

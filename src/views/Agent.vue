@@ -53,7 +53,7 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
   <div class="agent-page">
     <PageHeader
       title="AI 普法 Agent"
-      subtitle="18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文本地检索 + 可配置大模型 API（支持流式生成与本地工具调用）；回答标注 LLM RAG、LLM + 工具调用、LLM 直答（无本地来源）、离线检索摘录、本地规则提示、安全拦截（未调用模型）或输出安全过滤（模型回答已拦截），并按轮保存到本机咨询记录"
+      subtitle="基于 18 篇知识文章、36 个公开案例摘要与《民法典》1260 条原文检索，可配置大模型支持流式问答与工具调用；回答按实际生成方式标注（LLM RAG、LLM + 工具调用、LLM 直答、离线检索、本地规则提示、安全拦截或输出过滤），并保存在本机咨询记录"
       :show-refresh="false"
     >
       <template #extra>
@@ -452,8 +452,8 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
 .header-export-btn {
   height: 35px;
   font-size: var(--text-label);
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .agent-metrics {
@@ -480,24 +480,9 @@ const { inputSupported, ttsSupported, isListening, speakingId, toggleVoiceInput,
   width: 32px;
   height: 32px;
   place-items: center;
-  border-radius: 9px;
-}
-
-.agent-metric__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.agent-metric__icon.green {
   color: var(--primary);
   background: var(--primary-soft);
-}
-.agent-metric__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.agent-metric__icon.purple {
-  color: var(--purple);
-  background: var(--purple-soft);
+  border-radius: 9px;
 }
 
 .agent-metric > div {

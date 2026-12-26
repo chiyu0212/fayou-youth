@@ -344,7 +344,6 @@ async function deleteRecord(record: DocumentRecord) {
             </div>
             <p>选择模板，补充当事人信息和事件经过</p>
           </div>
-          <span class="step-badge">STEP 01</span>
         </div>
         <div class="panel-body">
           <div class="template-selector">
@@ -375,7 +374,7 @@ async function deleteRecord(record: DocumentRecord) {
           </div>
 
           <el-form :model="form" label-position="top" class="document-form">
-            <div class="form-section-title"><span>01</span> 申请人信息</div>
+            <div class="form-section-title">申请人信息</div>
             <div class="form-row">
               <el-form-item label="申请人姓名" required>
                 <el-input v-model="form.name" placeholder="请输入真实姓名" />
@@ -393,7 +392,7 @@ async function deleteRecord(record: DocumentRecord) {
               </el-form-item>
             </div>
 
-            <div class="form-section-title"><span>02</span> 事件信息</div>
+            <div class="form-section-title">事件信息</div>
             <div class="form-row">
               <el-form-item label="事件发生日期">
                 <el-date-picker
@@ -630,24 +629,9 @@ async function deleteRecord(record: DocumentRecord) {
   width: 32px;
   height: 32px;
   place-items: center;
-  border-radius: 9px;
-}
-
-.document-stat__icon.green {
   color: var(--primary);
   background: var(--primary-soft);
-}
-.document-stat__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.document-stat__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.document-stat__icon.purple {
-  color: var(--purple);
-  background: var(--purple-soft);
+  border-radius: 9px;
 }
 
 .document-stat > div {
@@ -694,16 +678,6 @@ async function deleteRecord(record: DocumentRecord) {
   min-height: 730px;
 }
 
-.step-badge {
-  padding: 3px 7px;
-  color: #7e8f86;
-  font-size: var(--text-caption);
-  letter-spacing: 0.8px;
-  background: #f6f9f7;
-  border: 1px solid #e9efeb;
-  border-radius: 4px;
-}
-
 .template-selector > label {
   display: block;
   margin-bottom: 7px;
@@ -727,28 +701,9 @@ async function deleteRecord(record: DocumentRecord) {
   width: 20px;
   height: 20px;
   place-items: center;
-  border-radius: 5px;
-}
-
-.template-option__icon.green {
   color: var(--primary);
   background: var(--primary-soft);
-}
-.template-option__icon.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.template-option__icon.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.template-option__icon.purple {
-  color: var(--purple);
-  background: var(--purple-soft);
-}
-.template-option__icon.cyan {
-  color: var(--cyan);
-  background: var(--cyan-soft);
+  border-radius: 5px;
 }
 
 .template-option > span:last-child {
@@ -845,15 +800,12 @@ async function deleteRecord(record: DocumentRecord) {
   border-bottom: 1px solid #eff3f1;
 }
 
-.form-section-title span {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  color: var(--primary);
-  font-size: var(--text-caption);
-  background: var(--primary-soft);
-  border-radius: 4px;
+.form-section-title::before {
+  width: 3px;
+  height: 14px;
+  content: '';
+  background: var(--primary);
+  border-radius: 2px;
 }
 
 .form-row {

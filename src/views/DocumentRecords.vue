@@ -203,7 +203,7 @@ function exportList() {
       <div class="doc-record-stat">
         <div class="stat-top">
           <span>已下载使用</span
-          ><i class="blue"
+          ><i
             ><el-icon><Download /></el-icon
           ></i>
         </div>
@@ -213,7 +213,7 @@ function exportList() {
       <div class="doc-record-stat">
         <div class="stat-top">
           <span>草稿待完善</span
-          ><i class="orange"
+          ><i
             ><el-icon><EditPen /></el-icon
           ></i>
         </div>
@@ -223,7 +223,7 @@ function exportList() {
       <div class="doc-record-stat">
         <div class="stat-top">
           <span>示例记录</span
-          ><i class="purple"
+          ><i
             ><el-icon><MagicStick /></el-icon
           ></i>
         </div>
@@ -411,8 +411,8 @@ function exportList() {
 .new-doc-btn {
   height: 35px;
   font-size: var(--text-label);
-  background: var(--blue);
-  border-color: var(--blue);
+  background: var(--primary);
+  border-color: var(--primary);
 }
 
 .doc-record-stats {
@@ -446,19 +446,6 @@ function exportList() {
   font-style: normal;
   background: var(--primary-soft);
   border-radius: 7px;
-}
-
-.stat-top i.blue {
-  color: var(--blue);
-  background: var(--blue-soft);
-}
-.stat-top i.orange {
-  color: var(--orange);
-  background: var(--orange-soft);
-}
-.stat-top i.purple {
-  color: var(--purple);
-  background: var(--purple-soft);
 }
 
 .doc-record-stat > strong {
