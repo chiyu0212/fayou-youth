@@ -32,6 +32,10 @@ export default defineConfig({
     Components({ dts: false, resolvers: [...ElementPlusResolver({ importStyle: false })] }),
     legalApiPlugin()
   ],
+  resolve: {
+    // 云托管沙箱可能保留旧版 .js 文件；优先解析 .ts，避免无扩展名导入命中旧 .js 而绕过当前 TypeScript 源码。
+    extensions: ['.mjs', '.ts', '.mts', '.vue', '.js', '.jsx', '.tsx', '.json']
+  },
   server: {
     host: deployPort ? '0.0.0.0' : '127.0.0.1',
     ...(deployPort ? { allowedHosts: true } : {}),
