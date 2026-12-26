@@ -549,6 +549,19 @@ const detailTab = ref('全部内容')
   background: linear-gradient(120deg, #1b6b4d, #269d6c);
 }
 
+.case-card__banner.blue {
+  background: linear-gradient(120deg, #255a9d, #4385cf);
+}
+.case-card__banner.purple {
+  background: linear-gradient(120deg, #51449b, #7969cf);
+}
+.case-card__banner.orange {
+  background: linear-gradient(120deg, #9b6921, #d99e3c);
+}
+.case-card__banner.red {
+  background: linear-gradient(120deg, #8e3633, #ce625b);
+}
+
 .case-card__pattern {
   position: absolute;
   inset: 0;
